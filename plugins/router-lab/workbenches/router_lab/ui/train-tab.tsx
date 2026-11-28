@@ -56,7 +56,7 @@ function defaults(method: "full" | "lora"): Form {
     epochs: "3",
     batchSize: "16",
     gradAccum: "1",
-    cutoffLen: "1024",
+    cutoffLen: "2048",
     warmupRatio: "0.1",
     scheduler: "cosine",
     name: "",

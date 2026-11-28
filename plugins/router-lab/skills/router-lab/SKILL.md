@@ -43,7 +43,8 @@ All paths are relative to the workbench's API; `<run>` is a dataset id such as `
 
 | Route | Body | Answers |
 | --- | --- | --- |
-| `GET /doctor` | | `{ok, checks}`: Docker, the image, the base model, the key file, uv, the package |
+| `GET /doctor` | | `{ok, checks}`: Docker, the GPUs, the image, the base model, the key file, uv, the package; a failing check has a `fix` |
+| `POST /image/build` | | `{job}`: builds the LlamaFactory image from the plugin's Dockerfile (about 4 minutes) |
 | `GET /overview` | | settings, runs, recent jobs, the deployment, live spend, which job holds each GPU |
 | `GET /settings`, `PUT /settings` | `{field: value}` (null resets one) | `{settings, defaults, saved}` |
 | `GET /runs`, `POST /runs` | `{"from":"bundled"}` or `{"from":"new","id","size":1500,"seed":0,"mix"?}` | `{run}` |
@@ -56,16 +57,16 @@ All paths are relative to the workbench's API; `<run>` is a dataset id such as `
 | `POST /runs/<run>/steps/train/preview` | same body | `{command, files}`: the docker line and the YAML, nothing started |
 | `GET /runs/<run>/checkpoints` | | `{checkpoints: [{name, method, status, args, finalLoss, complete, predictions, metrics}]}` |
 | `POST /runs/<run>/steps/predict` | `{"checkpoint"}` | `{job}`: predicts validation and test |
-| `POST /runs/<run>/steps/evaluate` | `{"checkpoint","tuneOnVal":true}` or `{"checkpoint","threshold":0.5}` | `{job}`; metrics named `<checkpoint>` (tuned) or `<checkpoint>.t0.50` |
-| `GET /runs/<run>/metrics` | | `{metrics: [names]}` |
-| `GET /runs/<run>/metrics/<name>?split=val` | | the validation numbers only — what you tune on |
-| `GET /runs/<run>/metrics/<name>?split=test` | | the test numbers — read once, at the end |
+| `POST /runs/<run>/steps/evaluate` | `{"checkpoint","split":"val","tuneOnVal":true}`; `"threshold":0.4` instead of `tuneOnVal` fixes it; `"split":"test"` for the one test evaluation | `{job}` |
+| `GET /runs/<run>/metrics` | | `{metrics: [names]}`: `<checkpoint>.val` and `<checkpoint>`, with `.t0.40` before `.val` for a fixed threshold |
+| `GET /runs/<run>/metrics/<checkpoint>?split=val` | | the validation metrics — what you tune on (`<checkpoint>.t0.40?split=val` for a fixed threshold) |
+| `GET /runs/<run>/metrics/<checkpoint>?split=test` | | the test metrics — read once, at the end |
 | `GET /jobs?run=&kind=&status=`, `GET /jobs/<id>` | | `{jobs}`, `{job}` (a train job adds `train: {points, percentage, remaining}`) |
 | `GET /jobs/<id>/wait?timeout=30` | | holds up to 30 s, then `{job}` |
 | `GET /jobs/<id>/logs?cursor=-4000` | | `{text, cursor}`: the last 4000 bytes; pass `cursor` back for more |
 | `POST /jobs/<id>/abort` | | `{job}` |
 | `POST /deploy` | `{"run","checkpoint","threshold"}` | starts the `api` and `serve` jobs |
-| `GET /deploy` | | `{ready, health, url, stats, live}`; `ready` once both servers answer |
+| `GET /deploy` | | `{ready, health, url, stats, live}`; `ready` once both servers answer and the router model has answered a warm-up request (the first one takes about 20 s) |
 | `POST /deploy/stop` | | stops both |
 | `POST /playground/ask` | `{"question"}` | `{answer, score, model, threshold, latencyMs, costCny, costIfHy4Cny, live}` |
 | `POST /playground/replay` | `{"n":10}` | `{job}`: `n` test questions live through the gateway |
@@ -74,19 +75,19 @@ All paths are relative to the workbench's API; `<run>` is a dataset id such as `
 
 **The test split is never used for tuning.** Every decision — which change to try, which threshold, which checkpoint to keep — is made on the validation split (`?split=val`). You read test metrics once, for the checkpoint you finally chose, and you never retrain after reading them.
 
-1. **Check.** `GET /doctor`. If a check fails, follow its fix or tell the user exactly which one failed; do not work around it.
+1. **Check.** `GET /doctor`. If the image check fails, `POST /image/build` and `wait` for it. For any other failing check, tell the user its `fix` and stop; do not work around it.
 2. **Data.**
    - *Bundled* (the default, costs nothing): `POST /runs {"from":"bundled"}` → run `bundled-v1`. Never relabel it.
    - *A new dataset*, only when the user asks: `POST /runs {"from":"new","id":…}`, then `collect`, then `answer {"mode":"pilot"}`, then `label`, and read `GET /runs/<run>/stats`: `gates.ok` must be true (flash wrong at least once while hy4 right ≥ 25%, flash always right ≤ 65%). If it is false, stop and report the gate numbers. Otherwise `answer {"mode":"full"}` (it stops before crossing the labeling budget) and `label` again.
-3. **Baseline.** `POST /runs/<run>/steps/train {"method":"full"}` — the defaults are the baseline: learning rate 1e-5, 3 epochs, batch 16, cutoff 1024, cosine, warmup 0.1. `wait` for it, then `predict` the checkpoint, `wait`, then `evaluate {"checkpoint","tuneOnVal":true}`, `wait`.
-4. **Read validation.** `GET /runs/<run>/metrics/<checkpoint>?split=val`. Note the routed accuracy, all-hy4 accuracy, savings (CNY and %), hy4 share, AUC and the tuned threshold.
+3. **Baseline.** `POST /runs/<run>/steps/train {"method":"full"}` — the defaults are the baseline: learning rate 1e-5, 3 epochs, batch 16, cutoff 2048, cosine, warmup 0.1. `wait` for it, then `predict` the checkpoint, `wait`, then `evaluate {"checkpoint","split":"val","tuneOnVal":true}`, `wait`.
+4. **Read validation.** `GET /runs/<run>/metrics/<checkpoint>?split=val`. The fields: `threshold` (tuned on validation: the cheapest threshold whose accuracy is at least all-hy4's), `policies.routed.accuracy`, `policies.all_hy4.accuracy`, `policies.all_flash.accuracy`, `savings_pct` (percent, against all-hy4), `savings_cny`, `hy4_share`, `auc`, `accuracy_delta_vs_hy4`.
 5. **Improve, at most 3 rounds.** A round is needed when, on validation, the routed accuracy is below all-hy4's or the savings are under 20%. Change **one** thing per round, train under a new name, predict, evaluate with `tuneOnVal`, read `?split=val`:
    - AUC under 0.6 (the router barely separates): more signal — `epochs` 5, or `learningRate` 2e-5.
    - Training loss far below validation loss (overfitting): `learningRate` 5e-6, or `"method":"lora"` (learning rate 1e-4).
-   - AUC fine but accuracy below all-hy4: the threshold is too high — evaluate the same checkpoint with a lower fixed `threshold` (0.3, 0.4) and compare `?split=val`.
+   - AUC fine but accuracy below all-hy4: the threshold is too high — evaluate the same checkpoint on validation with a lower fixed `threshold` (`{"checkpoint","split":"val","threshold":0.3}`) and read `<checkpoint>.t0.30?split=val`.
    Keep the round's checkpoint only if it is better on validation (accuracy not below all-hy4 first, then larger savings).
 6. **Round log.** After each round write one line in your reply: round, the one change, checkpoint name, validation routed accuracy, all-hy4 accuracy, savings %, AUC, threshold.
-7. **Test once.** For the chosen checkpoint and its validation threshold: `GET /runs/<run>/metrics/<name>?split=test`.
+7. **Test once.** For the chosen checkpoint, the same way it was chosen on validation: `evaluate {"checkpoint","split":"test","tuneOnVal":true}` (or the same fixed `threshold`), `wait`, then `GET /runs/<run>/metrics/<checkpoint>?split=test` (or `<checkpoint>.t0.30?split=test`).
 8. **Deploy.** `POST /deploy {"run","checkpoint","threshold"}`, then `GET /deploy` every 20 seconds until `ready` (loading the model takes a minute or two; give up after 10 minutes and report the `api` job's log). Ask two or three playground questions — one easy (arithmetic), one hard (an olympiad problem) — and note each score, chosen model, latency and cost. The live-test budget (CNY 5 by default) covers them; `live_budget` means stop asking.
 9. **Report** a final table, test numbers only:
 
@@ -111,7 +112,7 @@ The body of `POST /runs/<run>/steps/train`; every field is optional and defaults
 | `epochs` | 3 | |
 | `batchSize` | 16 | per device |
 | `gradAccum` | 1 | |
-| `cutoffLen` | 1024 | |
+| `cutoffLen` | 2048 | |
 | `warmupRatio` | 0.1 | |
 | `scheduler` | `cosine` | `linear`, `constant_with_warmup`, `cosine_with_restarts` |
 | `loraRank`, `loraAlpha`, `loraDropout` | 16, 32, 0.05 | LoRA only |

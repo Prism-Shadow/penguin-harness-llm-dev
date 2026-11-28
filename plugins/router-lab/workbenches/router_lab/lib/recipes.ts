@@ -49,7 +49,7 @@ export function trainDefaults(method: Method): Omit<TrainArgs, "name"> {
     epochs: 3,
     batchSize: 16,
     gradAccum: 1,
-    cutoffLen: 1024,
+    cutoffLen: 2048,
     warmupRatio: 0.1,
     scheduler: "cosine",
     loraRank: 16,
@@ -199,7 +199,8 @@ export function predictYaml(ref: ModelRef, dataset: string, outDir: string, batc
         eval_dataset: dataset,
         template: TEMPLATE,
         enable_thinking: false,
-        cutoff_len: 1024,
+        // Questions run to about 1,500 tokens: room for the longest without truncation.
+        cutoff_len: 2048,
         max_new_tokens: 8,
         do_sample: false,
         overwrite_cache: true,

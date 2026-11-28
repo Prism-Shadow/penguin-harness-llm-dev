@@ -1,0 +1,110 @@
+/**
+ * The workbench through the real pipeline CLI (`uv run --project pipeline router-lab …`), on a
+ * small run with recorded answers, so nothing calls a model:
+ *
+ * - label turns the answers into splits, LlamaFactory files and outcomes, and its stats reach the
+ *   Data tab's numbers;
+ * - a validation evaluation reports validation numbers only, and the test evaluation the test
+ *   split, both from the same predictions file.
+ *
+ * Runs when uv and the pipeline package are present (skipped otherwise). The pipeline's venv is
+ * built once in ROUTER_LAB_TEST_CACHE when that is set; ROUTER_LAB_TEST_PROXY is passed to uv as
+ * the download proxy.
+ */
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { lab, settle } from "./helpers.js";
+
+const pkg = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const pipeline = path.join(pkg, "pipeline", "pyproject.toml");
+const uv = [process.env.UV, path.join(os.homedir(), ".local", "bin", "uv")].find((p) => p && fs.existsSync(p));
+const ready = fs.existsSync(pipeline) && uv !== undefined;
+
+const SOURCES = ["supergpqa", "math500"];
+
+/** 40 multiple-choice items; flash gets item i right `i % 4` times of 3, hy4 all but every 6th. */
+function writeRun(dir: string): void {
+  const candidates: string[] = [];
+  const answers: string[] = [];
+  for (let i = 0; i < 40; i++) {
+    const id = `item-${i}`;
+    candidates.push(
+      JSON.stringify({ id, source: SOURCES[i % 2], subject: "test", question: `Question ${i}?`, choices: ["one", "two", "three", "four"], answer: "B", answer_type: "mc", license: "test" }),
+    );
+    const call = (model: string, sample: number, right: boolean) =>
+      JSON.stringify({
+        id,
+        model,
+        sample,
+        final_answer: right ? "B" : "C",
+        correct: right,
+        usage: { prompt_tokens: 100, completion_tokens: 50, cached_tokens: 0 },
+        cost_cny: model === "hy4" ? 0.00075 : 0.000075,
+        latency_ms: 10,
+        finish_reason: "stop",
+      });
+    const flashRight = Math.min(3, i % 4);
+    for (let s = 0; s < 3; s++) answers.push(call("hy4-flash", s, s < flashRight));
+    answers.push(call("hy4", 0, i % 6 !== 0));
+  }
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "candidates.jsonl"), candidates.join("\n") + "\n");
+  fs.writeFileSync(path.join(dir, "answers.jsonl"), answers.join("\n") + "\n");
+}
+
+/** Starts a step and answers its job id, or fails with the refusal. */
+async function start(l: ReturnType<typeof lab>, route: string, body: unknown): Promise<string> {
+  const res = await l.call("POST", route, body);
+  if (res.status !== 202) throw new Error(`${route}: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body.job.id;
+}
+
+describe.skipIf(!ready)("the workbench over the real pipeline", () => {
+  it("labels recorded answers, then evaluates validation and test apart", async () => {
+    const l = lab();
+    const cache = process.env.ROUTER_LAB_TEST_CACHE;
+    await l.call("PUT", "/settings", {
+      uvPath: uv,
+      packageDir: pkg,
+      ...(process.env.ROUTER_LAB_TEST_PROXY ? { downloadProxy: process.env.ROUTER_LAB_TEST_PROXY } : {}),
+    });
+    if (cache) fs.symlinkSync(cache, path.join(l.cacheDir, "venv"));
+    const run = (await l.call("POST", "/runs", { from: "new", id: "pipe" })).body.run;
+    writeRun(run.dir);
+
+    const label = await settle(l, await start(l, "/runs/pipe/steps/label", { testSize: 10, valFrac: 0.25 }), 300_000);
+    expect(label.status, JSON.stringify(label.error)).toBe("succeeded");
+    expect(label.result.splits.test).toBe(10);
+    const stats = (await l.call("GET", "/runs/pipe/stats")).body;
+    expect(stats.splits.test).toBe(10);
+    expect(stats.sources.map((s: { source: string }) => s.source).sort()).toEqual([...SOURCES].sort());
+
+    // A checkpoint whose scores are the labels themselves.
+    fs.mkdirSync(path.join(run.dir, "checkpoints", "labels"), { recursive: true });
+    fs.writeFileSync(path.join(run.dir, "checkpoints", "labels", "model.safetensors"), "");
+    const labeled = fs.readFileSync(path.join(run.dir, "labeled.jsonl"), "utf8").trim().split("\n").map((r) => JSON.parse(r));
+    fs.mkdirSync(path.join(run.dir, "predictions"), { recursive: true });
+    fs.writeFileSync(
+      path.join(run.dir, "predictions", "labels.jsonl"),
+      labeled.filter((r) => r.split === "val" || r.split === "test").map((r) => JSON.stringify({ id: r.id, score: r.difficulty ?? 1 })).join("\n") + "\n",
+    );
+
+    const val = await settle(l, await start(l, "/runs/pipe/steps/evaluate", { checkpoint: "labels", tuneOnVal: true }), 120_000);
+    expect(val.status, JSON.stringify(val.error)).toBe("succeeded");
+    const valMetrics = (await l.call("GET", "/runs/pipe/metrics/labels", null, { split: "val" })).body.metrics;
+    expect(valMetrics.split).toBe("val");
+    expect(valMetrics.n).toBe(labeled.filter((r) => r.split === "val").length);
+
+    const test = await settle(l, await start(l, "/runs/pipe/steps/evaluate", { checkpoint: "labels", split: "test", tuneOnVal: true }), 120_000);
+    expect(test.status).toBe("succeeded");
+    const testMetrics = (await l.call("GET", "/runs/pipe/metrics/labels", null, { split: "test" })).body.metrics;
+    expect(testMetrics.n).toBe(10);
+    expect(testMetrics.threshold).toBe(valMetrics.threshold);
+    expect(Object.keys(testMetrics.policies).sort()).toEqual(["all_flash", "all_hy4", "oracle", "random", "routed"]);
+    // The oracle's savings are the ceiling: the routed policy on the labels cannot beat it.
+    expect(testMetrics.policies.oracle.cost_cny).toBeLessThanOrEqual(testMetrics.policies.all_hy4.cost_cny);
+  }, 600_000);
+});
