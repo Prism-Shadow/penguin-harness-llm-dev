@@ -39,6 +39,10 @@ export interface MetricsSummary {
   threshold: number | null;
   /** `val` when the threshold was tuned on validation, `fixed` otherwise. */
   thresholdFrom: string | null;
+  /** When tuned: the accuracy below always-strong on validation the threshold was allowed to give up. */
+  maxAccDrop: number | null;
+  /** When tuned: no threshold stayed within that drop, so the most accurate one was taken. */
+  tuningFallback: boolean;
   /** Each policy: always cheap, always strong, routed, the oracle, random at the routed share. */
   policies: Partial<Record<PolicyName, PolicyPoint>>;
   /** cost(always strong) − cost(routed). */
@@ -114,6 +118,8 @@ export function summarizeMetrics(raw: unknown, split: "val" | "test"): MetricsSu
     n: num(raw.n),
     threshold: num(raw.threshold),
     thresholdFrom: typeof raw.threshold_from === "string" ? raw.threshold_from : null,
+    maxAccDrop: field(raw.tuning, "max_acc_drop"),
+    tuningFallback: isObj(raw.tuning) && typeof raw.tuning.rule === "string" && raw.tuning.rule.startsWith("no threshold"),
     policies,
     savingsCny: num(raw.savings_cny),
     savingsPercent: num(raw.savings_pct),

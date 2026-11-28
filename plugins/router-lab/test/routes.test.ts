@@ -154,6 +154,67 @@ describe("a preview", () => {
   });
 });
 
+describe("label balancing", () => {
+  function skew(dir: string) {
+    const train = ["0.00", "0.00", "0.00", "0.00", "0.33", "1.00"].map((output, i) => ({ id: `t${i}`, instruction: "Rate…", input: `q${i}`, output }));
+    fs.writeFileSync(path.join(dir, "llamafactory", "router_train.json"), JSON.stringify(train));
+  }
+  const files = (dir: string) => fs.readdirSync(path.join(dir, "llamafactory")).sort();
+
+  it("is off unless asked: the baseline trains on the run's own training split", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    skew(run.dir);
+    const yaml = (await l.call("POST", `/runs/${run.id}/steps/train/preview`, {})).body.files["train.yaml"];
+    expect(yaml).toMatch(/^dataset: router_train$/m);
+    expect(yaml).not.toContain("oversample");
+  });
+
+  it("previews how many rows each label gets repeated, and writes nothing", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    skew(run.dir);
+    const before = files(run.dir);
+    const res = await l.call("POST", `/runs/${run.id}/steps/train/preview`, { balance: "oversample" });
+    expect(res.status).toBe(200);
+    const yaml: string = res.body.files["train.yaml"];
+    expect(yaml).toMatch(/^dataset: router_train_oversample_r100$/m);
+    expect(yaml).toMatch(/^eval_dataset: router_val$/m);
+    expect(yaml).toMatch(/^#\s+0\.00\s+4\s+\+0$/m);
+    expect(yaml).toMatch(/^#\s+0\.33\s+1\s+\+3$/m);
+    expect(yaml).toMatch(/^#\s+1\.00\s+1\s+\+3$/m);
+    expect(yaml).toContain("6 -> 12 rows; validation and test unchanged");
+    expect(files(run.dir)).toEqual(before);
+  });
+
+  it("trains on a balanced copy written into the run, with validation and test untouched", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    skew(run.dir);
+    const lf = path.join(run.dir, "llamafactory");
+    const val = fs.readFileSync(path.join(lf, "router_val.json"), "utf8");
+    const test = fs.readFileSync(path.join(lf, "router_test.json"), "utf8");
+    const res = await l.call("POST", `/runs/${run.id}/steps/train`, { balance: "oversample", balanceRatio: 0.5 });
+    expect(res.status).toBe(202);
+    expect(res.body.job.args).toMatchObject({ balance: "oversample", balanceRatio: 0.5, dataset: "router_train_oversample_r50", rows: 8, repeated: { "0.00": 0, "0.33": 1, "1.00": 1 } });
+    const info = JSON.parse(fs.readFileSync(path.join(lf, "dataset_info.json"), "utf8"));
+    expect(info.router_train_oversample_r50.file_name).toBe("router_train_oversample_r50.json");
+    expect(JSON.parse(fs.readFileSync(path.join(lf, "router_train_oversample_r50.json"), "utf8"))).toHaveLength(8);
+    expect(fs.readFileSync(path.join(lf, "router_val.json"), "utf8")).toBe(val);
+    expect(fs.readFileSync(path.join(lf, "router_test.json"), "utf8")).toBe(test);
+    const c = l.docker.only(`router-lab-train-${run.id}-${res.body.job.id}`);
+    expect(fs.readFileSync(path.join(c.jobDir, "train.yaml"), "utf8")).toMatch(/^dataset: router_train_oversample_r50$/m);
+  });
+
+  it("refuses an unknown balance or a ratio out of range before anything runs", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    expect((await l.call("POST", `/runs/${run.id}/steps/train`, { balance: "undersample" })).body.error.code).toBe("invalid_choice");
+    expect((await l.call("POST", `/runs/${run.id}/steps/train`, { balance: "oversample", balanceRatio: 0 })).body.error.code).toBe("invalid_number");
+    expect(l.docker.calls.filter((c) => c[0] === "run")).toHaveLength(0);
+  });
+});
+
 describe("evaluation", () => {
   it("tunes on validation alone: a validation run never sees a test outcome", async () => {
     const l = lab();
@@ -183,10 +244,37 @@ echo '{"event":"done","command":"evaluate","n":'"$n"'}'
     const final = await settle(l, (await l.call("POST", `/runs/${run.id}/steps/evaluate`, { checkpoint: "full-1", split: "test", tuneOnVal: true })).body.job.id);
     expect(final.result.n).toBe(3);
     const argv = fs.readFileSync(path.join(l.root, "argv.log"), "utf8").trim().split("\n");
-    expect(argv[0]).toContain("--tune-on val");
+    // Tuned under the default accuracy floor: at most 1 point below always-strong on validation.
+    expect(argv[0]).toContain("--tune-on val --max-acc-drop 0.01");
     expect(argv[0]).not.toContain(` --run ${run.dir} `);
     expect(argv[1]).toContain(` --run ${run.dir} `);
     expect((await l.call("GET", `/runs/${run.id}/metrics`)).body.metrics).toEqual(["full-1", "full-1.val"]);
+  });
+
+  it("tunes under another accuracy drop only when asked, and keeps its metrics apart", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    await l.setUv(`
+out=""; prev=""
+for a in "$@"; do [ "$prev" = "--out" ] && out="$a"; prev="$a"; done
+mkdir -p "$(dirname "$out")"
+printf '{"split":"test","n":2,"threshold":0,"threshold_from":"val","policies":{},"tuning":{"on":"val","max_acc_drop":0.02,"rule":"no threshold kept accuracy; highest accuracy"}}\n' > "$out"
+echo '{"event":"done","command":"evaluate"}'
+`);
+    checkpoint(run.dir, "full-1");
+    fs.mkdirSync(path.join(run.dir, "predictions"), { recursive: true });
+    fs.writeFileSync(path.join(run.dir, "predictions", "full-1.jsonl"), '{"id":"v1","score":0.5}\n');
+
+    const job = await settle(l, (await l.call("POST", `/runs/${run.id}/steps/evaluate`, { checkpoint: "full-1", tuneOnVal: true, maxAccDrop: 0.02 })).body.job.id);
+    expect(job.args).toMatchObject({ maxAccDrop: 0.02, metrics: "full-1.d2.0.val" });
+    expect(fs.readFileSync(path.join(l.root, "argv.log"), "utf8")).toContain("--max-acc-drop 0.02");
+    const read = await l.call("GET", `/runs/${run.id}/metrics/full-1.d2.0`, null, { split: "val" });
+    expect(read.body.summary).toMatchObject({ thresholdFrom: "val", maxAccDrop: 0.02, tuningFallback: true });
+
+    fs.rmSync(path.join(l.root, "argv.log"));
+    await settle(l, (await l.call("POST", `/runs/${run.id}/steps/evaluate`, { checkpoint: "full-1", threshold: 0.4 })).body.job.id);
+    expect(fs.readFileSync(path.join(l.root, "argv.log"), "utf8")).not.toContain("--max-acc-drop");
+    expect((await l.call("POST", `/runs/${run.id}/steps/evaluate`, { checkpoint: "full-1", tuneOnVal: true, maxAccDrop: 2 })).body.error.code).toBe("invalid_number");
   });
 
   it("needs predictions before it evaluates", async () => {

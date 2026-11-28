@@ -1,8 +1,9 @@
 /**
  * Evaluate: predict the validation and test splits with the chosen checkpoint, evaluate (the
- * threshold tuned on validation, or fixed), then the cards — savings against always high effort,
- * routed accuracy against each tier alone, the high-effort share, AUC — the cost–accuracy curve from the
- * threshold sweep with the policies marked, and the per-source table.
+ * threshold tuned on validation within a maximum accuracy drop, or fixed), then the cards —
+ * savings against always the strong tier, routed accuracy against each tier alone, the strong
+ * share, AUC — the cost–accuracy curve from the threshold sweep with the policies marked, and
+ * the per-source table.
  */
 import { useState } from "react";
 import {
@@ -35,15 +36,24 @@ export function EvalTab({ s, t, overview, selection, checkpoints, refresh }: Tab
   const [mode, setMode] = useState<"tune" | "fixed">("tune");
   const [split, setSplit] = useState<"val" | "test">("test");
   const [threshold, setThreshold] = useState("0.5");
+  // In points: the accuracy below always-strong on validation a tuned threshold may give up.
+  const [maxDrop, setMaxDrop] = useState("1");
   const [busy, setBusy] = useState<"predict" | "evaluate" | null>(null);
   const [error, setError] = useState<{ message: string; next?: string } | null>(null);
 
   const jobsOf = (kind: Job["kind"]) => overview.jobs.filter((j) => j.kind === kind && j.run === run?.id && (j.args as { checkpoint?: string }).checkpoint === ckpt?.name);
   const predictJob = jobsOf("predict").at(-1);
   const evalJob = jobsOf("evaluate").at(-1);
-  // The metrics file names: `<checkpoint>[.t<threshold>][.val]` (lib/steps.ts metricsName).
-  const fixedPart = mode === "fixed" && Number.isFinite(Number(threshold)) ? `.t${Number(threshold).toFixed(2)}` : "";
-  const metricsName = ckpt ? `${ckpt.name}${fixedPart}${split === "val" ? ".val" : ""}` : null;
+  // The metrics file names: `<checkpoint>[.t<threshold>|.d<points>][.val]` (lib/steps.ts metricsName).
+  const tuningPart =
+    mode === "fixed"
+      ? Number.isFinite(Number(threshold))
+        ? `.t${Number(threshold).toFixed(2)}`
+        : ""
+      : maxDrop.trim() !== "" && Number.isFinite(Number(maxDrop)) && Math.abs(Number(maxDrop) - 1) > 1e-9
+        ? `.d${Number(maxDrop).toFixed(1)}`
+        : "";
+  const metricsName = ckpt ? `${ckpt.name}${tuningPart}${split === "val" ? ".val" : ""}` : null;
   const shown = metricsName !== null && ckpt?.metrics.includes(metricsName) ? metricsName : null;
 
   const [metrics] = usePoll(
@@ -63,7 +73,9 @@ export function EvalTab({ s, t, overview, selection, checkpoints, refresh }: Tab
       else
         await post(
           `/runs/${run.id}/steps/evaluate`,
-          mode === "tune" ? { checkpoint: ckpt.name, split, tuneOnVal: true } : { checkpoint: ckpt.name, split, threshold: Number(threshold) },
+          mode === "tune"
+            ? { checkpoint: ckpt.name, split, tuneOnVal: true, ...(maxDrop.trim() !== "" ? { maxAccDrop: Number(maxDrop) / 100 } : {}) }
+            : { checkpoint: ckpt.name, split, threshold: Number(threshold) },
         );
       refresh();
     } catch (e) {
@@ -105,7 +117,9 @@ export function EvalTab({ s, t, overview, selection, checkpoints, refresh }: Tab
           </div>
           {mode === "fixed" ? (
             <Input size="sm" label={s.evaluate.threshold} value={threshold} inputMode="decimal" onChange={(e) => setThreshold(e.target.value)} />
-          ) : null}
+          ) : (
+            <Input size="sm" label={s.evaluate.maxDrop(t)} value={maxDrop} inputMode="decimal" onChange={(e) => setMaxDrop(e.target.value)} />
+          )}
         </div>
         <div className="rl-actions">
           <Button size="sm" variant="secondary" onClick={() => void act("predict")} loading={busy === "predict"} disabled={predictJob?.status === "running"}>
@@ -132,7 +146,10 @@ function Results({ s, t, view }: { s: TabProps["s"]; t: TabProps["t"]; view: Met
   const [ref, width] = useWidth<HTMLDivElement>();
   return (
     <div className="rl-stack">
-      <p className="rl-muted">{view.split === "val" ? s.evaluate.valNote : s.evaluate.testNote}</p>
+      <p className="rl-muted">
+        {view.split === "val" ? s.evaluate.valNote : s.evaluate.testNote}
+        {view.thresholdFrom === "val" && view.maxAccDrop !== null ? ` ${s.evaluate.tunedNote(t, fixed(view.maxAccDrop * 100, 1), view.tuningFallback)}` : null}
+      </p>
       <div className="rl-tiles">
         <StatTile
           label={s.evaluate.savings(t)}

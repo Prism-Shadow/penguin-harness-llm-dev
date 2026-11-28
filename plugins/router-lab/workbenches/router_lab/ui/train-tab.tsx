@@ -1,7 +1,7 @@
 /**
- * Train, after LlamaBoard's Train tab: grouped hyperparameters with their defaults and an
- * advanced fold, Preview command, Start and Abort, then the live log beside the live loss
- * curve, and the run's checkpoints.
+ * Train, after LlamaBoard's Train tab: grouped hyperparameters with their defaults (label
+ * balancing among them, off by default) and an advanced fold, Preview command, Start and Abort,
+ * then the live log beside the live loss curve, and the run's checkpoints.
  */
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -45,9 +45,10 @@ type Form = Record<
   | "weightDecay"
   | "maxGradNorm"
   | "loggingSteps"
-  | "seed",
+  | "seed"
+  | "balanceRatio",
   string
-> & { evalOnVal: boolean };
+> & { evalOnVal: boolean; balance: "none" | "oversample" };
 
 /** The handler's defaults (lib/recipes.ts trainDefaults), shown as the starting values. */
 function defaults(method: "full" | "lora"): Form {
@@ -68,6 +69,8 @@ function defaults(method: "full" | "lora"): Form {
     loggingSteps: "5",
     seed: "42",
     evalOnVal: true,
+    balance: "none",
+    balanceRatio: "1",
   };
 }
 
@@ -77,6 +80,7 @@ function body(method: "full" | "lora", form: Form): Record<string, unknown> {
     out[key] = Number(form[key]);
   if (method === "lora") for (const key of ["loraRank", "loraAlpha", "loraDropout"] as const) out[key] = Number(form[key]);
   if (form.name.trim() !== "") out.name = form.name.trim();
+  if (form.balance === "oversample") Object.assign(out, { balance: "oversample", balanceRatio: Number(form.balanceRatio) });
   return out;
 }
 
@@ -99,8 +103,8 @@ export function TrainTab({ s, overview, selection, checkpoints, refresh }: TabPr
   if (!run.ready.dataset) return <EmptyState title={s.train.needDataset} dashed />;
 
   const set = (key: keyof Form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }));
-  const field = (key: Exclude<keyof Form, "evalOnVal" | "scheduler">, label: string, numeric = true) => (
-    <Input size="sm" label={label} value={form[key]} onChange={set(key)} inputMode={numeric ? "decimal" : undefined} spellCheck={false} />
+  const field = (key: Exclude<keyof Form, "evalOnVal" | "scheduler" | "balance">, label: string, numeric = true, disabled = false) => (
+    <Input size="sm" label={label} value={form[key]} onChange={set(key)} inputMode={numeric ? "decimal" : undefined} spellCheck={false} disabled={disabled} />
   );
 
   const call = async (what: "preview" | "start") => {
@@ -138,6 +142,11 @@ export function TrainTab({ s, overview, selection, checkpoints, refresh }: TabPr
           </Select>
           <Input size="sm" label={s.train.template} value="qwen3_5 · enable_thinking: false" readOnly />
           <Input size="sm" label={s.train.name} value={form.name} placeholder={s.train.namePlaceholder} onChange={set("name")} spellCheck={false} />
+          <Select size="sm" label={s.train.balance} value={form.balance} onChange={set("balance")}>
+            <option value="none">{s.train.balanceNone}</option>
+            <option value="oversample">{s.train.balanceOversample}</option>
+          </Select>
+          {field("balanceRatio", s.train.balanceRatio, true, form.balance === "none")}
         </div>
         <CollapsibleSection title={s.train.advanced} defaultOpen={false}>
           <div className="rl-grid rl-grid-5">

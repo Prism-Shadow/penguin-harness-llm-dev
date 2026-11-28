@@ -84,6 +84,10 @@ export interface Strings {
     loggingSteps: string;
     seed: string;
     evalOnVal: string;
+    balance: string;
+    balanceNone: string;
+    balanceOversample: string;
+    balanceRatio: string;
     template: string;
     preview: string;
     start: string;
@@ -135,6 +139,9 @@ export interface Strings {
     thresholdUsed: (t: string) => string;
     testNote: string;
     valNote: string;
+    maxDrop: (t: TierNames) => string;
+    /** How the threshold was tuned: `drop` in points; `fallback` when no threshold stayed within it. */
+    tunedNote: (t: TierNames, drop: string, fallback: boolean) => string;
     split: string;
     splitVal: string;
     splitTest: string;
@@ -331,6 +338,10 @@ const zh: Strings = {
     loggingSteps: "日志间隔步数",
     seed: "随机种子",
     evalOnVal: "每轮在验证集上计算损失",
+    balance: "标签平衡",
+    balanceNone: "不平衡",
+    balanceOversample: "过采样稀少标签",
+    balanceRatio: "目标比例",
     template: "对话模板",
     preview: "预览命令",
     start: "开始训练",
@@ -379,7 +390,12 @@ const zh: Strings = {
     perSource: "按来源",
     col: (t) => ({ source: "来源", n: "题数", routed: "路由准确率", strong: `${t.strong} 准确率`, cheap: `${t.cheap} 准确率`, savings: "节省", share: `${t.strong} 占比` }),
     thresholdUsed: (t) => `阈值 ${t}`,
-    testNote: "阈值只在验证集上调整；这些是测试集上的结果。",
+    testNote: "这些是测试集上的结果；阈值从不在测试集上挑选。",
+    maxDrop: (t) => `比始终 ${t.strong} 最多低（百分点）`,
+    tunedNote: (t, d, fallback) =>
+      fallback
+        ? `验证集上没有阈值能让准确率比始终 ${t.strong} 低不超过 ${d} 个百分点，因此取准确率最高者。`
+        : `阈值是验证集上准确率比始终 ${t.strong} 低不超过 ${d} 个百分点的最便宜者。`,
     valNote: "这些是验证集上的结果，用来调整阈值和训练配置。",
     split: "评估数据",
     splitVal: "验证集",
@@ -576,6 +592,10 @@ const en: Strings = {
     loggingSteps: "Logging steps",
     seed: "Seed",
     evalOnVal: "Validation loss every epoch",
+    balance: "Label balance",
+    balanceNone: "None",
+    balanceOversample: "Oversample rare labels",
+    balanceRatio: "Target ratio",
     template: "Template",
     preview: "Preview command",
     start: "Start",
@@ -624,7 +644,12 @@ const en: Strings = {
     perSource: "By source",
     col: (t) => ({ source: "Source", n: "Items", routed: "Routed", strong: t.Strong, cheap: t.Cheap, savings: "Savings", share: `${t.Strong} share` }),
     thresholdUsed: (t) => `threshold ${t}`,
-    testNote: "The threshold is tuned on validation only; these are the test-set results.",
+    testNote: "These are the test-set results; the threshold is never picked on test.",
+    maxDrop: (t) => `Max drop vs. always ${t.strong} (pt)`,
+    tunedNote: (t, d, fallback) =>
+      fallback
+        ? `No threshold on validation stayed within ${d} pt of always ${t.strong}, so the most accurate one is used.`
+        : `The threshold is the cheapest one on validation within ${d} pt of always ${t.strong}.`,
     valNote: "These are validation results, the ones the threshold and the training config are tuned on.",
     split: "Split",
     splitVal: "Validation",

@@ -111,6 +111,8 @@ export interface EvaluateArgs {
   out: string;
   threshold?: number;
   tuneOnVal: boolean;
+  /** With tuneOnVal: the accuracy below always-strong the tuned threshold may give up (0.01 = 1 point). */
+  maxAccDrop?: number;
 }
 
 export interface ServeArgs {
@@ -167,7 +169,7 @@ export function labelArgv(run: string, a: LabelArgs): string[] {
 
 export function evaluateArgv(run: string, a: EvaluateArgs): string[] {
   const argv = ["evaluate", "--run", run, "--predictions", a.predictions];
-  if (a.tuneOnVal) argv.push("--tune-on", "val");
+  if (a.tuneOnVal) argv.push("--tune-on", "val", "--max-acc-drop", String(a.maxAccDrop ?? 0));
   else argv.push("--threshold", String(a.threshold ?? 0.5));
   argv.push("--out", a.out);
   return argv;

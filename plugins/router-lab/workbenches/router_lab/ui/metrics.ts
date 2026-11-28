@@ -34,6 +34,10 @@ export interface MetricsView {
   n: number | null;
   threshold: number | null;
   thresholdFrom: string | null;
+  /** When tuned on validation: the accuracy below always-strong allowed (0.01 = 1 point). */
+  maxAccDrop: number | null;
+  /** When tuned: no threshold stayed within that drop, so the most accurate one was taken. */
+  tuningFallback: boolean;
   policies: Partial<Record<PolicyName, PolicyPoint>>;
   savingsCny: number | null;
   savingsPercent: number | null;

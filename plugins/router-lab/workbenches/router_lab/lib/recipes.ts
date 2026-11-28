@@ -11,6 +11,8 @@
  * The container runs as the server's own user, so nothing it writes is root's.
  */
 import path from "node:path";
+import type { Balance } from "./balance.js";
+import { isBalancedName } from "./balance.js";
 
 export const IN = { model: "/models/base", run: "/work/run", job: "/work/job", hf: "/hf" } as const;
 
@@ -39,6 +41,10 @@ export interface TrainArgs {
   loggingSteps: number;
   seed: number;
   evalOnVal: boolean;
+  /** `oversample`: train on a copy of the training split with rare labels repeated (lib/balance.ts). */
+  balance: Balance;
+  /** With `oversample`, each label is brought up to this share of the most common label's count. */
+  balanceRatio: number;
 }
 
 /** The defaults the Train tab opens with and a POST without a field takes. */
@@ -63,6 +69,8 @@ export function trainDefaults(method: Method): Omit<TrainArgs, "name"> {
     loggingSteps: 5,
     seed: 42,
     evalOnVal: true,
+    balance: "none",
+    balanceRatio: 1,
   };
 }
 
@@ -74,7 +82,8 @@ export interface DatasetNames {
 }
 
 export function datasetNames(info: Record<string, unknown>): DatasetNames | null {
-  const keys = Object.keys(info);
+  // A balanced copy of the training split is not a split of its own.
+  const keys = Object.keys(info).filter((key) => !isBalancedName(key));
   const find = (needle: string) => keys.find((key) => key.toLowerCase().includes(needle)) ?? null;
   const train = find("train");
   if (train === null) return null;

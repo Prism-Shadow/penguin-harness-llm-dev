@@ -14,6 +14,7 @@ import { answerArgv, collectArgv, evaluateArgv, labelArgv, serveArgv } from "./p
 import type { DatasetNames, Method, Scheduler, TrainArgs } from "./recipes.js";
 import { apiYaml, datasetNames, dockerRunArgv, IN, predictYaml, trainDefaults, trainYaml } from "./recipes.js";
 import type { RunMeta, Settings } from "./types.js";
+import { balanceComment, balancedDataset } from "./balance.js";
 import { BASE_IMAGE } from "./settings.js";
 import { sameModel, tierPlan, tierProviders, tierSpec } from "./tiers.js";
 import type { Upstream } from "./pipeline.js";
@@ -231,6 +232,8 @@ export function parseTrainArgs(body: unknown, existing: readonly string[]): Trai
     loggingSteps: number(b.loggingSteps, "loggingSteps", d.loggingSteps, { min: 1, max: 1000, integer: true }),
     seed: number(b.seed, "seed", d.seed, { min: 0, max: 2 ** 31, integer: true }),
     evalOnVal: boolean(b.evalOnVal, "evalOnVal", d.evalOnVal),
+    balance: choice(b.balance, "balance", ["none", "oversample"] as const, d.balance),
+    balanceRatio: number(b.balanceRatio, "balanceRatio", d.balanceRatio, { min: 0.05, max: 1 }),
   };
   return args;
 }
@@ -240,15 +243,22 @@ export function trainPlan(env: Env, meta: RunMeta, body: unknown, existing: read
   const dir = runDir(env.settings, meta.id);
   if (!preview && fs.existsSync(path.join(dir, "checkpoints", args.name)))
     throw conflict("checkpoint_exists", `Checkpoint ${args.name} already exists`, "Pick another name, or leave name out for the next free one.");
-  const { names } = datasets(dir);
+  const { names, info } = datasets(dir);
   const model = baseModel(env);
-  const yaml = trainYaml(args, names, model.ref);
+  // A balanced run trains on its own copy of the training split, written into the run when the
+  // job starts (a preview only counts it); validation and test stay the run's.
+  const balanced = args.balance === "oversample" ? balancedDataset(dir, info, names, args.balanceRatio, !preview) : null;
+  const yaml = balanced
+    ? balanceComment(balanced, names.train) + trainYaml(args, { ...names, train: balanced.dataset }, model.ref)
+    : trainYaml(args, names, model.ref);
   return {
     type: "docker",
     spec: {
       kind: "train",
       run: meta.id,
-      args: { ...args },
+      args: balanced
+        ? { ...args, dataset: balanced.dataset, rows: balanced.rowsAfter, repeated: Object.fromEntries(balanced.byLabel.map((l) => [l.label, l.repeated])) }
+        : { ...args },
       gpu: env.settings.trainGpu,
       files: { "train.yaml": yaml },
       docker: { ...dockerCommon(env, dir, true), script: `llamafactory-cli train ${IN.job}/train.yaml` },
@@ -292,12 +302,22 @@ export function predictPlan(env: Env, meta: RunMeta, body: unknown): Plan {
   };
 }
 
+/** How much accuracy below always-strong a threshold tuned on validation may give up: 1 point. */
+export const DEFAULT_MAX_ACC_DROP = 0.01;
+
 /**
  * The metrics file an evaluation writes: `<checkpoint>` for the test split, `<checkpoint>.val`
- * for validation, with `.t<threshold>` before the split suffix when the threshold is fixed.
+ * for validation, with `.t<threshold>` before the split suffix when the threshold is fixed, or
+ * `.d<points>` when it is tuned under another accuracy drop than the default.
  */
-export function metricsName(checkpoint: string, split: "val" | "test", threshold?: number): string {
-  return `${checkpoint}${threshold === undefined ? "" : `.t${threshold.toFixed(2)}`}${split === "val" ? ".val" : ""}`;
+export function metricsName(checkpoint: string, split: "val" | "test", threshold?: number, maxAccDrop = DEFAULT_MAX_ACC_DROP): string {
+  const tuning =
+    threshold !== undefined
+      ? `.t${threshold.toFixed(2)}`
+      : Math.abs(maxAccDrop - DEFAULT_MAX_ACC_DROP) > 1e-9
+        ? `.d${(maxAccDrop * 100).toFixed(1)}`
+        : "";
+  return `${checkpoint}${tuning}${split === "val" ? ".val" : ""}`;
 }
 
 /**
@@ -323,11 +343,14 @@ export function evaluatePlan(env: Env, meta: RunMeta, body: unknown, preview = f
   const split = choice(b.split, "split", ["val", "test"] as const, "val");
   const tuneOnVal = boolean(b.tuneOnVal, "tuneOnVal", b.threshold === undefined);
   const threshold = tuneOnVal ? undefined : number(b.threshold, "threshold", 0.5, { min: 0, max: 1 });
+  // The tuned threshold is the cheapest whose validation accuracy is within this of always-strong,
+  // so the router cannot win by sending everything to the cheap tier at a large accuracy loss.
+  const maxAccDrop = tuneOnVal ? number(b.maxAccDrop, "maxAccDrop", DEFAULT_MAX_ACC_DROP, { min: 0, max: 1 }) : undefined;
   const dir = runDir(env.settings, meta.id);
   const predictions = predictionsFile(dir, checkpoint);
   if (!isFile(predictions))
     throw conflict("missing_predictions", `Checkpoint ${checkpoint} has no predictions`, `Predict first: POST /runs/${meta.id}/steps/predict {"checkpoint":"${checkpoint}"}.`);
-  const metrics = metricsName(checkpoint, split, threshold);
+  const metrics = metricsName(checkpoint, split, threshold, maxAccDrop);
   const out = path.join(dir, "metrics", `${metrics}.json`);
   const evalRun = split === "val" ? valView(env, dir, meta.id, !preview) : dir;
   return pipelineProcess(
@@ -335,8 +358,8 @@ export function evaluatePlan(env: Env, meta: RunMeta, body: unknown, preview = f
     "evaluate",
     meta.id,
     dir,
-    { checkpoint, split, tuneOnVal, ...(threshold !== undefined ? { threshold } : {}), metrics },
-    evaluateArgv(evalRun, { predictions, out, tuneOnVal, ...(threshold !== undefined ? { threshold } : {}) }),
+    { checkpoint, split, tuneOnVal, ...(threshold !== undefined ? { threshold } : { maxAccDrop }), metrics },
+    evaluateArgv(evalRun, { predictions, out, tuneOnVal, ...(threshold !== undefined ? { threshold } : { maxAccDrop }) }),
   );
 }
 
