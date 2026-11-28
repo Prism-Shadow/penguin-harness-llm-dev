@@ -1,7 +1,7 @@
 ---
 name: router-lab
 description: Drive the Router Lab workbench end to end — train Qwen3.5-0.8B with LlamaFactory into a difficulty router (question in, a score in [0, 1] out; above the threshold goes to the high-effort tier, the rest to the low-effort tier), improve it on the validation split, evaluate it once on test, deploy it and report the cost savings against always using high effort. Use whenever the user asks to train, improve, evaluate, deploy or test the router, or to build its dataset.
-version: 2026.11.28.2
+version: 2026.11.28.3
 ---
 
 # Router Lab
@@ -92,7 +92,7 @@ All paths are relative to the workbench's API; `<run>` is a dataset id such as `
    - Training loss far below validation loss (overfitting): `learningRate` 5e-6, or `"method":"lora"` (learning rate 1e-4).
    - AUC fine but accuracy below always-high: the threshold is too high — evaluate the same checkpoint on validation with a lower fixed `threshold` (`{"checkpoint","split":"val","threshold":0.3}`) and read `<checkpoint>.t0.30?split=val`.
    Keep the round's checkpoint only if it is better on validation: `accuracyDelta` not negative first, then larger `savingsPercent`, then higher `auc`.
-6. **Round log.** After each round write one line in your reply: round, the one change, checkpoint name, and on validation the routed accuracy, the always-high accuracy, `savingsPercent`, `auc` and `threshold`.
+6. **Round log.** Every round's numbers come from that round's own validation evaluation, even when its predictions look like the last round's. After each round write one line in your reply: round, the one change, checkpoint name, and on validation the routed accuracy, the always-high accuracy, `savingsPercent`, `auc` and `threshold`.
 7. **Test once.** For the chosen checkpoint, the same way it was chosen on validation: `evaluate {"checkpoint","split":"test","tuneOnVal":true}` (or the same fixed `threshold`), `wait`, then `GET /runs/<run>/metrics/<checkpoint>?split=test` (or `<checkpoint>.t0.30?split=test`).
 8. **Deploy.** `POST /deploy {"run","checkpoint","threshold"}`, then `GET /deploy` every 20 seconds until `ready` (loading the model takes a minute or two; give up after 10 minutes and report the `api` job's log). Ask two or three playground questions — one easy (arithmetic), one hard (an olympiad problem) — and note each score, tier, reasoning tokens, latency and cost. The live-test budget (CNY 5 by default) covers them; `live_budget` means stop asking.
 9. **Report** a final table, test numbers only:
