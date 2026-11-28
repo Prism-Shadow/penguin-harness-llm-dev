@@ -53,8 +53,11 @@ def _ans(cid: str, mode: str, sample: int, final: str, cost: float) -> dict[str,
     }
 
 
+PLAN = "deepseek-flash@low:3,deepseek-flash@high:1"  # the fixture's tiers; label works for any two
+
+
 def run_label(run: Path, capsys: Any, *extra: str) -> dict[str, Any]:
-    assert main(["label", "--run", str(run), "--test-size", "8", "--val-frac", "0.25", *extra]) == 0
+    assert main(["label", "--run", str(run), "--test-size", "8", "--val-frac", "0.25", "--plan", PLAN, *extra]) == 0
     return events_of(capsys.readouterr().out)[-1]
 
 
@@ -70,7 +73,7 @@ def test_difficulty_is_the_share_of_wrong_flash_samples(tmp_path: Path, capsys: 
 
 def test_both_wrong_items_stay_out_of_train_and_val_but_can_be_tested(tmp_path: Path, capsys: Any) -> None:
     run = make_run(tmp_path, per_source=40)
-    assert main(["label", "--run", str(run), "--test-size", "40", "--val-frac", "0.2"]) == 0
+    assert main(["label", "--run", str(run), "--test-size", "40", "--val-frac", "0.2", "--plan", PLAN]) == 0
     rows = read_jsonl(run / "labeled.jsonl")
     both = [r for r in rows if r["cheap_correct"] == 0 and r["strong_correct"] is False]
     assert both and all(r["excluded_reason"] == "both_wrong" for r in both)
@@ -180,3 +183,11 @@ def test_only_answers_of_the_plan_tiers_are_labeled(tmp_path: Path, capsys: Any)
     assert stats["calls_archived"] == len(tokendance)
     assert set(stats["spend_by_provider_cny"]) == {"deepseek", "tokendance"}
     assert stats["spend_plan_providers_cny"] < stats["spend_cny"]
+
+
+def test_the_tiers_default_to_the_runs_answer_settings(tmp_path: Path, capsys: Any) -> None:
+    run = make_run(tmp_path)
+    (run / "answer.json").write_text(json.dumps({"plan": "deepseek/deepseek-flash@low:3,deepseek/deepseek-flash@high:1"}))
+    assert main(["label", "--run", str(run), "--test-size", "8"]) == 0
+    stats = json.loads((run / "stats.json").read_text())
+    assert stats["tiers"]["cheap"]["spec"] == "deepseek/deepseek-flash@low" and stats["overall"]["complete"] == 40

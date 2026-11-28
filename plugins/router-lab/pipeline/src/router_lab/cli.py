@@ -50,9 +50,9 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--key-file", action="append", default=None, help=KEY_FILE_HELP)
     a.add_argument("--budget-cny", type=float, required=True, help="cap on the paid spend of the plan's providers")
     a.add_argument("--plan", default=DEFAULT_PLAN, help="[provider/]model[@effort]:samples,... cheap tier first")
-    a.add_argument("--concurrency", type=int, default=16, help="TokenDance allows 10 concurrent requests per user")
+    a.add_argument("--concurrency", type=int, default=8, help="TokenDance allows 10 concurrent requests per user")
     a.add_argument("--limit", type=int, default=None, help="answer only the first N candidates (pilot)")
-    a.add_argument("--max-tokens", type=int, default=32768)
+    a.add_argument("--max-tokens", type=int, default=16384)
     a.add_argument("--redo-truncated", action="store_true", help="re-ask calls cut off at a smaller --max-tokens")
     a.add_argument("--base-url", action="append", default=None, help=BASE_URL_HELP)
 
@@ -92,7 +92,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--base-url", action="append", default=None, help=BASE_URL_HELP)
     s.add_argument("--cheap-model", default=DEFAULT_CHEAP_SPEC, help=f"cheap tier, as labeled (default {DEFAULT_CHEAP_SPEC})")
     s.add_argument("--strong-model", default=DEFAULT_STRONG_SPEC, help=f"strong tier, as labeled (default {DEFAULT_STRONG_SPEC})")
-    s.add_argument("--strong-cost-ratio", type=float, default=1.0, help="stats.json strong_to_cheap_cost_ratio, for cost_if_strong")
+    s.add_argument(
+        "--strong-cost-ratio", type=float, default=1.0,
+        help="scale cost_if_strong for tiers that share one price table (stats.json strong_to_cheap_cost_ratio); "
+        "not needed when the tiers are priced differently",
+    )  # fmt: skip
     return p
 
 

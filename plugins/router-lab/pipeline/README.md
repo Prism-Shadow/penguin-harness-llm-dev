@@ -16,8 +16,8 @@ A tier is a model spec `[provider/]model[@effort]`:
 - a spec without `@effort` sends no reasoning switch, so the model runs in its default mode.
 
 A plan lists the cheap tier first and the strong tier second, with sample counts. The default is
-`deepseek-flash@low:3,deepseek-flash@high:1`. The label is the share of the cheap tier's 3 samples
-that are wrong.
+`tokendance/hy4-flash@none:3,tokendance/hy4:1`: hy4-flash with thinking off against hy4 in its
+default (thinking) mode. The label is the share of the cheap tier's 3 samples that are wrong.
 
 | Provider | Base URL | Key file | Models |
 | --- | --- | --- | --- |
@@ -38,12 +38,12 @@ skips finished work.
 | Command | What it does |
 | --- | --- |
 | `collect --run R --size 1500 --seed 0 [--mix JSON\|path]` | Samples `R/candidates.jsonl` from the Hugging Face Hub. Reads `HF_HOME` and `HF_ENDPOINT` from the environment. |
-| `answer --run R --key-file K --budget-cny 90 [--plan ...] [--concurrency 16] [--limit N] [--max-tokens 32768] [--redo-truncated]` | Calls the tiers and appends `R/answers.jsonl`; raw responses go to `R/raw/`. `--budget-cny` caps the paid spend of the plan's providers. `--redo-truncated` re-asks calls cut off at a smaller `--max-tokens`. |
+| `answer --run R --key-file K --budget-cny 90 [--plan ...] [--concurrency 8] [--limit N] [--max-tokens 16384] [--redo-truncated]` | Calls the tiers and appends `R/answers.jsonl`; raw responses go to `R/raw/`. `--budget-cny` caps the paid spend of the plan's providers. `--redo-truncated` re-asks calls cut off at a smaller `--max-tokens`. |
 | `label --run R [--val-frac 0.1] [--test-size 300] [--seed 0] [--plan ...]` | Writes `labeled.jsonl`, `llamafactory/`, `outcomes_test.jsonl`, `outcomes_val.jsonl` and `stats.json`. The tiers default to the run's `answer.json`. |
 | `evaluate --run R --predictions P --out M [--threshold 0.5 \| --tune-on val] [--val-predictions V] [--max-acc-drop 0]` | Replays outcomes under each policy and writes metrics. |
 | `baseline --run R --kind zero\|one\|labels --out P` | Writes trivial predictions for val and test, to sanity-check `evaluate`. |
 | `regrade --run R` | Rewrites `correct` in `answers.jsonl` with the current graders; no calls. |
-| `serve --port P --router-url U --key-file K [--cheap-model deepseek-flash@low] [--strong-model deepseek-flash@high] [--threshold 0.5] [--strong-cost-ratio R] [--host 127.0.0.1] [--router-model router]` | The routing gateway. |
+| `serve --port P --router-url U --key-file K [--cheap-model tokendance/hy4-flash@none] [--strong-model tokendance/hy4] [--threshold 0.5] [--host 127.0.0.1] [--router-model router] [--strong-cost-ratio R]` | The routing gateway. |
 
 TokenDance allows 10 concurrent requests per user, so keep `--concurrency` at 8 or below for its
 models. DeepSeek accepts 32 or more.
@@ -76,7 +76,7 @@ models. DeepSeek accepts 32 or more.
 | `candidates.jsonl` | `{id, source, subject, difficulty_hint?, question, choices?, answer, answer_type: "mc"\|"numeric"\|"short", license, rel_tol?}` |
 | `collect.json` | The collect arguments (with a selection version) and summary. |
 | `answers.jsonl` | One line per call of the current plan: `{id, provider, model, mode, sample, final_answer, correct, usage: {prompt_tokens, completion_tokens, cached_tokens, reasoning_tokens}, tariff, cost_cny, cost_paid_cny, latency_ms, finish_reason, attempts, max_tokens, error?}`. `cost_cny` is at the list (peak) price; `cost_paid_cny` is at `tariff` (`peak`, `offpeak` or `flat`). |
-| `answers.archived.jsonl` | Calls of tiers the current plan does not use, kept as evidence; never reused or labeled. |
+| `answers.archived.jsonl` | Calls of tiers the current plan does not use, kept as evidence and never labeled. When a later plan uses a tier again, its archived calls that are still valid under the current `max_tokens` move back into `answers.jsonl` with `restored_from`. |
 | `answers.superseded.jsonl` | Calls replaced by `--redo-truncated`. |
 | `answer.json` | The plan (`provider/model@effort:samples`), the `tiers` with endpoints, temperature and `max_tokens`. |
 | `raw/<model>[@<mode>]/<id>.s<sample>.json` | The full response, reasoning included. Not committed. |
@@ -111,8 +111,9 @@ The spend accounting rules:
   `cost(all-strong) - cost(policy)` at list prices. AUC treats "the cheap tier's first sample is
   wrong" as positive. The router's own inference cost is not counted. Tuning reads validation only.
 - The gateway forces each request onto its tier's model and effort, whatever the client sent.
-  `cost_if_strong_cny` for a cheap-tier answer is its cost times `--strong-cost-ratio`; with the
-  default of 1 it is a lower bound.
+  Each tier is priced from its own table. `cost_if_strong_cny` for a cheap-tier answer prices the
+  same tokens at the strong tier's rates: a lower bound, because the strong tier also thinks.
+  `--strong-cost-ratio` scales it for tiers that share one price table.
 
 ## Prices
 
