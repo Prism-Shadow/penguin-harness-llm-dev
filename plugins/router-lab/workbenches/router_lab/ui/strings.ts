@@ -4,10 +4,16 @@
  */
 import type { JobKind, JobStatus } from "./types.js";
 
-/** What the copy calls the two tiers: their names, or their efforts when both are one model. */
+/**
+ * What the copy calls the two tiers: their names, or their efforts when both are one model.
+ * `Cheap` and `Strong` are the forms that open an English sentence: an effort capitalized, a
+ * model name (hy4-flash) as it is.
+ */
 export interface TierNames {
   cheap: string;
   strong: string;
+  Cheap: string;
+  Strong: string;
 }
 
 export interface Strings {
@@ -223,7 +229,7 @@ export interface Strings {
 /** A reasoning mode as the Deploy tab names it. */
 const EFFORT_ZH: Record<string, string> = { none: "不思考", minimal: "极低推理强度", low: "低推理强度", medium: "中推理强度", high: "高推理强度", default: "思考" };
 const EFFORT_EN: Record<string, string> = { none: "no thinking", minimal: "minimal effort", low: "low effort", medium: "medium effort", high: "high effort", default: "thinking" };
-/** The first letter up, for a tier name that opens an English sentence. */
+/** The first letter up, for an effort that opens an English sentence. */
 const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const zh: Strings = {
@@ -543,8 +549,8 @@ const en: Strings = {
     spendOf: (budget) => `of ${budget}`,
     gateOk: "The label mix passes the gates",
     gateFail: "The label mix is too skewed",
-    gateDetail: (t, miss, always) => `${cap(t.cheap)} wrong at least once while ${t.strong} right: ${miss} (needs ≥ 25%); ${t.cheap} right all three times: ${always} (needs ≤ 65%)`,
-    sourceTable: (t) => ({ source: "Source", n: "Items", cheap: `${cap(t.cheap)}, first sample`, cheap3: `${cap(t.cheap)} 3/3 right`, strong: `${cap(t.strong)} accuracy`, labels: "Labels 0 / .33 / .67 / 1", spend: "Spend" }),
+    gateDetail: (t, miss, always) => `${t.Cheap} wrong at least once while ${t.strong} right: ${miss} (needs ≥ 25%); ${t.cheap} right all three times: ${always} (needs ≤ 65%)`,
+    sourceTable: (t) => ({ source: "Source", n: "Items", cheap: `${t.Cheap}, first sample`, cheap3: `${t.Cheap} 3/3 right`, strong: `${t.Strong} accuracy`, labels: "Labels 0 / .33 / .67 / 1", spend: "Spend" }),
     histogram: "Label histogram",
     trainVal: "Train + validation",
     bundledRun: "bundled",
@@ -605,7 +611,7 @@ const en: Strings = {
     savingsDetail: (p) => `${p} of its cost`,
     routedAcc: "Routed accuracy",
     routedAccDetail: (t, strong, cheap) => `always ${t.strong} ${strong} · always ${t.cheap} ${cheap}`,
-    strongShare: (t) => `${cap(t.strong)} share`,
+    strongShare: (t) => `${t.Strong} share`,
     auc: "Routing AUC",
     aucDetail: (t) => `Separating the questions ${t.cheap} gets wrong`,
     curve: "Cost–accuracy curve",
@@ -614,9 +620,9 @@ const en: Strings = {
     sweep: "Threshold sweep",
     policies: (t) => ({ cheap: `Always ${t.cheap}`, strong: `Always ${t.strong}`, routed: "Routed", oracle: "Oracle", random: "Random, same share" }),
     curveLabels: (t) => ({ cheap: t.cheap, strong: t.strong, routed: "Routed", oracle: "Oracle", random: "Random" }),
-    policyTable: (t) => ({ policy: "Policy", accuracy: "Accuracy", cost: "Cost", strongShare: `${cap(t.strong)} share` }),
+    policyTable: (t) => ({ policy: "Policy", accuracy: "Accuracy", cost: "Cost", strongShare: `${t.Strong} share` }),
     perSource: "By source",
-    col: (t) => ({ source: "Source", n: "Items", routed: "Routed", strong: cap(t.strong), cheap: cap(t.cheap), savings: "Savings", share: `${cap(t.strong)} share` }),
+    col: (t) => ({ source: "Source", n: "Items", routed: "Routed", strong: t.Strong, cheap: t.Cheap, savings: "Savings", share: `${t.Strong} share` }),
     thresholdUsed: (t) => `threshold ${t}`,
     testNote: "The threshold is tuned on validation only; these are the test-set results.",
     valNote: "These are validation results, the ones the threshold and the training config are tuned on.",
@@ -726,8 +732,11 @@ export function effortLabel(lang: "zh" | "en", effort: string): string {
  * the efforts when both tiers are one model (low effort, high effort).
  */
 export function tierNames(lang: "zh" | "en", tiers: { cheap: { name: string; reasoning_effort: string }; strong: { name: string; reasoning_effort: string } }): TierNames {
-  if (tiers.cheap.name !== tiers.strong.name) return { cheap: tiers.cheap.name, strong: tiers.strong.name };
-  return { cheap: effortLabel(lang, tiers.cheap.reasoning_effort), strong: effortLabel(lang, tiers.strong.reasoning_effort) };
+  if (tiers.cheap.name !== tiers.strong.name)
+    return { cheap: tiers.cheap.name, strong: tiers.strong.name, Cheap: tiers.cheap.name, Strong: tiers.strong.name };
+  const cheap = effortLabel(lang, tiers.cheap.reasoning_effort);
+  const strong = effortLabel(lang, tiers.strong.reasoning_effort);
+  return { cheap, strong, Cheap: lang === "en" ? cap(cheap) : cheap, Strong: lang === "en" ? cap(strong) : strong };
 }
 
 /** A tier as the page names it: "hy4-flash · no thinking", "DeepSeek V4.1 Flash · low effort". */

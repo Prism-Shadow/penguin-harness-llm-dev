@@ -101,10 +101,21 @@ export function SettingsDialog({ s, open, onClose, onSaved }: { s: Strings; open
     key === "hfHome" ? s.settings.hints.hfHome : key === "packageDir" ? s.settings.hints.packageDir : key === "uvPath" ? s.settings.hints.uvPath : undefined;
   const setTier = (name: TierName, key: keyof TierDraft, value: string) => setTiers((t) => (t ? { ...t, [name]: { ...t[name], [key]: value } } : t));
   const presets = loaded?.tierPresets ?? {};
-  // The preset the drafts match, if any: picking one fills both tiers.
+  // The preset the drafts match, if any, key files aside (they belong to the machine): picking one
+  // fills both tiers and keeps a tier's key file when its provider stays the same.
+  const sansKey = (d: TierDraft) => JSON.stringify({ ...d, keyFile: "" });
   const matching = Object.entries(presets).find(
-    ([, p]) => tiers && (["cheap", "strong"] as const).every((n) => JSON.stringify(tierDraft(p[n])) === JSON.stringify(tiers[n])),
+    ([, p]) => tiers && (["cheap", "strong"] as const).every((n) => sansKey(tierDraft(p[n])) === sansKey(tiers[n])),
   )?.[0];
+  const pick = (p: Tiers) =>
+    setTiers((current) => {
+      const fill = (n: TierName) => {
+        const next = tierDraft(p[n]);
+        const keep = current && loaded && loaded.settings.tiers[n].provider === p[n].provider;
+        return keep ? { ...next, keyFile: current[n].keyFile } : next;
+      };
+      return { cheap: fill("cheap"), strong: fill("strong") };
+    });
 
   return (
     <Modal
@@ -132,7 +143,7 @@ export function SettingsDialog({ s, open, onClose, onSaved }: { s: Strings; open
             value={matching ?? ""}
             onChange={(e) => {
               const p = presets[e.target.value];
-              if (p) setTiers({ cheap: tierDraft(p.cheap), strong: tierDraft(p.strong) });
+              if (p) pick(p);
             }}
           >
             {matching === undefined ? <option value="">{s.settings.presetCustom}</option> : null}
