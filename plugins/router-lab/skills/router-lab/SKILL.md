@@ -27,6 +27,8 @@ $RL wait <jobId> 90                               # polls until the job ends (90
 
 Every refusal is `{"error": {"code", "message", "next"}}` with a 4xx status. Do what `next` says; it is written for you.
 
+When a job fails, its `error` has the same shape. Act on `next` when it names something you can change through the API (a smaller batch, a setting, a step to run first). When it does not — a traceback, a `KeyError`, a format the pipeline does not expect — stop and report the job id, `error.message` and the last lines of its log (`GET /jobs/<id>/logs`). Do not read, debug or edit the workbench's, the plugin's or the pipeline's code, and do not run their commands yourself: that is a bug for the maintainers, and working around it would make the numbers untrustworthy.
+
 ## Jobs
 
 A job is `{id, kind, run, status, startedAt, endedAt?, args, error?, progress, result, spentCny, logTail}`.
