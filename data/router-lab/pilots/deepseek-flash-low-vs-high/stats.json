@@ -1,0 +1,576 @@
+{
+  "generated_at": "2026-11-28T18:39:56+00:00",
+  "spend_cny": 13.390677,
+  "spend_by_provider_cny": {
+    "deepseek": 4.759534,
+    "tokendance": 8.631143
+  },
+  "spend_by_tier_key_cny": {
+    "deepseek/deepseek-flash/high": 1.347449,
+    "deepseek/deepseek-flash/low": 3.412085,
+    "tokendance/hy4-flash/default": 1.036615,
+    "tokendance/hy4/default": 7.594528
+  },
+  "spend_plan_providers_cny": 4.759534,
+  "spend_plan_providers_list_cny": 9.519068,
+  "calls_recorded": 600,
+  "calls_superseded": 33,
+  "calls_archived": 600,
+  "candidates": 1500,
+  "overall": {
+    "candidates": 1500,
+    "complete": 150,
+    "cheap_first_acc": 0.8533,
+    "cheap_mean_acc": 0.8689,
+    "cheap_3of3": 0.8267,
+    "cheap_0of3": 0.0933,
+    "cheap_mixed": 0.08,
+    "strong_acc": 0.84,
+    "both_wrong": 0.0867,
+    "cheap_wrong_strong_right": 0.04,
+    "strong_wrong_cheap_right": 0.04,
+    "label_hist": {
+      "0.00": 124,
+      "0.33": 7,
+      "0.67": 5,
+      "1.00": 14
+    },
+    "splits": {
+      "train": 99,
+      "val": 11,
+      "test": 30,
+      "unused": 1360
+    },
+    "spend_cny": 9.519068,
+    "spend_paid_cny": 4.759534,
+    "mean_item_cost_cny": 0.06346,
+    "mean_item_cost_paid_cny": 0.03173,
+    "tiers": {
+      "cheap": {
+        "calls": 450,
+        "accuracy": 0.8689,
+        "missing_answer": 3,
+        "unparseable_answer": 0,
+        "call_errors": 0,
+        "truncated": 1,
+        "truncation_rate": 0.0022,
+        "mean_prompt_tokens": 245.1,
+        "mean_completion_tokens": 1839.55,
+        "mean_reasoning_tokens": 1802.57,
+        "mean_latency_ms": 13622.15,
+        "mean_call_cost_cny": 0.015165,
+        "spend_cny": 6.82417,
+        "spend_paid_cny": 3.412085,
+        "tariffs": {
+          "offpeak": 450
+        }
+      },
+      "strong": {
+        "calls": 150,
+        "accuracy": 0.84,
+        "missing_answer": 3,
+        "unparseable_answer": 1,
+        "call_errors": 0,
+        "truncated": 1,
+        "truncation_rate": 0.0067,
+        "mean_prompt_tokens": 245.1,
+        "mean_completion_tokens": 2184.47,
+        "mean_reasoning_tokens": 2145.0,
+        "mean_latency_ms": 16064.13,
+        "mean_call_cost_cny": 0.017966,
+        "spend_cny": 2.694898,
+        "spend_paid_cny": 1.347449,
+        "tariffs": {
+          "offpeak": 150
+        }
+      }
+    }
+  },
+  "by_source": {
+    "supergpqa": {
+      "candidates": 450,
+      "complete": 25,
+      "cheap_first_acc": 0.56,
+      "cheap_mean_acc": 0.6533,
+      "cheap_3of3": 0.52,
+      "cheap_0of3": 0.2,
+      "cheap_mixed": 0.28,
+      "strong_acc": 0.6,
+      "both_wrong": 0.16,
+      "cheap_wrong_strong_right": 0.12,
+      "strong_wrong_cheap_right": 0.08,
+      "label_hist": {
+        "0.00": 13,
+        "0.33": 3,
+        "0.67": 4,
+        "1.00": 5
+      },
+      "splits": {
+        "train": 17,
+        "unused": 428,
+        "val": 1,
+        "test": 4
+      },
+      "spend_cny": 2.584072,
+      "spend_paid_cny": 1.292036,
+      "mean_item_cost_cny": 0.103363,
+      "mean_item_cost_paid_cny": 0.051681,
+      "tiers": {
+        "cheap": {
+          "calls": 75,
+          "accuracy": 0.6533,
+          "missing_answer": 3,
+          "unparseable_answer": 0,
+          "call_errors": 0,
+          "truncated": 1,
+          "truncation_rate": 0.0133,
+          "mean_prompt_tokens": 334.44,
+          "mean_completion_tokens": 2867.53,
+          "mean_reasoning_tokens": 2861.69,
+          "mean_latency_ms": 23205.56,
+          "mean_call_cost_cny": 0.023465,
+          "spend_cny": 1.759902,
+          "spend_paid_cny": 0.879951,
+          "tariffs": {
+            "offpeak": 75
+          }
+        },
+        "strong": {
+          "calls": 25,
+          "accuracy": 0.6,
+          "missing_answer": 2,
+          "unparseable_answer": 0,
+          "call_errors": 0,
+          "truncated": 1,
+          "truncation_rate": 0.04,
+          "mean_prompt_tokens": 334.44,
+          "mean_completion_tokens": 4037.24,
+          "mean_reasoning_tokens": 4023.52,
+          "mean_latency_ms": 31786.68,
+          "mean_call_cost_cny": 0.032967,
+          "spend_cny": 0.82417,
+          "spend_paid_cny": 0.412085,
+          "tariffs": {
+            "offpeak": 25
+          }
+        }
+      }
+    },
+    "mmlu_pro": {
+      "candidates": 225,
+      "complete": 25,
+      "cheap_first_acc": 0.96,
+      "cheap_mean_acc": 0.96,
+      "cheap_3of3": 0.96,
+      "cheap_0of3": 0.04,
+      "cheap_mixed": 0.0,
+      "strong_acc": 0.92,
+      "both_wrong": 0.04,
+      "cheap_wrong_strong_right": 0.0,
+      "strong_wrong_cheap_right": 0.04,
+      "label_hist": {
+        "0.00": 24,
+        "0.33": 0,
+        "0.67": 0,
+        "1.00": 1
+      },
+      "splits": {
+        "train": 17,
+        "test": 5,
+        "val": 2,
+        "unused": 201
+      },
+      "spend_cny": 0.278335,
+      "spend_paid_cny": 0.139167,
+      "mean_item_cost_cny": 0.011133,
+      "mean_item_cost_paid_cny": 0.005567,
+      "tiers": {
+        "cheap": {
+          "calls": 75,
+          "accuracy": 0.96,
+          "missing_answer": 0,
+          "unparseable_answer": 0,
+          "call_errors": 0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "mean_prompt_tokens": 292.56,
+          "mean_completion_tokens": 279.63,
+          "mean_reasoning_tokens": 271.92,
+          "mean_latency_ms": 2426.55,
+          "mean_call_cost_cny": 0.002742,
+          "spend_cny": 0.205643,
+          "spend_paid_cny": 0.102821,
+          "tariffs": {
+            "offpeak": 75
+          }
+        },
+        "strong": {
+          "calls": 25,
+          "accuracy": 0.92,
+          "missing_answer": 1,
+          "unparseable_answer": 0,
+          "call_errors": 0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "mean_prompt_tokens": 292.56,
+          "mean_completion_tokens": 290.32,
+          "mean_reasoning_tokens": 282.44,
+          "mean_latency_ms": 2469.56,
+          "mean_call_cost_cny": 0.002908,
+          "spend_cny": 0.072692,
+          "spend_paid_cny": 0.036346,
+          "tariffs": {
+            "offpeak": 25
+          }
+        }
+      }
+    },
+    "math500": {
+      "candidates": 150,
+      "complete": 25,
+      "cheap_first_acc": 1.0,
+      "cheap_mean_acc": 0.9867,
+      "cheap_3of3": 0.96,
+      "cheap_0of3": 0.0,
+      "cheap_mixed": 0.04,
+      "strong_acc": 1.0,
+      "both_wrong": 0.0,
+      "cheap_wrong_strong_right": 0.04,
+      "strong_wrong_cheap_right": 0.0,
+      "label_hist": {
+        "0.00": 24,
+        "0.33": 1,
+        "0.67": 0,
+        "1.00": 0
+      },
+      "splits": {
+        "train": 18,
+        "val": 2,
+        "test": 5,
+        "unused": 125
+      },
+      "spend_cny": 0.515178,
+      "spend_paid_cny": 0.257589,
+      "mean_item_cost_cny": 0.020607,
+      "mean_item_cost_paid_cny": 0.010304,
+      "tiers": {
+        "cheap": {
+          "calls": 75,
+          "accuracy": 0.9867,
+          "missing_answer": 0,
+          "unparseable_answer": 0,
+          "call_errors": 0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "mean_prompt_tokens": 223.88,
+          "mean_completion_tokens": 571.43,
+          "mean_reasoning_tokens": 524.92,
+          "mean_latency_ms": 4090.4,
+          "mean_call_cost_cny": 0.005012,
+          "spend_cny": 0.375936,
+          "spend_paid_cny": 0.187968,
+          "tariffs": {
+            "offpeak": 75
+          }
+        },
+        "strong": {
+          "calls": 25,
+          "accuracy": 1.0,
+          "missing_answer": 0,
+          "unparseable_answer": 0,
+          "call_errors": 0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "mean_prompt_tokens": 223.88,
+          "mean_completion_tokens": 640.24,
+          "mean_reasoning_tokens": 625.76,
+          "mean_latency_ms": 4666.2,
+          "mean_call_cost_cny": 0.00557,
+          "spend_cny": 0.139242,
+          "spend_paid_cny": 0.069621,
+          "tariffs": {
+            "offpeak": 25
+          }
+        }
+      }
+    },
+    "aime2025": {
+      "candidates": 30,
+      "complete": 25,
+      "cheap_first_acc": 0.96,
+      "cheap_mean_acc": 0.9733,
+      "cheap_3of3": 0.92,
+      "cheap_0of3": 0.0,
+      "cheap_mixed": 0.08,
+      "strong_acc": 1.0,
+      "both_wrong": 0.0,
+      "cheap_wrong_strong_right": 0.08,
+      "strong_wrong_cheap_right": 0.0,
+      "label_hist": {
+        "0.00": 23,
+        "0.33": 2,
+        "0.67": 0,
+        "1.00": 0
+      },
+      "splits": {
+        "val": 2,
+        "test": 6,
+        "train": 17,
+        "unused": 5
+      },
+      "spend_cny": 3.523684,
+      "spend_paid_cny": 1.761842,
+      "mean_item_cost_cny": 0.140947,
+      "mean_item_cost_paid_cny": 0.070474,
+      "tiers": {
+        "cheap": {
+          "calls": 75,
+          "accuracy": 0.9733,
+          "missing_answer": 0,
+          "unparseable_answer": 0,
+          "call_errors": 0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "mean_prompt_tokens": 229.68,
+          "mean_completion_tokens": 4325.87,
+          "mean_reasoning_tokens": 4243.33,
+          "mean_latency_ms": 30866.52,
+          "mean_call_cost_cny": 0.035053,
+          "spend_cny": 2.628968,
+          "spend_paid_cny": 1.314484,
+          "tariffs": {
+            "offpeak": 75
+          }
+        },
+        "strong": {
+          "calls": 25,
+          "accuracy": 1.0,
+          "missing_answer": 0,
+          "unparseable_answer": 0,
+          "call_errors": 0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "mean_prompt_tokens": 229.68,
+          "mean_completion_tokens": 4416.16,
+          "mean_reasoning_tokens": 4291.2,
+          "mean_latency_ms": 31510.0,
+          "mean_call_cost_cny": 0.035789,
+          "spend_cny": 0.894716,
+          "spend_paid_cny": 0.447358,
+          "tariffs": {
+            "offpeak": 25
+          }
+        }
+      }
+    },
+    "bigmath": {
+      "candidates": 300,
+      "complete": 25,
+      "cheap_first_acc": 0.88,
+      "cheap_mean_acc": 0.88,
+      "cheap_3of3": 0.88,
+      "cheap_0of3": 0.12,
+      "cheap_mixed": 0.0,
+      "strong_acc": 0.88,
+      "both_wrong": 0.12,
+      "cheap_wrong_strong_right": 0.0,
+      "strong_wrong_cheap_right": 0.0,
+      "label_hist": {
+        "0.00": 22,
+        "0.33": 0,
+        "0.67": 0,
+        "1.00": 3
+      },
+      "splits": {
+        "train": 15,
+        "unused": 277,
+        "test": 6,
+        "val": 2
+      },
+      "spend_cny": 1.20944,
+      "spend_paid_cny": 0.60472,
+      "mean_item_cost_cny": 0.048378,
+      "mean_item_cost_paid_cny": 0.024189,
+      "tiers": {
+        "cheap": {
+          "calls": 75,
+          "accuracy": 0.88,
+          "missing_answer": 0,
+          "unparseable_answer": 0,
+          "call_errors": 0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "mean_prompt_tokens": 190.56,
+          "mean_completion_tokens": 1442.68,
+          "mean_reasoning_tokens": 1405.43,
+          "mean_latency_ms": 9981.56,
+          "mean_call_cost_cny": 0.011923,
+          "spend_cny": 0.894192,
+          "spend_paid_cny": 0.447096,
+          "tariffs": {
+            "offpeak": 75
+          }
+        },
+        "strong": {
+          "calls": 25,
+          "accuracy": 0.88,
+          "missing_answer": 0,
+          "unparseable_answer": 0,
+          "call_errors": 0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "mean_prompt_tokens": 190.56,
+          "mean_completion_tokens": 1528.6,
+          "mean_reasoning_tokens": 1490.12,
+          "mean_latency_ms": 10310.72,
+          "mean_call_cost_cny": 0.01261,
+          "spend_cny": 0.315248,
+          "spend_paid_cny": 0.157624,
+          "tariffs": {
+            "offpeak": 25
+          }
+        }
+      }
+    },
+    "webinstruct": {
+      "candidates": 345,
+      "complete": 25,
+      "cheap_first_acc": 0.76,
+      "cheap_mean_acc": 0.76,
+      "cheap_3of3": 0.72,
+      "cheap_0of3": 0.2,
+      "cheap_mixed": 0.08,
+      "strong_acc": 0.64,
+      "both_wrong": 0.2,
+      "cheap_wrong_strong_right": 0.0,
+      "strong_wrong_cheap_right": 0.12,
+      "label_hist": {
+        "0.00": 18,
+        "0.33": 1,
+        "0.67": 1,
+        "1.00": 5
+      },
+      "splits": {
+        "test": 4,
+        "train": 15,
+        "unused": 324,
+        "val": 2
+      },
+      "spend_cny": 1.408358,
+      "spend_paid_cny": 0.704179,
+      "mean_item_cost_cny": 0.056334,
+      "mean_item_cost_paid_cny": 0.028167,
+      "tiers": {
+        "cheap": {
+          "calls": 75,
+          "accuracy": 0.76,
+          "missing_answer": 0,
+          "unparseable_answer": 0,
+          "call_errors": 0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "mean_prompt_tokens": 199.48,
+          "mean_completion_tokens": 1550.17,
+          "mean_reasoning_tokens": 1508.15,
+          "mean_latency_ms": 11162.33,
+          "mean_call_cost_cny": 0.012794,
+          "spend_cny": 0.959528,
+          "spend_paid_cny": 0.479764,
+          "tariffs": {
+            "offpeak": 75
+          }
+        },
+        "strong": {
+          "calls": 25,
+          "accuracy": 0.64,
+          "missing_answer": 0,
+          "unparseable_answer": 1,
+          "call_errors": 0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "mean_prompt_tokens": 199.48,
+          "mean_completion_tokens": 2194.28,
+          "mean_reasoning_tokens": 2156.96,
+          "mean_latency_ms": 15641.64,
+          "mean_call_cost_cny": 0.017953,
+          "spend_cny": 0.44883,
+          "spend_paid_cny": 0.224415,
+          "tariffs": {
+            "offpeak": 25
+          }
+        }
+      }
+    }
+  },
+  "label_hist": {
+    "0.00": 124,
+    "0.33": 7,
+    "0.67": 5,
+    "1.00": 14
+  },
+  "splits": {
+    "train": 99,
+    "val": 11,
+    "test": 30,
+    "unused": 1360
+  },
+  "excluded": {
+    "both_wrong": 13,
+    "unanswered": 1350
+  },
+  "strong_to_cheap_cost_ratio": 1.185,
+  "gates": {
+    "complete": 150,
+    "cheap_wrong_strong_right_share": 0.04,
+    "cheap_always_right_share": 0.8267,
+    "mix_weighted": {
+      "cheap_wrong_strong_right_share": 0.0416,
+      "cheap_always_right_share": 0.756
+    },
+    "thresholds": {
+      "min_cheap_wrong_strong_right_share": 0.25,
+      "max_cheap_always_right_share": 0.65
+    },
+    "pass": false
+  },
+  "projection": {
+    "pending_items": 1350,
+    "projected_remaining_cny": 80.7673,
+    "projected_remaining_paid_cny": 40.3836,
+    "projected_total_cny": 90.2864,
+    "projected_total_paid_cny": 45.1431,
+    "scope": "the plan's providers (archived and superseded calls included)",
+    "method": "recorded spend + the per-source mean cost of a complete item for each pending candidate; paid figures assume the tariff mix seen so far"
+  },
+  "tiers": {
+    "cheap": {
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "low",
+      "spec": "deepseek/deepseek-flash@low",
+      "samples": 3,
+      "prices": {
+        "source": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing",
+        "read_on": "2026-11-28",
+        "list_tariff": "peak"
+      }
+    },
+    "strong": {
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "high",
+      "spec": "deepseek/deepseek-flash@high",
+      "samples": 1,
+      "prices": {
+        "source": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing",
+        "read_on": "2026-11-28",
+        "list_tariff": "peak"
+      }
+    }
+  },
+  "args": {
+    "val_frac": 0.1,
+    "test_size": 30,
+    "seed": 0
+  }
+}
