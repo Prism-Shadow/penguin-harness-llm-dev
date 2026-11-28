@@ -157,7 +157,7 @@ function Results({ s, view }: { s: TabProps["s"]; view: MetricsView }) {
               <CostCurve
                 view={view}
                 width={width}
-                labels={s.evaluate.policies}
+                labels={s.evaluate.curveLabels}
                 captions={{ x: s.evaluate.curveCaptionX, y: s.evaluate.curveCaptionY, sweep: s.evaluate.sweep }}
               />
             ) : null}

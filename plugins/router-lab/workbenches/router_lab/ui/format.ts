@@ -3,7 +3,7 @@ export const DASH = "—";
 
 const ok = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 
-export const cny = (n: unknown, digits = 2) => (ok(n) ? `¥${n.toFixed(digits)}` : DASH);
+export const cny = (n: unknown, digits = 2) => (ok(n) ? `${n < 0 ? "-" : ""}¥${Math.abs(n).toFixed(digits)}` : DASH);
 export const pct = (n: unknown, digits = 1) => (ok(n) ? `${(n * 100).toFixed(digits)}%` : DASH);
 export const signedPct = (n: unknown, digits = 1) => (ok(n) ? `${n >= 0 ? "+" : ""}${(n * 100).toFixed(digits)} pt` : DASH);
 export const fixed = (n: unknown, digits = 3) => (ok(n) ? n.toFixed(digits) : DASH);

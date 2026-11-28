@@ -58,16 +58,20 @@ export function CostCurve({
   const sy = (v: number) => M.top + (1 - (v - minY) / (maxY - minY || 1)) * h;
   const sweep = [...view.sweep].sort((a, b) => a.costCny - b.costCny);
   const labelled = new Set([0, 0.5, 1]);
-  // Policy names beside their marks, pushed apart vertically when two would overlap.
+  // Policy names in a column to the right of the plot, each at its mark's height (pushed apart
+  // so none overlaps another) with a leader line, so marks that coincide stay readable.
+  const order: PolicyName[] = ["strong", "oracle", "routed", "cheap"];
+  const marks = order
+    .flatMap((name) => {
+      const p = view.policies[name];
+      return SHAPES[name] && p?.costCny != null && p.accuracy != null ? [{ name, x: sx(p.costCny), y: sy(p.accuracy) }] : [];
+    })
+    .sort((a, b) => a.y - b.y);
+  const lx = M.left + w + 14;
   const placed: { name: PolicyName; x: number; y: number; ly: number }[] = [];
-  for (const name of ["strong", "oracle", "routed", "cheap"] as PolicyName[]) {
-    const p = view.policies[name];
-    if (!SHAPES[name] || p?.costCny == null || p.accuracy == null) continue;
-    const x = sx(p.costCny);
-    const y = sy(p.accuracy);
-    let ly = y;
-    for (const other of placed) if (Math.abs(other.x - x) < 90 && Math.abs(other.ly - ly) < 15) ly = other.ly + 15;
-    placed.push({ name, x, y, ly });
+  for (const m of marks) {
+    const above = placed[placed.length - 1];
+    placed.push({ ...m, ly: above && m.y - above.ly < 15 ? above.ly + 15 : m.y });
   }
   return (
     <svg className="rl-curve" width={width} height={height} role="img" aria-label={`${captions.y} / ${captions.x}`}>
@@ -114,8 +118,9 @@ export function CostCurve({
         const color = `var(--ui-chart-${s.slot})`;
         return (
           <g key={name}>
+            <line x1={x + 8} y1={y} x2={lx - 4} y2={ly} className="rl-curve-leader" />
             <Mark x={x} y={y} shape={s.shape} color={color} />
-            <text x={x + 11} y={ly + 4} className="rl-curve-label" fill={color}>
+            <text x={lx} y={ly + 4} className="rl-curve-label" fill={color}>
               {labels[name]}
             </text>
           </g>

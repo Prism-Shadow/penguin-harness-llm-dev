@@ -115,6 +115,8 @@ export interface Strings {
     curveCaptionY: string;
     sweep: string;
     policies: Record<"cheap" | "strong" | "routed" | "oracle" | "random", string>;
+    /** The same, short enough to stand beside a mark on the curve. */
+    curveLabels: Record<"cheap" | "strong" | "routed" | "oracle" | "random", string>;
     policyTable: { policy: string; accuracy: string; cost: string; strongShare: string };
     perSource: string;
     col: { source: string; n: string; routed: string; strong: string; cheap: string; savings: string; share: string };
@@ -356,6 +358,7 @@ const zh: Strings = {
     curveCaptionY: "准确率",
     sweep: "阈值扫描",
     policies: { cheap: "始终低推理强度", strong: "始终高推理强度", routed: "路由", oracle: "理想路由", random: "同占比随机" },
+    curveLabels: { cheap: "始终低", strong: "始终高", routed: "路由", oracle: "理想", random: "随机" },
     policyTable: { policy: "策略", accuracy: "准确率", cost: "成本", strongShare: "高推理强度占比" },
     perSource: "按来源",
     col: { source: "来源", n: "题数", routed: "路由准确率", strong: "高推理强度准确率", cheap: "低推理强度准确率", savings: "节省", share: "高推理强度占比" },
@@ -598,6 +601,7 @@ const en: Strings = {
     curveCaptionY: "Accuracy",
     sweep: "Threshold sweep",
     policies: { cheap: "Always low effort", strong: "Always high effort", routed: "Routed", oracle: "Oracle", random: "Random, same share" },
+    curveLabels: { cheap: "Always low", strong: "Always high", routed: "Routed", oracle: "Oracle", random: "Random" },
     policyTable: { policy: "Policy", accuracy: "Accuracy", cost: "Cost", strongShare: "High-effort share" },
     perSource: "By source",
     col: { source: "Source", n: "Items", routed: "Routed", strong: "High effort", cheap: "Low effort", savings: "Savings", share: "High-effort share" },
@@ -697,6 +701,11 @@ const en: Strings = {
     checks: { docker: "Docker", gpus: "GPUs", image: "Image", keyFile: "Key file", uv: "uv", package: "Plugin package" },
   },
 };
+
+/** A reasoning effort in words: "low effort". */
+export function effortLabel(lang: "zh" | "en", effort: string): string {
+  return (lang === "zh" ? EFFORT_ZH : EFFORT_EN)[effort] ?? effort;
+}
 
 /** A tier as the page names it: "DeepSeek V4.1 Flash · low effort". */
 export function tierLabel(lang: "zh" | "en", tier: { name: string; reasoning_effort: string }): string {

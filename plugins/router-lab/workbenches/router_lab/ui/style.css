@@ -160,6 +160,10 @@ p.rl-muted {
   fill: var(--ui-fg-muted);
   font-size: 12px;
 }
+.rl-curve-leader {
+  stroke: var(--ui-line);
+  stroke-width: 1;
+}
 .rl-curve-label {
   font-size: 12px;
   font-weight: 600;

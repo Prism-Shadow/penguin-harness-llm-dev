@@ -24,7 +24,7 @@ import { ApiFailure, get, post } from "./api.js";
 import { cny, DASH, fixed, int, ms, pct } from "./format.js";
 import { usePoll } from "./hooks.js";
 import { ErrorNotice, JobLine } from "./job-line.js";
-import { tierLabel } from "./strings.js";
+import { effortLabel, tierLabel } from "./strings.js";
 import type { AskResult, DeployStatus, Job } from "./types.js";
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -170,7 +170,11 @@ export function DeployTab({ s, overview, selection, checkpoints, refresh }: TabP
               <div className="rl-stack">
                 <div className="rl-tiles">
                   <StatTile label={s.deploy.score} value={fixed(asked.score, 2)} detail={asked.threshold !== null ? s.evaluate.thresholdUsed(fixed(asked.threshold, 2)) : undefined} />
-                  <StatTile label={s.deploy.tier} value={asked.tier ? tierLabel(s.lang, cfg.tiers[asked.tier]) : (asked.model ?? DASH)} />
+                  <StatTile
+                    label={s.deploy.tier}
+                    value={asked.tier ? effortLabel(s.lang, cfg.tiers[asked.tier].reasoning_effort) : (asked.model ?? DASH)}
+                    detail={asked.tier ? cfg.tiers[asked.tier].name : undefined}
+                  />
                   <StatTile
                     label={s.deploy.reasoningTokens}
                     value={int(asked.reasoningTokens)}
