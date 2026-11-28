@@ -28,8 +28,15 @@ export function readState(host: StateHost): State {
     runs: Array.isArray(doc.runs) ? (doc.runs as RunMeta[]) : [],
     jobs: Array.isArray(doc.jobs) ? (doc.jobs as Job[]) : [],
     deploy: doc.deploy ?? null,
-    live: { ...base.live, ...(doc.live as LiveSpend | undefined) },
+    live: liveOf(doc.live),
   };
+}
+
+/** The live spend's three counters; anything else an older document held is dropped. */
+function liveOf(raw: unknown): LiveSpend {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  return { spentCny: n(r.spentCny), ifStrongCny: n(r.ifStrongCny), requests: n(r.requests) };
 }
 
 export class Store {
