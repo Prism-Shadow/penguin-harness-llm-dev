@@ -4,9 +4,9 @@ A model spec is `[provider/]model[@effort]`. `deepseek-flash@low` sends `reasoni
 spec without `@effort` sends no reasoning switch, so the model runs in its default mode. The mode
 is `"default"` or the effort value. (provider, model, mode, sample) is the cache key of a call.
 
-A plan lists the **cheap** tier first and the **strong** tier second:
-`deepseek-flash@low:3,deepseek-flash@high:1`. Labels are the share of the cheap tier's 3 samples
-that are wrong.
+A plan lists the **cheap** tier first and the **strong** tier second. The default is
+`tokendance/hy4-flash@none:3,tokendance/hy4:1`: hy4-flash with thinking off against hy4 in its
+default (thinking) mode. Labels are the share of the cheap tier's 3 samples that are wrong.
 """
 
 from __future__ import annotations
@@ -19,8 +19,8 @@ from .providers import provider_of
 
 DEFAULT_MODE = "default"
 REASONING_EFFORTS = ("none", "minimal", "low", "medium", "high", "max")
-DEFAULT_CHEAP_SPEC = "deepseek-flash@low"
-DEFAULT_STRONG_SPEC = "deepseek-flash@high"
+DEFAULT_CHEAP_SPEC = "tokendance/hy4-flash@none"
+DEFAULT_STRONG_SPEC = "tokendance/hy4"
 DEFAULT_PLAN = f"{DEFAULT_CHEAP_SPEC}:3,{DEFAULT_STRONG_SPEC}:1"
 CHEAP = "cheap"
 STRONG = "strong"
@@ -91,7 +91,7 @@ def parse_spec(text: str) -> ModelSpec:
 
 
 def parse_plan(text: str) -> list[PlanEntry]:
-    """Parse `"deepseek-flash@low:3,deepseek-flash@high:1"`; each (provider, model, mode) appears once."""
+    """Parse `"hy4-flash@none:3,hy4:1"`; each (provider, model, mode) appears once."""
     entries: list[PlanEntry] = []
     seen: set[tuple[str, str, str]] = set()
     for part in text.split(","):

@@ -4,16 +4,16 @@
   OpenAI-compatible API, called at temperature 0 with max_tokens 8), sends the request to the
   strong tier when `score > threshold` and to the cheap tier otherwise, and returns the upstream
   answer. A tier is a `[provider/]model[@effort]` spec that must match the labeled data (default
-  `deepseek-flash@low` and `deepseek-flash@high`): the requested `model` and any reasoning fields
-  are replaced by the chosen tier's.
+  `tokendance/hy4-flash@none`, thinking off, and `tokendance/hy4`, its default thinking mode): the
+  requested `model` and any reasoning fields are replaced by the chosen tier's.
 - A non-streamed body gains `router: {score, tier, model, mode, threshold, cost_cny,
   cost_if_strong_cny}`; every response carries the same facts as `x-router-*` headers (a stream has
   headers only, since its cost is known only at the end).
 - If the router fails or returns no number, the request goes to the strong tier (accuracy first)
   and `router.error` says why.
-- Costs are at list (peak) prices. `cost_if_strong_cny` for a cheap-tier answer is its cost times
-  `--strong-cost-ratio` (stats.json `strong_to_cheap_cost_ratio`, the measured ratio of a strong
-  call to a cheap call); with the default ratio 1 it is a lower bound.
+- Each tier is priced from its own table (list prices). `cost_if_strong_cny` for a cheap-tier answer
+  prices the same tokens at the strong tier's rates: a lower bound when the strong tier thinks and
+  the cheap one does not. `--strong-cost-ratio` scales it, for tiers that share one price table.
 - `GET /v1/router/stats` returns cumulative requests, spend, and what all-strong would have cost.
 - `GET /v1/models` lists the gateway's model; `GET /healthz` reports liveness.
 """

@@ -64,12 +64,15 @@ price.
 ## What the pilots show
 
 A router between two tiers that both reason pays off only when the strong tier is clearly stronger.
-Here it was not. hy4-flash with thinking is as accurate as hy4, and `deepseek-flash` at low effort is
-as accurate as at high effort, so "cheap wrong, strong right" stays at 3–4%. The gap a router can
-exploit appears against a cheap tier that does **not** think. `deepseek-flash` accepts
-`reasoning_effort: "none"` (and `thinking: {type: "disabled"}`), which returns no reasoning tokens,
-so a no-think cheap tier against a high-effort strong tier is the natural next pilot. It reuses
-these candidates and the high-effort answers already recorded.
+Here it was not. hy4-flash with thinking is as accurate as hy4. Effort tiers of one model barely
+differ: `deepseek-flash` at low effort is as accurate as at high effort. In both cases "cheap wrong,
+strong right" stays at 3–4%. The gap a router can exploit appears against a cheap tier that does
+**not** think.
+
+The chosen tiers are therefore **hy4-flash with thinking off** (`reasoning_effort: "none"`) as the
+cheap tier against **hy4 in its default thinking mode** as the strong tier. That pilot reuses these
+candidates and the 150 hy4 answers from pilot 1 (same model, mode, prompt and `max_tokens`); only
+the no-think hy4-flash calls are new.
 
 ## Sources
 

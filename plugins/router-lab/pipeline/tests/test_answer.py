@@ -101,23 +101,27 @@ def test_records_every_call_with_its_tier_tariff_and_costs_and_keeps_the_key_out
     assert final["event"] == "done" and final["calls_new"] == 12 and final["items_complete"] == 3
 
     rows = read_jsonl(run / "answers.jsonl")
-    assert sorted((r["id"], r["mode"], r["sample"]) for r in rows) == sorted(
-        (c["id"], m, s) for c in CANDIDATES for m, n in (("low", 3), ("high", 1)) for s in range(n)
+    assert sorted((r["id"], r["model"], r["mode"], r["sample"]) for r in rows) == sorted(
+        (c["id"], m, mode, s) for c in CANDIDATES for m, mode, n in (("hy4-flash", "none", 3), ("hy4", "default", 1)) for s in range(n)
     )
-    assert all(r["correct"] and r["provider"] == "deepseek" and r["model"] == "deepseek-flash" for r in rows)
-    high = next(r for r in rows if r["mode"] == "high")
-    assert high["usage"] == {"prompt_tokens": 120, "completion_tokens": 900, "cached_tokens": 20, "reasoning_tokens": 700}
-    assert high["cost_cny"] == pytest.approx(cost_cny("deepseek-flash", 120, 900, 20))
-    assert all(r["cost_paid_cny"] == pytest.approx(cost_cny("deepseek-flash", 120, 900, 20, tariff=r["tariff"])) for r in rows)
+    assert all(r["correct"] and r["provider"] == "tokendance" and r["tariff"] == "flat" for r in rows)
+    strong = next(r for r in rows if r["model"] == "hy4")
+    assert strong["usage"] == {"prompt_tokens": 120, "completion_tokens": 900, "cached_tokens": 20, "reasoning_tokens": 700}
+    assert strong["cost_cny"] == strong["cost_paid_cny"] == pytest.approx(cost_cny("hy4", 120, 900, 20))
+    cheap = next(r for r in rows if r["model"] == "hy4-flash")
+    assert cheap["cost_cny"] == pytest.approx(cost_cny("hy4-flash", 120, 900, 20))
     assert final["spend_cny"] == pytest.approx(sum(r["cost_paid_cny"] for r in rows), abs=1e-6)
 
     sent = gw.requests[0]
     assert sent["headers"]["authorization"] == f"Bearer {KEY}"
-    assert sent["body"]["temperature"] == 0.7 and sent["body"]["max_tokens"] == 32768
+    assert sent["body"]["temperature"] == 0.7 and sent["body"]["max_tokens"] == 16384
     assert sent["body"]["stream"] is True and sent["body"]["stream_options"] == {"include_usage": True}
-    efforts = [r["body"]["reasoning_effort"] for r in gw.requests]
-    assert sorted(efforts) == ["high"] * 3 + ["low"] * 9
-    assert len(list((run / "raw" / "deepseek-flash@low").glob("*.json"))) == 9
+    # The default tiers: hy4-flash with thinking off, hy4 in its default (thinking) mode.
+    cheap_bodies = [r["body"] for r in gw.requests if r["body"]["model"] == "hy4-flash"]
+    strong_bodies = [r["body"] for r in gw.requests if r["body"]["model"] == "hy4"]
+    assert len(cheap_bodies) == 9 and all(b["reasoning_effort"] == "none" for b in cheap_bodies)
+    assert len(strong_bodies) == 3 and all("reasoning_effort" not in b and "thinking" not in b for b in strong_bodies)
+    assert len(list((run / "raw" / "hy4-flash@none").glob("*.json"))) == 9
     raw_files = list((run / "raw").rglob("*.json"))
     assert len(raw_files) == 12
     on_disk = "".join(p.read_text() for p in [run / "answers.jsonl", *raw_files])
@@ -171,7 +175,7 @@ def test_a_stream_cut_short_is_retried(run: Path, key_file: Path, fake_http: Any
     assert main(answer_cli(run, key_file, gw.url, "--budget-cny", "10", "--limit", "1", "--concurrency", "1")) == 0
     rows = read_jsonl(run / "answers.jsonl")
     assert len(rows) == 4 and len(gw.requests) == 5 and all(r["correct"] for r in rows)
-    raw = json.loads(next((run / "raw" / "deepseek-flash@low").glob("*.s0.json")).read_text())
+    raw = json.loads(next((run / "raw" / "hy4-flash@none").glob("*.s0.json")).read_text())
     assert raw["response"]["choices"][0]["message"]["reasoning_content"] == "thinking..."
     assert raw["response"]["usage"]["completion_tokens"] == 900
 
@@ -247,7 +251,7 @@ def test_a_torn_last_line_is_dropped_and_redone(run: Path, key_file: Path, fake_
 def test_redo_truncated_reasks_only_capped_calls_and_keeps_their_spend(run: Path, key_file: Path, fake_http: Any, capsys: Any) -> None:
     def handler(path: str, body: Any, h: dict[str, str]) -> Any:
         # The strong tier needs more than 1000 tokens; the cheap tier finishes under any cap.
-        if body["reasoning_effort"] == "high" and body["max_tokens"] < 2000:
+        if body["model"] == "hy4" and body["max_tokens"] < 2000:
             return ok(body, "still thinking", finish="length")
         return ok(body, f"Answer: {right_answer(body)}")
 
@@ -262,27 +266,52 @@ def test_redo_truncated_reasks_only_capped_calls_and_keeps_their_spend(run: Path
     rows = read_jsonl(run / "answers.jsonl")
     old = read_jsonl(run / "answers.superseded.jsonl")
     assert len(rows) == 12 and all(r["correct"] for r in rows)
-    assert {(r["mode"], r["finish_reason"], r["max_tokens"]) for r in old} == {("high", "length", 1000)} and len(old) == 3
-    assert {r["max_tokens"] for r in rows if r["mode"] == "high"} == {4000}
-    assert final["spend_cny"] == pytest.approx(first_spend + sum(r["cost_paid_cny"] for r in rows if r["mode"] == "high"), abs=1e-6)
+    assert {(r["model"], r["finish_reason"], r["max_tokens"]) for r in old} == {("hy4", "length", 1000)} and len(old) == 3
+    assert {r["max_tokens"] for r in rows if r["model"] == "hy4"} == {4000}
+    assert final["spend_cny"] == pytest.approx(first_spend + sum(r["cost_paid_cny"] for r in rows if r["model"] == "hy4"), abs=1e-6)
     assert final["calls_superseded"] == 3
 
 
-def test_answers_from_another_tier_are_archived_never_reused_and_budgeted_per_provider(run: Path, key_file: Path, fake_http: Any, capsys: Any) -> None:
+def test_tiers_switch_by_archiving_and_restoring_with_spend_per_provider(run: Path, key_file: Path, fake_http: Any, capsys: Any) -> None:
     gw = fake_http(lambda path, body, h: ok(body, f"Answer: {right_answer(body)}"))
-    # First the TokenDance pair, hy4-flash in its default (thinking) mode ...
+    # 1. The TokenDance pair with both models thinking.
     assert main(answer_cli(run, key_file, gw.url, "--budget-cny", "10", "--plan", "hy4-flash:3,hy4:1")) == 0
     assert len(gw.requests) == 12
-    # ... then the DeepSeek tiers: every call is asked again and the TokenDance rows are archived.
+    thinking_hy4 = {r["id"]: r for r in read_jsonl(run / "answers.jsonl") if r["model"] == "hy4"}
+    # 2. DeepSeek effort tiers: every TokenDance row is archived, every DeepSeek call is new.
+    assert main(answer_cli(run, key_file, gw.url, "--budget-cny", "10", "--plan", "deepseek-flash@low:3,deepseek-flash@high:1")) == 0
+    assert len(gw.requests) == 24
+    assert {r["provider"] for r in read_jsonl(run / "answers.jsonl")} == {"deepseek"}
+    # 3. The default plan: the hy4 (thinking) answers come back; only hy4-flash@none is asked.
+    capsys.readouterr()
     assert main(answer_cli(run, key_file, gw.url, "--budget-cny", "10")) == 0
     final = events_of(capsys.readouterr().out)[-1]
-    assert len(gw.requests) == 24
+    assert len(gw.requests) == 33
+    assert all(r["body"]["model"] == "hy4-flash" and r["body"]["reasoning_effort"] == "none" for r in gw.requests[24:])
     rows = read_jsonl(run / "answers.jsonl")
     archived = read_jsonl(run / "answers.archived.jsonl")
-    assert {(r["provider"], r["mode"]) for r in rows} == {("deepseek", "low"), ("deepseek", "high")} and len(rows) == 12
-    assert len(archived) == 12 and {r["provider"] for r in archived} == {"tokendance"}
-    # The budget counts the plan's provider only.
-    assert final["spend_cny"] == pytest.approx(sum(r["cost_paid_cny"] for r in rows), abs=1e-6)
+    assert {(r["model"], r["mode"]) for r in rows} == {("hy4-flash", "none"), ("hy4", "default")} and len(rows) == 12
+    restored = [r for r in rows if r.get("restored_from")]
+    assert len(restored) == 3 and all(r["restored_from"] == "answers.archived.jsonl" for r in restored)
+    assert {r["id"]: r["cost_cny"] for r in restored} == {i: r["cost_cny"] for i, r in thinking_hy4.items()}
+    assert sorted({"/".join((r["provider"], r["model"], r["mode"])) for r in archived}) == [
+        "deepseek/deepseek-flash/high", "deepseek/deepseek-flash/low", "tokendance/hy4-flash/default",
+    ]  # fmt: skip
+    assert len(archived) == 21
+    # The budget counts TokenDance only: the thinking pair, then the new no-think calls.
+    tokendance = [r for r in [*rows, *archived] if r["provider"] == "tokendance"]
+    assert final["spend_cny"] == pytest.approx(sum(r["cost_paid_cny"] for r in tokendance), abs=1e-6)
     settings = json.loads((run / "answer.json").read_text())
-    assert settings["plan"] == "deepseek/deepseek-flash@low:3,deepseek/deepseek-flash@high:1"
-    assert [(t["tier"], t["mode"]) for t in settings["tiers"]] == [("cheap", "low"), ("strong", "high")]
+    assert settings["plan"] == "tokendance/hy4-flash@none:3,tokendance/hy4:1"
+    assert [(t["tier"], t["model"], t["mode"]) for t in settings["tiers"]] == [("cheap", "hy4-flash", "none"), ("strong", "hy4", "default")]
+
+
+def test_an_archived_call_cut_off_at_another_cap_is_not_restored(run: Path, key_file: Path, fake_http: Any, capsys: Any) -> None:
+    gw = fake_http(lambda path, body, h: ok(body, "still thinking", finish="length") if body["model"] == "hy4" else ok(body, f"Answer: {right_answer(body)}"))
+    assert main(answer_cli(run, key_file, gw.url, "--budget-cny", "10", "--max-tokens", "1000")) == 0
+    assert main(answer_cli(run, key_file, gw.url, "--budget-cny", "10", "--plan", "hy4-flash:3")) == 0  # archives everything
+    before = len(gw.requests)
+    assert main(answer_cli(run, key_file, gw.url, "--budget-cny", "10", "--max-tokens", "4000")) == 0
+    # The truncated hy4 calls ran at 1000 tokens: they are not what a 4000-token call records.
+    assert sum(1 for r in gw.requests[before:] if r["body"]["model"] == "hy4") == 3
+    assert sum(1 for r in read_jsonl(run / "answers.jsonl") if r.get("restored_from")) == 9  # the no-think flash calls

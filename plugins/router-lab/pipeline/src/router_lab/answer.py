@@ -3,9 +3,10 @@
 - One line per call in `<run>/answers.jsonl`, appended as each call finishes; a rerun skips the
   (provider, model, mode, sample) keys already recorded, so the command resumes after any stop.
 - A plan entry is `[provider/]model[@effort]:samples`, the cheap tier first: e.g.
-  `deepseek-flash@low:3,deepseek-flash@high:1`. Every row records `provider`, `model`, `mode`.
-- Rows of a (provider, model, mode) the plan does not use move to `answers.archived.jsonl`: never
-  reused or labeled, kept as evidence.
+  `hy4-flash@none:3,hy4:1`. Every row records `provider`, `model`, `mode`.
+- Rows of a (provider, model, mode) the plan does not use move to `answers.archived.jsonl`: kept as
+  evidence, never labeled. When a later plan uses that key again, archived rows that are still valid
+  under the current `max_tokens` move back, marked `restored_from`.
 - Each row records the `tariff` in force when the call was sent, `cost_paid_cny` at that tariff, and
   `cost_cny` at the list (peak) price. The budget counts paid spend of the plan's providers
   (archived and superseded calls included); reports use list prices.
@@ -45,7 +46,7 @@ from .prompts import ANSWER_SYSTEM_PROMPT, render_question
 from .providers import base_url_for, key_file_for, per_provider
 
 TEMPERATURE = 0.7
-DEFAULT_MAX_TOKENS = 32768
+DEFAULT_MAX_TOKENS = 16384
 LEGACY_MAX_TOKENS = 4096  # rows written before max_tokens was recorded
 ZERO_USAGE = {"prompt_tokens": 0, "completion_tokens": 0, "cached_tokens": 0, "reasoning_tokens": 0}
 TIER_NAMES = ("cheap", "strong")
@@ -205,6 +206,7 @@ def answer(
 
     with run_lock(run):
         recorded = _archive_other_tiers(run, read_jsonl(answers_path), plan, events)
+        recorded = _restore_archived(run, recorded, plan, max_tokens, events)
         if redo_truncated:
             recorded = _supersede_truncated(run, recorded, {c["id"] for c in candidates}, max_tokens, events)
         superseded = read_jsonl(superseded_path(run))
@@ -267,6 +269,44 @@ def _archive_other_tiers(run: Path, recorded: list[dict[str, Any]], plan: list[P
     keys = sorted({"/".join(row_key(r)) for r in moving})
     events.log(f"archived {len(moving)} calls of {keys} to answers.archived.jsonl; the plan does not use them", archived=len(moving))
     return keep
+
+
+def _restorable(row: dict[str, Any], max_tokens: int) -> bool:
+    """Whether an archived call is what a call at `max_tokens` would have recorded."""
+    if row.get("finish_reason") == "error":
+        return False
+    if row.get("finish_reason") == "length":
+        return row.get("max_tokens", LEGACY_MAX_TOKENS) == max_tokens
+    return int((row.get("usage") or {}).get("completion_tokens") or 0) <= max_tokens
+
+
+def _restore_archived(
+    run: Path, recorded: list[dict[str, Any]], plan: list[PlanEntry], max_tokens: int, events: Events
+) -> list[dict[str, Any]]:
+    """Move archived calls of the plan's tiers back into answers.jsonl, keeping their provenance."""
+    archived = read_jsonl(archived_path(run))
+    if not archived:
+        return recorded
+    wanted = {e.spec.key: e.samples for e in plan}
+    have = {call_key(r) for r in recorded}
+    back: list[dict[str, Any]] = []
+    stay: list[dict[str, Any]] = []
+    for r in archived:
+        key = row_key(r)
+        if key in wanted and r["sample"] < wanted[key] and call_key(r) not in have and _restorable(r, max_tokens):
+            have.add(call_key(r))
+            back.append({**r, "restored_from": "answers.archived.jsonl"})
+        else:
+            stay.append(r)
+    if not back:
+        return recorded
+    with AppendLog(run / "answers.jsonl") as log:
+        for r in back:
+            log.append(r)
+    write_jsonl(archived_path(run), stay)
+    keys = sorted({"/".join(row_key(r)) for r in back})
+    events.log(f"restored {len(back)} archived calls of {keys}; they match the plan and max_tokens {max_tokens}", restored=len(back))
+    return [*recorded, *back]
 
 
 def _supersede_truncated(
