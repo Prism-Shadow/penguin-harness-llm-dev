@@ -73,6 +73,17 @@ export function CostCurve({
     const above = placed[placed.length - 1];
     placed.push({ ...m, ly: above && m.y - above.ly < 15 ? above.ly + 15 : m.y });
   }
+  // Thresholds 0, 0.5 and 1 are labelled on the line, unless the label would sit on a policy's
+  // mark or on another threshold's label (two thresholds often share one point).
+  const sweepLabels: { threshold: number; x: number; y: number }[] = [];
+  for (const p of sweep) {
+    if (!labelled.has(p.threshold)) continue;
+    const x = sx(p.costCny);
+    const y = sy(p.accuracy);
+    if (placed.some((m) => Math.abs(m.x - x) < 40 && Math.abs(m.y - y) < 24)) continue;
+    if (sweepLabels.some((l) => Math.abs(l.x - x) < 40 && Math.abs(l.y - y) < 16)) continue;
+    sweepLabels.push({ threshold: p.threshold, x, y });
+  }
   return (
     <svg className="rl-curve" width={width} height={height} role="img" aria-label={`${captions.y} / ${captions.x}`}>
       {niceTicks(minY, maxY, 4).map((t) => (
@@ -106,7 +117,7 @@ export function CostCurve({
           <circle cx={sx(p.costCny)} cy={sy(p.accuracy)} r={2.5} fill="var(--ui-chart-1)">
             <title>{`${captions.sweep} ${p.threshold.toFixed(2)}: ${(p.accuracy * 100).toFixed(1)}%, ¥${p.costCny.toFixed(3)}`}</title>
           </circle>
-          {labelled.has(p.threshold) && !placed.some((m) => Math.abs(m.x - sx(p.costCny)) < 40 && Math.abs(m.y - sy(p.accuracy)) < 24) ? (
+          {sweepLabels.some((l) => l.threshold === p.threshold) ? (
             <text x={sx(p.costCny) + 5} y={sy(p.accuracy) + 14} className="rl-curve-tick">
               {`t=${p.threshold}`}
             </text>

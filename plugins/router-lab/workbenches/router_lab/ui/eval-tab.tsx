@@ -148,7 +148,9 @@ function Results({ s, t, view }: { s: TabProps["s"]; t: TabProps["t"]; view: Met
     <div className="rl-stack">
       <p className="rl-muted">
         {view.split === "val" ? s.evaluate.valNote : s.evaluate.testNote}
-        {view.thresholdFrom === "val" && view.maxAccDrop !== null ? ` ${s.evaluate.tunedNote(t, fixed(view.maxAccDrop * 100, 1), view.tuningFallback)}` : null}
+        {view.thresholdFrom === "val" && view.maxAccDrop !== null
+          ? `${s.lang === "zh" ? "" : " "}${s.evaluate.tunedNote(t, String(Number((view.maxAccDrop * 100).toFixed(1))), view.tuningFallback)}`
+          : null}
       </p>
       <div className="rl-tiles">
         <StatTile
