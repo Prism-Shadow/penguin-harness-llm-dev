@@ -1,0 +1,25 @@
+{
+  "plan": "tokendance/hy4-flash@none:3,tokendance/hy4:1",
+  "tiers": [
+    {
+      "tier": "cheap",
+      "provider": "tokendance",
+      "model": "hy4-flash",
+      "mode": "none",
+      "reasoning_effort": "none",
+      "samples": 3,
+      "base_url": "https://tokendance.space/gateway/v1"
+    },
+    {
+      "tier": "strong",
+      "provider": "tokendance",
+      "model": "hy4",
+      "mode": "default",
+      "reasoning_effort": null,
+      "samples": 1,
+      "base_url": "https://tokendance.space/gateway/v1"
+    }
+  ],
+  "temperature": 0.7,
+  "max_tokens": 16384
+}

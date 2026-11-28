@@ -1,0 +1,100 @@
+{
+  "args": {
+    "size": 1500,
+    "seed": 0,
+    "mix": {
+      "supergpqa": {
+        "weight": 0.3,
+        "difficulty_weights": {
+          "easy": 0.5
+        }
+      },
+      "mmlu_pro": {
+        "weight": 0.15,
+        "difficulty_weights": {
+          "ori_mmlu": 0.7
+        }
+      },
+      "math500": {
+        "weight": 0.1,
+        "difficulty_weights": {
+          "level 1": 0.3,
+          "level 2": 0.6
+        }
+      },
+      "aime2025": {
+        "weight": 0.02,
+        "difficulty_weights": {}
+      },
+      "bigmath": {
+        "weight": 0.2,
+        "difficulty_weights": {
+          "0.6-0.8": 0.6,
+          "0.8-1.0": 0.3
+        }
+      },
+      "webinstruct": {
+        "weight": 0.23,
+        "difficulty_weights": {
+          "Primary School": 0.3,
+          "Junior High School": 0.6
+        }
+      }
+    },
+    "revisions": {
+      "supergpqa": "4430d4458112c7d4497fdcf94d7cc223313d6acf",
+      "mmlu_pro": "b189ec765aa7ed75c8acfea42df31fdae71f97be",
+      "math500": "6e4ed1a2a79af7d8630a6b768ec859cb5af4d3be",
+      "aime2025": "a6ad95f611d72cf628a80b58bd0432ef6638f958",
+      "bigmath": "c79efbb6d3b75e3a2bcc27a5c569119918132345",
+      "webinstruct": "3e8a350b3a935d68fe70bdf379692500abc9ff51"
+    },
+    "selection_version": 2
+  },
+  "summary": {
+    "candidates": 1500,
+    "by_source": {
+      "supergpqa": 450,
+      "mmlu_pro": 225,
+      "math500": 150,
+      "aime2025": 30,
+      "bigmath": 300,
+      "webinstruct": 345
+    },
+    "by_answer_type": {
+      "mc": 751,
+      "numeric": 693,
+      "short": 56
+    },
+    "examined": {
+      "supergpqa": 450,
+      "mmlu_pro": 226,
+      "math500": 178,
+      "aime2025": 30,
+      "bigmath": 440,
+      "webinstruct": 470
+    },
+    "dropped": {
+      "supergpqa": {
+        "too_long": 6
+      },
+      "mmlu_pro": {
+        "duplicate": 1
+      },
+      "math500": {
+        "gold_not_a_number": 28
+      },
+      "aime2025": {},
+      "bigmath": {
+        "gold_not_a_number": 140
+      },
+      "webinstruct": {
+        "bad_choices": 8248,
+        "gold_not_a_number": 125,
+        "not_rule_gradable": 37880,
+        "too_long": 4
+      }
+    },
+    "out": "/home/zhengyw/llm-dev-runs/router-v1-recollect/candidates.jsonl"
+  }
+}
