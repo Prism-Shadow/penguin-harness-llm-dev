@@ -13,8 +13,8 @@ import { EvalTab } from "./eval-tab.js";
 import { useLang, usePoll } from "./hooks.js";
 import { Preflight } from "./preflight.js";
 import { SettingsDialog } from "./settings-dialog.js";
-import type { Strings } from "./strings.js";
-import { DICTIONARIES } from "./strings.js";
+import type { Strings, TierNames } from "./strings.js";
+import { DICTIONARIES, tierNames } from "./strings.js";
 import { TrainTab } from "./train-tab.js";
 import type { Checkpoint, Overview } from "./types.js";
 
@@ -29,6 +29,8 @@ export interface Selection {
 
 export interface TabProps {
   s: Strings;
+  /** What the copy calls the two tiers (strings.ts tierNames). */
+  t: TierNames;
   overview: Overview;
   selection: Selection;
   select: (next: Partial<Selection>) => void;
@@ -127,7 +129,7 @@ function App() {
       </div>
     );
   const ov = overview.value;
-  const props: TabProps = { s, overview: ov, selection, select, checkpoints, refresh: refreshAll };
+  const props: TabProps = { s, t: tierNames(s.lang, ov.settings.tiers), overview: ov, selection, select, checkpoints, refresh: refreshAll };
   const gpuChip = (gpu: number, holder: string | null) => {
     const job = holder ? ov.jobs.find((j) => j.id === holder) : undefined;
     return (

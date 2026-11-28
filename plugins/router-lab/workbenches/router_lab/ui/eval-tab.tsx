@@ -29,7 +29,7 @@ import type { MetricsView } from "./metrics.js";
 import { POLICIES } from "./metrics.js";
 import type { Job } from "./types.js";
 
-export function EvalTab({ s, overview, selection, checkpoints, refresh }: TabProps) {
+export function EvalTab({ s, t, overview, selection, checkpoints, refresh }: TabProps) {
   const run = overview.runs.find((r) => r.id === selection.run);
   const ckpt = checkpoints.find((c) => c.name === selection.checkpoint);
   const [mode, setMode] = useState<"tune" | "fixed">("tune");
@@ -121,13 +121,13 @@ export function EvalTab({ s, overview, selection, checkpoints, refresh }: TabPro
       </RuledSection>
 
       <RuledSection title={s.evaluate.metricsFor} actions={view?.threshold != null ? <span className="rl-muted rl-num">{s.evaluate.thresholdUsed(fixed(view.threshold, 2))}</span> : undefined}>
-        {view ? <Results s={s} view={view} /> : <EmptyState title={ckpt.predictions ? s.evaluate.noMetrics : s.evaluate.needPredictions} dashed />}
+        {view ? <Results s={s} t={t} view={view} /> : <EmptyState title={ckpt.predictions ? s.evaluate.noMetrics : s.evaluate.needPredictions} dashed />}
       </RuledSection>
     </div>
   );
 }
 
-function Results({ s, view }: { s: TabProps["s"]; view: MetricsView }) {
+function Results({ s, t, view }: { s: TabProps["s"]; t: TabProps["t"]; view: MetricsView }) {
   const p = view.policies;
   const [ref, width] = useWidth<HTMLDivElement>();
   return (
@@ -135,7 +135,7 @@ function Results({ s, view }: { s: TabProps["s"]; view: MetricsView }) {
       <p className="rl-muted">{view.split === "val" ? s.evaluate.valNote : s.evaluate.testNote}</p>
       <div className="rl-tiles">
         <StatTile
-          label={s.evaluate.savings}
+          label={s.evaluate.savings(t)}
           value={cny(view.savingsCny, 3)}
           detail={s.evaluate.savingsDetail(pct(view.savingsPercent === null ? null : view.savingsPercent / 100))}
           {...(view.savingsCny !== null && view.savingsCny > 0 ? { tone: "success" as const } : {})}
@@ -143,11 +143,11 @@ function Results({ s, view }: { s: TabProps["s"]; view: MetricsView }) {
         <StatTile
           label={s.evaluate.routedAcc}
           value={`${pct(p.routed?.accuracy)} (${signedPct(view.accuracyDelta)})`}
-          detail={s.evaluate.routedAccDetail(pct(p.strong?.accuracy), pct(p.cheap?.accuracy))}
+          detail={s.evaluate.routedAccDetail(t, pct(p.strong?.accuracy), pct(p.cheap?.accuracy))}
           {...(view.accuracyDelta !== null && view.accuracyDelta < 0 ? { tone: "attention" as const } : {})}
         />
-        <StatTile label={s.evaluate.strongShare} value={pct(view.strongShare)} />
-        <StatTile label={s.evaluate.auc} value={fixed(view.auc, 3)} detail={s.evaluate.aucDetail} />
+        <StatTile label={s.evaluate.strongShare(t)} value={pct(view.strongShare)} />
+        <StatTile label={s.evaluate.auc} value={fixed(view.auc, 3)} detail={s.evaluate.aucDetail(t)} />
       </div>
       <div className="rl-two">
         <div className="rl-cell">
@@ -157,7 +157,7 @@ function Results({ s, view }: { s: TabProps["s"]; view: MetricsView }) {
               <CostCurve
                 view={view}
                 width={width}
-                labels={s.evaluate.curveLabels}
+                labels={s.evaluate.curveLabels(t)}
                 captions={{ x: s.evaluate.curveCaptionX, y: s.evaluate.curveCaptionY, sweep: s.evaluate.sweep }}
               />
             ) : null}
@@ -166,15 +166,15 @@ function Results({ s, view }: { s: TabProps["s"]; view: MetricsView }) {
         <div className="rl-cell rl-scroll-x">
           <Table size="sm">
             <TableHead>
-              <TableHeaderCell>{s.evaluate.policyTable.policy}</TableHeaderCell>
-              <TableHeaderCell align="right">{s.evaluate.policyTable.accuracy}</TableHeaderCell>
-              <TableHeaderCell align="right">{s.evaluate.policyTable.cost}</TableHeaderCell>
-              <TableHeaderCell align="right">{s.evaluate.policyTable.strongShare}</TableHeaderCell>
+              <TableHeaderCell>{s.evaluate.policyTable(t).policy}</TableHeaderCell>
+              <TableHeaderCell align="right">{s.evaluate.policyTable(t).accuracy}</TableHeaderCell>
+              <TableHeaderCell align="right">{s.evaluate.policyTable(t).cost}</TableHeaderCell>
+              <TableHeaderCell align="right">{s.evaluate.policyTable(t).strongShare}</TableHeaderCell>
             </TableHead>
             <TableBody>
               {POLICIES.map((name) => (
                 <TableRow key={name}>
-                  <TableCell nowrap>{s.evaluate.policies[name]}</TableCell>
+                  <TableCell nowrap>{s.evaluate.policies(t)[name]}</TableCell>
                   <TableCell numeric>{pct(p[name]?.accuracy)}</TableCell>
                   <TableCell numeric>{cny(p[name]?.costCny, 3)}</TableCell>
                   <TableCell numeric>{p[name]?.strongShare != null ? pct(p[name]?.strongShare) : DASH}</TableCell>
@@ -190,13 +190,13 @@ function Results({ s, view }: { s: TabProps["s"]; view: MetricsView }) {
           <div className="rl-scroll-x">
             <Table size="sm">
               <TableHead>
-                <TableHeaderCell>{s.evaluate.col.source}</TableHeaderCell>
-                <TableHeaderCell align="right">{s.evaluate.col.n}</TableHeaderCell>
-                <TableHeaderCell align="right">{s.evaluate.col.routed}</TableHeaderCell>
-                <TableHeaderCell align="right">{s.evaluate.col.strong}</TableHeaderCell>
-                <TableHeaderCell align="right">{s.evaluate.col.cheap}</TableHeaderCell>
-                <TableHeaderCell align="right">{s.evaluate.col.share}</TableHeaderCell>
-                <TableHeaderCell align="right">{s.evaluate.col.savings}</TableHeaderCell>
+                <TableHeaderCell>{s.evaluate.col(t).source}</TableHeaderCell>
+                <TableHeaderCell align="right">{s.evaluate.col(t).n}</TableHeaderCell>
+                <TableHeaderCell align="right">{s.evaluate.col(t).routed}</TableHeaderCell>
+                <TableHeaderCell align="right">{s.evaluate.col(t).strong}</TableHeaderCell>
+                <TableHeaderCell align="right">{s.evaluate.col(t).cheap}</TableHeaderCell>
+                <TableHeaderCell align="right">{s.evaluate.col(t).share}</TableHeaderCell>
+                <TableHeaderCell align="right">{s.evaluate.col(t).savings}</TableHeaderCell>
               </TableHead>
               <TableBody>
                 {view.sources.map((row) => (

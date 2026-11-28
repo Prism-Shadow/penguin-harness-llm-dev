@@ -35,7 +35,7 @@ function latestJob(jobs: readonly Job[], run: string, kind: Job["kind"], mode?: 
   return [...jobs].reverse().find((j) => j.run === run && j.kind === kind && (mode === undefined || (j.args as { mode?: string }).mode === mode));
 }
 
-export function DataTab({ s, overview, selection, select, refresh }: TabProps) {
+export function DataTab({ s, t, overview, selection, select, refresh }: TabProps) {
   const run: Run | undefined = overview.runs.find((r) => r.id === selection.run);
   const [mode, setMode] = useState<"bundled" | "new">(run?.source === "new" ? "new" : "bundled");
   const [error, setError] = useState<{ message: string; next?: string } | null>(null);
@@ -104,7 +104,7 @@ export function DataTab({ s, overview, selection, select, refresh }: TabProps) {
           onChange={(v) => setMode(v === "new" ? "new" : "bundled")}
           options={[
             { value: "bundled", label: s.data.bundled, description: s.data.bundledDesc },
-            { value: "new", label: s.data.build, description: s.data.buildDesc },
+            { value: "new", label: s.data.build, description: s.data.buildDesc(t) },
           ]}
         />
         {mode === "bundled" ? (
@@ -151,14 +151,14 @@ export function DataTab({ s, overview, selection, select, refresh }: TabProps) {
         </RuledSection>
       ) : null}
 
-      {run ? <Stats s={s} run={run} budget={overview.settings.labelBudgetCny} jobs={overview.jobs} /> : null}
+      {run ? <Stats s={s} t={t} run={run} budget={overview.settings.labelBudgetCny} jobs={overview.jobs} /> : null}
     </div>
   );
 }
 
 const LABELS = ["0", "0.33", "0.67", "1"];
 
-function Stats({ s, run, budget, jobs }: { s: TabProps["s"]; run: Run; budget: number; jobs: Job[] }) {
+function Stats({ s, t, run, budget, jobs }: { s: TabProps["s"]; t: TabProps["t"]; run: Run; budget: number; jobs: Job[] }) {
   // Refresh when a label job settles: its id is part of the key.
   const labelKey = [...jobs].reverse().find((j) => j.run === run.id && j.kind === "label")?.status ?? "";
   const [stats] = usePoll(
@@ -184,7 +184,7 @@ function Stats({ s, run, budget, jobs }: { s: TabProps["s"]; run: Run; budget: n
         <StatTile label={s.data.spend} value={cny(st.spentCny)} detail={s.data.spendOf(cny(budget, 0))} {...(st.spentCny !== null && st.spentCny > budget ? { tone: "danger" as const } : {})} />
       </div>
       <Notice tone={st.gates.ok ? "success" : "attention"} variant="inline" title={st.gates.ok ? s.data.gateOk : s.data.gateFail}>
-        {s.data.gateDetail(pct(st.gates.cheapMissStrongHit), pct(st.gates.cheapAlwaysRight))}
+        {s.data.gateDetail(t, pct(st.gates.cheapMissStrongHit), pct(st.gates.cheapAlwaysRight))}
       </Notice>
       <div className="rl-stack">
         <div className="rl-cell rl-half">
@@ -209,13 +209,13 @@ function Stats({ s, run, budget, jobs }: { s: TabProps["s"]; run: Run; budget: n
         <div className="rl-cell rl-scroll-x">
           <Table size="sm">
             <TableHead>
-              <TableHeaderCell>{s.data.sourceTable.source}</TableHeaderCell>
-              <TableHeaderCell align="right">{s.data.sourceTable.n}</TableHeaderCell>
-              <TableHeaderCell align="right">{s.data.sourceTable.cheap}</TableHeaderCell>
-              <TableHeaderCell align="right">{s.data.sourceTable.cheap3}</TableHeaderCell>
-              <TableHeaderCell align="right">{s.data.sourceTable.strong}</TableHeaderCell>
-              <TableHeaderCell align="right">{s.data.sourceTable.labels}</TableHeaderCell>
-              <TableHeaderCell align="right">{s.data.sourceTable.spend}</TableHeaderCell>
+              <TableHeaderCell>{s.data.sourceTable(t).source}</TableHeaderCell>
+              <TableHeaderCell align="right">{s.data.sourceTable(t).n}</TableHeaderCell>
+              <TableHeaderCell align="right">{s.data.sourceTable(t).cheap}</TableHeaderCell>
+              <TableHeaderCell align="right">{s.data.sourceTable(t).cheap3}</TableHeaderCell>
+              <TableHeaderCell align="right">{s.data.sourceTable(t).strong}</TableHeaderCell>
+              <TableHeaderCell align="right">{s.data.sourceTable(t).labels}</TableHeaderCell>
+              <TableHeaderCell align="right">{s.data.sourceTable(t).spend}</TableHeaderCell>
             </TableHead>
             <TableBody>
               {st.sources.map((row) => (

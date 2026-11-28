@@ -4,6 +4,12 @@
  */
 import type { JobKind, JobStatus } from "./types.js";
 
+/** What the copy calls the two tiers: their names, or their efforts when both are one model. */
+export interface TierNames {
+  cheap: string;
+  strong: string;
+}
+
 export interface Strings {
   lang: "zh" | "en";
   app: { title: string; settings: string; loading: string; loadFailed: string; retry: string };
@@ -18,7 +24,7 @@ export interface Strings {
     bundled: string;
     bundledDesc: string;
     build: string;
-    buildDesc: string;
+    buildDesc: (t: TierNames) => string;
     useBundled: string;
     bundledMissing: string;
     runId: string;
@@ -45,8 +51,8 @@ export interface Strings {
     spendOf: (budget: string) => string;
     gateOk: string;
     gateFail: string;
-    gateDetail: (miss: string, always: string) => string;
-    sourceTable: { source: string; n: string; cheap: string; cheap3: string; strong: string; labels: string; spend: string };
+    gateDetail: (t: TierNames, miss: string, always: string) => string;
+    sourceTable: (t: TierNames) => { source: string; n: string; cheap: string; cheap3: string; strong: string; labels: string; spend: string };
     histogram: string;
     trainVal: string;
     bundledRun: string;
@@ -103,23 +109,23 @@ export interface Strings {
     needPredictions: string;
     metricsFor: string;
     noMetrics: string;
-    savings: string;
+    savings: (t: TierNames) => string;
     savingsDetail: (pct: string) => string;
     routedAcc: string;
-    routedAccDetail: (strong: string, cheap: string) => string;
-    strongShare: string;
+    routedAccDetail: (t: TierNames, strong: string, cheap: string) => string;
+    strongShare: (t: TierNames) => string;
     auc: string;
-    aucDetail: string;
+    aucDetail: (t: TierNames) => string;
     curve: string;
     curveCaptionX: string;
     curveCaptionY: string;
     sweep: string;
-    policies: Record<"cheap" | "strong" | "routed" | "oracle" | "random", string>;
+    policies: (t: TierNames) => Record<"cheap" | "strong" | "routed" | "oracle" | "random", string>;
     /** The same, short enough to stand beside a mark on the curve. */
-    curveLabels: Record<"cheap" | "strong" | "routed" | "oracle" | "random", string>;
-    policyTable: { policy: string; accuracy: string; cost: string; strongShare: string };
+    curveLabels: (t: TierNames) => Record<"cheap" | "strong" | "routed" | "oracle" | "random", string>;
+    policyTable: (t: TierNames) => { policy: string; accuracy: string; cost: string; strongShare: string };
     perSource: string;
-    col: { source: string; n: string; routed: string; strong: string; cheap: string; savings: string; share: string };
+    col: (t: TierNames) => { source: string; n: string; routed: string; strong: string; cheap: string; savings: string; share: string };
     thresholdUsed: (t: string) => string;
     testNote: string;
     valNote: string;
@@ -134,7 +140,7 @@ export interface Strings {
     stop: string;
     tiers: string;
     tierPair: (cheap: string, strong: string) => string;
-    notDeployed: string;
+    notDeployed: (t: TierNames) => string;
     api: string;
     gateway: string;
     healthy: string;
@@ -152,7 +158,7 @@ export interface Strings {
     model: string;
     latency: string;
     cost: string;
-    costIfStrong: string;
+    costIfStrong: (t: TierNames) => string;
     tier: string;
     reasoningTokens: string;
     tokensDetail: (prompt: string, completion: string) => string;
@@ -160,7 +166,7 @@ export interface Strings {
     stats: string;
     requests: string;
     spend: string;
-    ifStrong: string;
+    ifStrong: (t: TierNames) => string;
     saved: string;
     liveBudget: string;
     liveBudgetOf: (spent: string, budget: string) => string;
@@ -168,7 +174,7 @@ export interface Strings {
     replayN: string;
     replayStart: string;
     replayAcc: string;
-    recordedStrong: (acc: string) => string;
+    recordedStrong: (t: TierNames, acc: string) => string;
     replaySavings: string;
     needDeploy: string;
   };
@@ -199,6 +205,8 @@ export interface Strings {
     >;
     tierFields: { name: string; model: string; reasoning_effort: string; baseUrl: string; keyFile: string; prices: string };
     tierTitles: { cheap: string; strong: string };
+    preset: string;
+    presetCustom: string;
     hints: { keyFile: string; hfHome: string; packageDir: string; uvPath: string; reasoning: string };
     groups: { storage: string; image: string; model: string; secrets: string; budgets: string; ports: string };
   };
@@ -213,8 +221,10 @@ export interface Strings {
 }
 
 /** A reasoning mode as the Deploy tab names it. */
-const EFFORT_ZH: Record<string, string> = { none: "不推理", minimal: "极低推理强度", low: "低推理强度", medium: "中推理强度", high: "高推理强度", default: "默认推理强度" };
-const EFFORT_EN: Record<string, string> = { none: "no reasoning", minimal: "minimal effort", low: "low effort", medium: "medium effort", high: "high effort", default: "default effort" };
+const EFFORT_ZH: Record<string, string> = { none: "不思考", minimal: "极低推理强度", low: "低推理强度", medium: "中推理强度", high: "高推理强度", default: "思考" };
+const EFFORT_EN: Record<string, string> = { none: "no thinking", minimal: "minimal effort", low: "low effort", medium: "medium effort", high: "high effort", default: "thinking" };
+/** The first letter up, for a tier name that opens an English sentence. */
+const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const zh: Strings = {
   lang: "zh",
@@ -261,7 +271,7 @@ const zh: Strings = {
     bundled: "内置数据集 v1",
     bundledDesc: "随插件附带、已标注好的数据集，离线可用，不产生调用费用。",
     build: "构建新数据集",
-    buildDesc: "从 SuperGPQA、MMLU-Pro、MATH-500、AIME 2025、Big-Math 与 WebInstruct 收集题目，每题以低推理强度作答三次、高推理强度作答一次，再标注。",
+    buildDesc: (t) => `从 SuperGPQA、MMLU-Pro、MATH-500、AIME 2025、Big-Math 与 WebInstruct 收集题目，每题由 ${t.cheap} 作答三次、${t.strong} 作答一次，再标注。`,
     useBundled: "使用内置数据集",
     bundledMissing: "这个插件包没有附带数据集。",
     runId: "数据集 ID",
@@ -288,8 +298,8 @@ const zh: Strings = {
     spendOf: (budget) => `预算 ${budget}`,
     gateOk: "数据分布满足门槛",
     gateFail: "数据分布过于偏斜",
-    gateDetail: (miss, always) => `低推理强度至少错一次而高推理强度答对：${miss}（需 ≥ 25%）；低推理强度三次全对：${always}（需 ≤ 65%）`,
-    sourceTable: { source: "来源", n: "题数", cheap: "低推理强度首次准确率", cheap3: "低推理强度三次全对", strong: "高推理强度准确率", labels: "标签分布 0 / .33 / .67 / 1", spend: "花费" },
+    gateDetail: (t, miss, always) => `${t.cheap} 至少错一次而 ${t.strong} 答对：${miss}（需 ≥ 25%）；${t.cheap} 三次全对：${always}（需 ≤ 65%）`,
+    sourceTable: (t) => ({ source: "来源", n: "题数", cheap: `${t.cheap} 首次准确率`, cheap3: `${t.cheap} 三次全对`, strong: `${t.strong} 准确率`, labels: "标签分布 0 / .33 / .67 / 1", spend: "花费" }),
     histogram: "标签分布",
     trainVal: "训练 + 验证",
     bundledRun: "内置",
@@ -346,22 +356,22 @@ const zh: Strings = {
     needPredictions: "先运行预测。",
     metricsFor: "评估结果",
     noMetrics: "评估完成后，这里会显示节省的成本与准确率。",
-    savings: "比始终高推理强度节省",
+    savings: (t) => `比始终用 ${t.strong} 节省`,
     savingsDetail: (p) => `节省其成本的 ${p}`,
     routedAcc: "路由准确率",
-    routedAccDetail: (strong, cheap) => `始终高推理强度 ${strong} · 始终低推理强度 ${cheap}`,
-    strongShare: "高推理强度占比",
+    routedAccDetail: (t, strong, cheap) => `始终 ${t.strong} ${strong} · 始终 ${t.cheap} ${cheap}`,
+    strongShare: (t) => `${t.strong} 占比`,
     auc: "路由 AUC",
-    aucDetail: "区分低推理强度会答错的题目",
+    aucDetail: (t) => `区分 ${t.cheap} 会答错的题目`,
     curve: "成本–准确率曲线",
     curveCaptionX: "测试集总成本（元）",
     curveCaptionY: "准确率",
     sweep: "阈值扫描",
-    policies: { cheap: "始终低推理强度", strong: "始终高推理强度", routed: "路由", oracle: "理想路由", random: "同占比随机" },
-    curveLabels: { cheap: "始终低", strong: "始终高", routed: "路由", oracle: "理想", random: "随机" },
-    policyTable: { policy: "策略", accuracy: "准确率", cost: "成本", strongShare: "高推理强度占比" },
+    policies: (t) => ({ cheap: `始终 ${t.cheap}`, strong: `始终 ${t.strong}`, routed: "路由", oracle: "理想路由", random: "同占比随机" }),
+    curveLabels: (t) => ({ cheap: t.cheap, strong: t.strong, routed: "路由", oracle: "理想", random: "随机" }),
+    policyTable: (t) => ({ policy: "策略", accuracy: "准确率", cost: "成本", strongShare: `${t.strong} 占比` }),
     perSource: "按来源",
-    col: { source: "来源", n: "题数", routed: "路由准确率", strong: "高推理强度准确率", cheap: "低推理强度准确率", savings: "节省", share: "高推理强度占比" },
+    col: (t) => ({ source: "来源", n: "题数", routed: "路由准确率", strong: `${t.strong} 准确率`, cheap: `${t.cheap} 准确率`, savings: "节省", share: `${t.strong} 占比` }),
     thresholdUsed: (t) => `阈值 ${t}`,
     testNote: "阈值只在验证集上调整；这些是测试集上的结果。",
     valNote: "这些是验证集上的结果，用来调整阈值和训练配置。",
@@ -376,7 +386,7 @@ const zh: Strings = {
     stop: "停止",
     tiers: "两档",
     tierPair: (cheap, strong) => `${cheap} / ${strong}`,
-    notDeployed: "尚未部署。选择一个检查点后部署：路由模型运行在服务 GPU 上，网关在它前面把每个问题转发到低推理强度或高推理强度。",
+    notDeployed: (t) => `尚未部署。选择一个检查点后部署：路由模型运行在服务 GPU 上，网关在它前面把每个问题转发到 ${t.cheap} 或 ${t.strong}。`,
     api: "路由模型",
     gateway: "网关",
     healthy: "就绪",
@@ -394,7 +404,7 @@ const zh: Strings = {
     model: "选中的模型",
     latency: "延迟",
     cost: "成本",
-    costIfStrong: "若用高推理强度的成本",
+    costIfStrong: (t) => `若用 ${t.strong} 的成本`,
     tier: "选中的档位",
     reasoningTokens: "推理 token",
     tokensDetail: (prompt, completion) => `输入 ${prompt} · 输出 ${completion}`,
@@ -402,7 +412,7 @@ const zh: Strings = {
     stats: "累计统计",
     requests: "请求数",
     spend: "实际花费",
-    ifStrong: "始终高推理强度的花费",
+    ifStrong: (t) => `始终用 ${t.strong} 的花费`,
     saved: "节省",
     liveBudget: "实时测试预算",
     liveBudgetOf: (spent, budget) => `${spent} / ${budget}`,
@@ -410,7 +420,7 @@ const zh: Strings = {
     replayN: "题目数量",
     replayStart: "开始回放",
     replayAcc: "准确率",
-    recordedStrong: (acc) => `同一批题目记录的高推理强度准确率 ${acc}`,
+    recordedStrong: (t, acc) => `同一批题目记录的 ${t.strong} 准确率 ${acc}`,
     replaySavings: "节省",
     needDeploy: "部署后可用。",
   },
@@ -439,7 +449,9 @@ const zh: Strings = {
       gatewayPort: "网关端口",
     },
     tierFields: { name: "显示名称", model: "模型", reasoning_effort: "推理强度", baseUrl: "接口地址", keyFile: "密钥文件", prices: "价格（元 / 百万 token：未命中输入、命中输入、输出）" },
-    tierTitles: { cheap: "低档", strong: "高档" },
+    tierTitles: { cheap: "便宜档", strong: "强档" },
+    preset: "两档的预设",
+    presetCustom: "自定义",
     hints: {
       keyFile: "只保存路径；密钥只由流水线读取，不会发往浏览器",
       hfHome: "留空使用工作台自己的缓存",
@@ -504,7 +516,7 @@ const en: Strings = {
     bundled: "Bundled dataset v1",
     bundledDesc: "The labeled dataset this plugin ships with. Works offline and costs nothing.",
     build: "Build a new dataset",
-    buildDesc: "Collect questions from SuperGPQA, MMLU-Pro, MATH-500, AIME 2025, Big-Math and WebInstruct, answer each three times at low effort and once at high effort, then label.",
+    buildDesc: (t) => `Collect questions from SuperGPQA, MMLU-Pro, MATH-500, AIME 2025, Big-Math and WebInstruct, have ${t.cheap} answer each three times and ${t.strong} once, then label.`,
     useBundled: "Use the bundled dataset",
     bundledMissing: "This plugin package carries no dataset.",
     runId: "Dataset id",
@@ -531,8 +543,8 @@ const en: Strings = {
     spendOf: (budget) => `of ${budget}`,
     gateOk: "The label mix passes the gates",
     gateFail: "The label mix is too skewed",
-    gateDetail: (miss, always) => `Low effort wrong at least once while high effort right: ${miss} (needs ≥ 25%); low effort right all three times: ${always} (needs ≤ 65%)`,
-    sourceTable: { source: "Source", n: "Items", cheap: "Low effort, first sample", cheap3: "Low effort 3/3 right", strong: "High effort accuracy", labels: "Labels 0 / .33 / .67 / 1", spend: "Spend" },
+    gateDetail: (t, miss, always) => `${cap(t.cheap)} wrong at least once while ${t.strong} right: ${miss} (needs ≥ 25%); ${t.cheap} right all three times: ${always} (needs ≤ 65%)`,
+    sourceTable: (t) => ({ source: "Source", n: "Items", cheap: `${cap(t.cheap)}, first sample`, cheap3: `${cap(t.cheap)} 3/3 right`, strong: `${cap(t.strong)} accuracy`, labels: "Labels 0 / .33 / .67 / 1", spend: "Spend" }),
     histogram: "Label histogram",
     trainVal: "Train + validation",
     bundledRun: "bundled",
@@ -589,22 +601,22 @@ const en: Strings = {
     needPredictions: "Run the prediction first.",
     metricsFor: "Results",
     noMetrics: "Savings and accuracy appear here once the checkpoint is evaluated.",
-    savings: "Savings vs. always high effort",
+    savings: (t) => `Savings vs. always ${t.strong}`,
     savingsDetail: (p) => `${p} of its cost`,
     routedAcc: "Routed accuracy",
-    routedAccDetail: (strong, cheap) => `always high effort ${strong} · always low effort ${cheap}`,
-    strongShare: "High-effort share",
+    routedAccDetail: (t, strong, cheap) => `always ${t.strong} ${strong} · always ${t.cheap} ${cheap}`,
+    strongShare: (t) => `${cap(t.strong)} share`,
     auc: "Routing AUC",
-    aucDetail: "Separating the questions low effort gets wrong",
+    aucDetail: (t) => `Separating the questions ${t.cheap} gets wrong`,
     curve: "Cost–accuracy curve",
     curveCaptionX: "Total test cost (CNY)",
     curveCaptionY: "Accuracy",
     sweep: "Threshold sweep",
-    policies: { cheap: "Always low effort", strong: "Always high effort", routed: "Routed", oracle: "Oracle", random: "Random, same share" },
-    curveLabels: { cheap: "Always low", strong: "Always high", routed: "Routed", oracle: "Oracle", random: "Random" },
-    policyTable: { policy: "Policy", accuracy: "Accuracy", cost: "Cost", strongShare: "High-effort share" },
+    policies: (t) => ({ cheap: `Always ${t.cheap}`, strong: `Always ${t.strong}`, routed: "Routed", oracle: "Oracle", random: "Random, same share" }),
+    curveLabels: (t) => ({ cheap: t.cheap, strong: t.strong, routed: "Routed", oracle: "Oracle", random: "Random" }),
+    policyTable: (t) => ({ policy: "Policy", accuracy: "Accuracy", cost: "Cost", strongShare: `${cap(t.strong)} share` }),
     perSource: "By source",
-    col: { source: "Source", n: "Items", routed: "Routed", strong: "High effort", cheap: "Low effort", savings: "Savings", share: "High-effort share" },
+    col: (t) => ({ source: "Source", n: "Items", routed: "Routed", strong: cap(t.strong), cheap: cap(t.cheap), savings: "Savings", share: `${cap(t.strong)} share` }),
     thresholdUsed: (t) => `threshold ${t}`,
     testNote: "The threshold is tuned on validation only; these are the test-set results.",
     valNote: "These are validation results, the ones the threshold and the training config are tuned on.",
@@ -619,7 +631,7 @@ const en: Strings = {
     stop: "Stop",
     tiers: "Tiers",
     tierPair: (cheap, strong) => `${cheap} / ${strong}`,
-    notDeployed: "Not deployed. Pick a checkpoint and deploy it: the router model runs on the serve GPU, and the gateway in front of it forwards each question to low or high effort.",
+    notDeployed: (t) => `Not deployed. Pick a checkpoint and deploy it: the router model runs on the serve GPU, and the gateway in front of it forwards each question to ${t.cheap} or ${t.strong}.`,
     api: "Router model",
     gateway: "Gateway",
     healthy: "Ready",
@@ -637,7 +649,7 @@ const en: Strings = {
     model: "Chosen model",
     latency: "Latency",
     cost: "Cost",
-    costIfStrong: "Cost at high effort",
+    costIfStrong: (t) => `Cost on ${t.strong}`,
     tier: "Chosen tier",
     reasoningTokens: "Reasoning tokens",
     tokensDetail: (prompt, completion) => `input ${prompt} · output ${completion}`,
@@ -645,7 +657,7 @@ const en: Strings = {
     stats: "Cumulative stats",
     requests: "Requests",
     spend: "Spent",
-    ifStrong: "Always-high-effort spend",
+    ifStrong: (t) => `Spend if always ${t.strong}`,
     saved: "Saved",
     liveBudget: "Live-test budget",
     liveBudgetOf: (spent, budget) => `${spent} of ${budget}`,
@@ -653,7 +665,7 @@ const en: Strings = {
     replayN: "Questions",
     replayStart: "Replay",
     replayAcc: "Accuracy",
-    recordedStrong: (acc) => `recorded high-effort accuracy on the same questions: ${acc}`,
+    recordedStrong: (t, acc) => `recorded ${t.strong} accuracy on the same questions: ${acc}`,
     replaySavings: "Savings",
     needDeploy: "Available once deployed.",
   },
@@ -682,7 +694,9 @@ const en: Strings = {
       gatewayPort: "Gateway port",
     },
     tierFields: { name: "Display name", model: "Model", reasoning_effort: "Reasoning effort", baseUrl: "Base URL", keyFile: "Key file", prices: "Prices (CNY per million tokens: input miss, input hit, output)" },
-    tierTitles: { cheap: "Low tier", strong: "High tier" },
+    tierTitles: { cheap: "Cheap tier", strong: "Strong tier" },
+    preset: "Tier preset",
+    presetCustom: "Custom",
     hints: {
       keyFile: "Only the path is kept; the pipeline alone reads the key, and it never reaches the browser",
       hfHome: "Empty for the workbench's own cache",
@@ -707,7 +721,16 @@ export function effortLabel(lang: "zh" | "en", effort: string): string {
   return (lang === "zh" ? EFFORT_ZH : EFFORT_EN)[effort] ?? effort;
 }
 
-/** A tier as the page names it: "DeepSeek V4.1 Flash · low effort". */
+/**
+ * The short names the copy uses for the tiers: the model names when they differ (hy4-flash, hy4),
+ * the efforts when both tiers are one model (low effort, high effort).
+ */
+export function tierNames(lang: "zh" | "en", tiers: { cheap: { name: string; reasoning_effort: string }; strong: { name: string; reasoning_effort: string } }): TierNames {
+  if (tiers.cheap.name !== tiers.strong.name) return { cheap: tiers.cheap.name, strong: tiers.strong.name };
+  return { cheap: effortLabel(lang, tiers.cheap.reasoning_effort), strong: effortLabel(lang, tiers.strong.reasoning_effort) };
+}
+
+/** A tier as the page names it: "hy4-flash · no thinking", "DeepSeek V4.1 Flash · low effort". */
 export function tierLabel(lang: "zh" | "en", tier: { name: string; reasoning_effort: string }): string {
   const effort = (lang === "zh" ? EFFORT_ZH : EFFORT_EN)[tier.reasoning_effort] ?? tier.reasoning_effort;
   return `${tier.name} · ${effort}`;

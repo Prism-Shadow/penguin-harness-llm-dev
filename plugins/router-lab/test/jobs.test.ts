@@ -24,6 +24,21 @@ async function newRun(l: ReturnType<typeof lab>, id = "r1") {
   return res.body.run;
 }
 
+describe("the test harness", () => {
+  it("never reaches the machine's Docker: a docker on PATH refuses to run", async () => {
+    const { nodeExec } = await import("../workbenches/router_lab/lib/exec.js");
+    const res = await nodeExec.run("docker", ["image", "ls"]);
+    expect(res.code).toBe(97);
+    expect(res.stderr).toContain("must not run the real docker");
+  });
+
+  it("gives the handler a Docker that is a fake, and detached jobs a docker that is a fake", async () => {
+    const l = lab();
+    expect(await l.ctx.exec.run("docker", ["version", "--format", "{{.Server.Version}}"])).toMatchObject({ code: 0, stdout: "29.0.0\n" });
+    expect(l.ctx.env(l.ctx.defaults).docker).not.toBe("docker");
+  });
+});
+
 describe("a pipeline step", () => {
   it("runs detached and reports the pipeline's progress, spend and final summary", async () => {
     const l = lab();
@@ -47,7 +62,7 @@ echo '{"event":"done","command":"answer","answered":4,"spend_cny":1.5}'
     expect(job.spentCny).toBe(1.5);
     const argv = fs.readFileSync(path.join(l.root, "argv.log"), "utf8");
     expect(argv).toContain(
-      `router-lab answer --run ${run.dir} --key-file deepseek=${keyFile} --base-url deepseek=https://api.deepseek.com --budget-cny 100 --concurrency 16 --plan deepseek/deepseek-flash@low:3,deepseek/deepseek-flash@high:1`,
+      `router-lab answer --run ${run.dir} --key-file tokendance=${keyFile} --base-url tokendance=https://tokendance.space/gateway/v1 --budget-cny 100 --concurrency 16 --plan tokendance/hy4-flash@none:3,tokendance/hy4:1`,
     );
     expect(argv).toContain("--limit 150");
     expect(argv).not.toContain("not-a-real-key");

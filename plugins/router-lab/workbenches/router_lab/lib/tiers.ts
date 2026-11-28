@@ -3,9 +3,9 @@
  * labeling plan (`answer`), the gateway (`serve`), the playground and the live replay all use
  * exactly these, so live calls are the same model and reasoning effort the labels were made with.
  *
- * The default pair is one model at two efforts: DeepSeek's official `deepseek-flash`
- * (DeepSeek-V4.1-Flash-1017) at `reasoning_effort` low (cheap) and high (strong). Same model and
- * unit price, so what routing saves is the reasoning tokens an easy question does not need.
+ * The default pair is TokenDance's hy4-flash with thinking off (cheap) and hy4 in its default
+ * thinking mode (strong), each priced from its own table; DeepSeek V4.1 Flash at reasoning effort
+ * low and high is the other preset (`tierPresets`).
  */
 import os from "node:os";
 import path from "node:path";
@@ -49,6 +49,13 @@ export type TierName = keyof Tiers;
 export const TIER_NAMES: readonly TierName[] = ["cheap", "strong"];
 
 /**
+ * TokenDance's billed rates (`pricing.items`), read 2026-11-28 from
+ * https://tokendance.space/portal/api/models/<id>. Each tier is priced from its own table.
+ */
+export const HY4_FLASH_PRICES: TierPrices = { inputMiss: 0.25, inputHit: 0.01, output: 1 };
+export const HY4_PRICES: TierPrices = { inputMiss: 3, inputHit: 0.15, output: 9 };
+
+/**
  * DeepSeek's official prices, read 2026-11-28 from
  * https://api-docs.deepseek.com/zh-cn/quick_start/pricing. Peak hours (Beijing time) are Mon–Fri
  * outside public holidays, 9:00–12:00 and 14:00–18:00; everything else is off-peak.
@@ -60,19 +67,56 @@ export const DEEPSEEK_PRICES: TierPrices = {
   offPeak: { inputMiss: 1, inputHit: 0.02, output: 4 },
 };
 
-export function defaultTiers(): Tiers {
-  const keyFile = process.env.DEEPSEEK_KEY_FILE ?? path.join(os.homedir(), ".config", "router-lab", "deepseek-key");
-  const tier = (reasoning_effort: Reasoning): Tier => ({
+const keyFileFor = (provider: string, env: string) => process.env[env] ?? path.join(os.homedir(), ".config", "router-lab", `${provider}-key`);
+
+export type PresetName = "tokendance" | "deepseek";
+export const PRESET_NAMES: readonly PresetName[] = ["tokendance", "deepseek"];
+
+/**
+ * The tier pairs a user can pick whole:
+ * - `tokendance` (the default): hy4-flash with thinking off, and hy4 in its default thinking
+ *   mode, each at its own TokenDance price;
+ * - `deepseek`: one model, DeepSeek V4.1 Flash, at reasoning effort low and high, the same unit
+ *   price on both, so routing saves only reasoning tokens.
+ */
+export function tierPresets(): Record<PresetName, Tiers> {
+  const tokendance = (name: string, model: string, reasoning_effort: Reasoning, prices: TierPrices): Tier => ({
+    name,
+    provider: "tokendance",
+    baseUrl: "https://tokendance.space/gateway/v1",
+    model,
+    reasoning_effort,
+    keyFile: keyFileFor("tokendance", "TOKENDANCE_KEY_FILE"),
+    prices: structuredClone(prices),
+  });
+  const deepseek = (reasoning_effort: Reasoning): Tier => ({
     name: "DeepSeek V4.1 Flash",
     provider: "deepseek",
     baseUrl: "https://api.deepseek.com",
     model: "deepseek-flash",
     reasoning_effort,
-    keyFile,
+    keyFile: keyFileFor("deepseek", "DEEPSEEK_KEY_FILE"),
     prices: structuredClone(DEEPSEEK_PRICES),
   });
-  return { cheap: tier("low"), strong: tier("high") };
+  return {
+    tokendance: {
+      cheap: tokendance("hy4-flash", "hy4-flash", "none", HY4_FLASH_PRICES),
+      strong: tokendance("hy4", "hy4", "default", HY4_PRICES),
+    },
+    deepseek: { cheap: deepseek("low"), strong: deepseek("high") },
+  };
 }
+
+export function defaultTiers(): Tiers {
+  return tierPresets().tokendance;
+}
+
+/**
+ * Whether the two tiers are one model at two reasoning efforts: then a cheap answer's cost at
+ * the strong tier is the labels' measured strong-to-cheap cost ratio; between two models it is the
+ * same usage at the strong tier's price, and there is no ratio.
+ */
+export const sameModel = (tiers: Tiers): boolean => tiers.cheap.provider === tiers.strong.provider && tiers.cheap.model === tiers.strong.model;
 
 /**
  * `provider/model@effort`, the spec the pipeline's plan and gateway take (no `@effort` for
@@ -153,11 +197,18 @@ function patchTier(current: Tier, value: unknown, at: string): Tier {
 export function patchTiers(current: Tiers, value: unknown): Tiers {
   const b = object(value, "tiers");
   const defaults = defaultTiers();
-  const next: Tiers = structuredClone(current);
+  let next: Tiers = structuredClone(current);
+  // `{preset}` takes a whole pair first; fields beside it then change that pair.
+  if (b.preset !== undefined) {
+    if (typeof b.preset !== "string" || !PRESET_NAMES.includes(b.preset as PresetName))
+      throw badRequest("invalid_preset", `tiers.preset must be one of ${PRESET_NAMES.join(", ")}`, `Send one of: ${PRESET_NAMES.join(", ")}.`);
+    next = tierPresets()[b.preset as PresetName];
+  }
   for (const [key, v] of Object.entries(b)) {
+    if (key === "preset") continue;
     if (!TIER_NAMES.includes(key as TierName)) throw badRequest("unknown_setting", `No tier named ${key}`, "The tiers are cheap and strong.");
     const name = key as TierName;
-    next[name] = v === null ? defaults[name] : patchTier(current[name], v, `tiers.${name}`);
+    next[name] = v === null ? defaults[name] : patchTier(next[name], v, `tiers.${name}`);
   }
   return next;
 }

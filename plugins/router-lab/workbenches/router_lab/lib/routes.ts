@@ -13,6 +13,7 @@ import { jobView, readTrainerLog } from "./jobs.js";
 import type { Fetch } from "./deploy.js";
 import { ask, deploymentActive, deployStatus } from "./deploy.js";
 import { summarizeMetrics } from "./metrics.js";
+import { tierPresets } from "./tiers.js";
 import {
   BUNDLED_RUN,
   bundledData,
@@ -345,7 +346,9 @@ const routes: [string, RegExp, Handler][] = [
     const job = await start(ctx, imagePlan(ctx.env(settings)));
     return { status: job.status === "running" ? 202 : 500, body: { job: jobView(ctx.runner, job) } };
   }],
-  ["GET", /^\/settings$/, async (ctx, _req, _p, settings) => ({ body: { settings, defaults: ctx.defaults, saved: ctx.store.read().settings } })],
+  ["GET", /^\/settings$/, async (ctx, _req, _p, settings) => ({
+    body: { settings, defaults: ctx.defaults, saved: ctx.store.read().settings, tierPresets: tierPresets() },
+  })],
   ["PUT", /^\/settings$/, async (ctx, req) => {
     const saved = await ctx.store.update((state) => {
       const next = parseSettingsPatch(req.body, state.settings);

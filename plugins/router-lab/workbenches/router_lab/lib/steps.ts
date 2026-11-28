@@ -15,7 +15,7 @@ import type { DatasetNames, Method, Scheduler, TrainArgs } from "./recipes.js";
 import { apiYaml, datasetNames, dockerRunArgv, IN, predictYaml, trainDefaults, trainYaml } from "./recipes.js";
 import type { RunMeta, Settings } from "./types.js";
 import { BASE_IMAGE } from "./settings.js";
-import { tierPlan, tierProviders, tierSpec } from "./tiers.js";
+import { sameModel, tierPlan, tierProviders, tierSpec } from "./tiers.js";
 import type { Upstream } from "./pipeline.js";
 import { boolean, choice, name, number, object, optionalName } from "./validate.js";
 import { predictionsFile, requireCheckpoint, runDir } from "./runs.js";
@@ -366,7 +366,11 @@ export function gatewayPlan(env: Env, meta: RunMeta, checkpoint: string, thresho
   // What answering at the strong tier costs against the cheap tier on the same questions, as the
   // run's labels measured it: the gateway's estimate of what a cheap answer would have cost.
   const stats = readJson<Record<string, unknown>>(path.join(runDir(env.settings, meta.id), "stats.json"));
-  const ratio = typeof stats?.strong_to_cheap_cost_ratio === "number" && stats.strong_to_cheap_cost_ratio > 0 ? stats.strong_to_cheap_cost_ratio : undefined;
+  // Only between two efforts of one model; two models are each priced from their own table.
+  const ratio =
+    sameModel(env.settings.tiers) && typeof stats?.strong_to_cheap_cost_ratio === "number" && stats.strong_to_cheap_cost_ratio > 0
+      ? stats.strong_to_cheap_cost_ratio
+      : undefined;
   return pipelineProcess(
     env,
     "serve",

@@ -109,16 +109,24 @@ describe("input", () => {
     expect((await l.call("DELETE", "/settings")).status).toBe(405);
   });
 
-  it("routes between DeepSeek V4.1 Flash at low and at high effort unless told otherwise", async () => {
+  it("routes between hy4-flash without thinking and hy4 with thinking unless told otherwise", async () => {
     const l = lab();
-    const { tiers } = (await l.call("GET", "/settings")).body.settings;
+    const body = (await l.call("GET", "/settings")).body;
+    expect(body.settings.tiers.cheap).toMatchObject({ name: "hy4-flash", provider: "tokendance", model: "hy4-flash", reasoning_effort: "none", prices: { inputMiss: 0.25, inputHit: 0.01, output: 1 } });
+    expect(body.settings.tiers.strong).toMatchObject({ name: "hy4", provider: "tokendance", model: "hy4", reasoning_effort: "default", prices: { inputMiss: 3, inputHit: 0.15, output: 9 } });
+    expect(Object.keys(body.tierPresets)).toEqual(["tokendance", "deepseek"]);
+    const changed = (await l.call("PUT", "/settings", { tiers: { strong: { reasoning_effort: "high" } } })).body.settings.tiers;
+    expect(changed.strong).toMatchObject({ model: "hy4", reasoning_effort: "high" });
+    expect(changed.cheap.reasoning_effort).toBe("none");
+    expect((await l.call("PUT", "/settings", { tiers: { strong: null } })).body.settings.tiers.strong.reasoning_effort).toBe("default");
+  });
+
+  it("switches to the DeepSeek pair as a whole, one model at low and at high effort", async () => {
+    const l = lab();
+    const { tiers } = (await l.call("PUT", "/settings", { tiers: { preset: "deepseek" } })).body.settings;
     expect(tiers.cheap).toMatchObject({ name: "DeepSeek V4.1 Flash", provider: "deepseek", baseUrl: "https://api.deepseek.com", model: "deepseek-flash", reasoning_effort: "low" });
     expect(tiers.strong).toMatchObject({ model: "deepseek-flash", reasoning_effort: "high", prices: { inputMiss: 2, inputHit: 0.04, output: 8 } });
-    const changed = (await l.call("PUT", "/settings", { tiers: { strong: { reasoning_effort: "medium" } } })).body.settings.tiers;
-    expect(changed.strong.reasoning_effort).toBe("medium");
-    expect(changed.strong.model).toBe("deepseek-flash");
-    expect(changed.cheap.reasoning_effort).toBe("low");
-    expect((await l.call("PUT", "/settings", { tiers: { strong: null } })).body.settings.tiers.strong.reasoning_effort).toBe("high");
+    expect((await l.call("PUT", "/settings", { tiers: { preset: "other" } })).body.error.code).toBe("invalid_preset");
   });
 
   it("saves settings and goes back to a default on null", async () => {
@@ -227,7 +235,7 @@ describe("deploy and the playground", () => {
         return ok({
           choices: [{ message: { content: `echo: ${JSON.parse(init?.body ?? "{}").messages[0].content}` } }],
           usage: { prompt_tokens: 40, completion_tokens: 900, completion_tokens_details: { reasoning_tokens: 850 } },
-          router: { score: 0.8, model: "deepseek-flash", threshold: 0.5, cost_cny: costs.cost, cost_if_strong_cny: costs.ifStrong },
+          router: { score: 0.8, model: "hy4", threshold: 0.5, cost_cny: costs.cost, cost_if_strong_cny: costs.ifStrong },
         });
       if (url.endsWith("/v1/router/stats")) return ok({ requests: 1, spend_cny: costs.cost, spend_if_all_strong_cny: costs.ifStrong });
       return ok({ ok: true });
@@ -256,7 +264,7 @@ describe("deploy and the playground", () => {
     expect(fs.readFileSync(path.join(api.jobDir, "api.yaml"), "utf8")).toContain("model_name_or_path: /work/run/checkpoints/full-1");
     const argv = await readWhenThere(path.join(l.root, "argv.log"));
     expect(argv).toContain(
-      `router-lab serve --port 18600 --router-url http://127.0.0.1:18601/v1 --key-file deepseek=${keyFile} --base-url deepseek=https://api.deepseek.com --threshold 0.4 --cheap-model deepseek/deepseek-flash@low --strong-model deepseek/deepseek-flash@high`,
+      `router-lab serve --port 18600 --router-url http://127.0.0.1:18601/v1 --key-file tokendance=${keyFile} --base-url tokendance=https://tokendance.space/gateway/v1 --threshold 0.4 --cheap-model tokendance/hy4-flash@none --strong-model tokendance/hy4`,
     );
 
     expect((await l.call("POST", "/deploy", { run: run.id, checkpoint: "full-1" })).body.error.code).toBe("deployed");
@@ -277,13 +285,40 @@ describe("deploy and the playground", () => {
     await l.call("POST", "/deploy", { run: run.id, checkpoint: "full-1" });
 
     const first = await l.call("POST", "/playground/ask", { question: "What is 2 + 2?" });
-    // Both tiers are one model: the tier comes from the gateway's rule, above the threshold is strong.
+    // The tier comes from the gateway's own rule: above the threshold is the strong tier.
     expect(first.body).toMatchObject({ answer: "echo: What is 2 + 2?", score: 0.8, tier: "strong", costCny: 0.6, costIfStrongCny: 0.9, reasoningTokens: 850 });
     expect(first.body.live).toMatchObject({ spentCny: 0.6, requests: 1, budgetCny: 1 });
     await l.call("POST", "/playground/ask", { question: "Again?" });
     const third = await l.call("POST", "/playground/ask", { question: "And again?" });
     expect(third.status).toBe(409);
     expect(third.body.error.code).toBe("live_budget");
+    await l.call("POST", "/deploy/stop");
+  });
+
+  it("estimates a cheap answer's strong cost by the labels' ratio only between two efforts of one model", async () => {
+    const { fetcher } = gateway({ cost: 0.01, ifStrong: 0.01 });
+    const l = lab({ fetch: fetcher });
+    const run = await bundled(l);
+    const keyFile = path.join(l.root, "key");
+    fs.writeFileSync(keyFile, "k", { mode: 0o600 });
+    const stats = JSON.parse(fs.readFileSync(path.join(run.dir, "stats.json"), "utf8"));
+    fs.writeFileSync(path.join(run.dir, "stats.json"), JSON.stringify({ ...stats, strong_to_cheap_cost_ratio: 1.2 }));
+    await l.setUv("sleep 30");
+    checkpoint(run.dir, "full-1");
+    const serveLine = async () => {
+      const lines = (await readWhenThere(path.join(l.root, "argv.log"))).trim().split("\n");
+      return lines[lines.length - 1]!;
+    };
+
+    await l.call("PUT", "/settings", { tiers: { cheap: { keyFile }, strong: { keyFile } } });
+    await l.call("POST", "/deploy", { run: run.id, checkpoint: "full-1" });
+    expect(await serveLine()).not.toContain("--strong-cost-ratio");
+    await l.call("POST", "/deploy/stop");
+    fs.rmSync(path.join(l.root, "argv.log"));
+
+    await l.call("PUT", "/settings", { tiers: { preset: "deepseek", cheap: { keyFile }, strong: { keyFile } } });
+    await l.call("POST", "/deploy", { run: run.id, checkpoint: "full-1" });
+    expect(await serveLine()).toContain("--cheap-model deepseek/deepseek-flash@low --strong-model deepseek/deepseek-flash@high --strong-cost-ratio 1.2");
     await l.call("POST", "/deploy/stop");
   });
 

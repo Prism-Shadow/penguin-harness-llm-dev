@@ -9,20 +9,19 @@ evaluate, deploy, test — without a person in the loop.
 ## What the system does
 
 The model is trained into a **difficulty router**. A user question goes in; one number in [0, 1]
-comes out. A score above the threshold sends the question to the **high-effort tier**, anything
-else to the **low-effort tier**. By default both tiers are DeepSeek V4.1 Flash on DeepSeek's
-official API, at `reasoning_effort` high and low: the same model at the same unit price, so what
-routing saves is the reasoning tokens an easy question does not need. The benefit is measured on
-questions with verifiable answers:
+comes out. A score above the threshold sends the question to the **strong tier**, anything else
+to the **cheap tier**. By default the tiers are TokenDance's `hy4-flash` with thinking off and
+`hy4` in its default thinking mode, each priced from its own table; DeepSeek V4.1 Flash at
+reasoning effort low and high is the other preset. The benefit is measured on questions with
+verifiable answers:
 
-- **savings** = cost(always high effort) − cost(routed), in CNY and percent, at the peak list
-  price (off-peak halves both sides and leaves the percentage unchanged);
-- the accuracy of each policy — always low, always high, routed, the oracle, random at the same
-  high-effort share — and the routed policy's accuracy delta against always high, which must not
-  be negative;
+- **savings** = cost(always strong) − cost(routed), in CNY and percent;
+- the accuracy of each policy — always cheap, always strong, routed, the oracle, random at the
+  same strong share — and the routed policy's accuracy delta against always strong, which must
+  not be negative;
 - the routing AUC, and a threshold sweep that draws the cost–accuracy curve.
 
-The label of a question is the share of three low-effort answers that were wrong (0, 0.33, 0.67
+The label of a question is the share of three cheap-tier answers that were wrong (0, 0.33, 0.67
 or 1). Questions both tiers fail carry no routing signal: they stay out of training and validation
 but remain in the test set, so test accuracy and cost are honest. The threshold is tuned on
 validation only; the test set is read once.

@@ -8,6 +8,7 @@ import { Button, Input, Modal, Select } from "@prismshadow/penguin-ui";
 import { ApiFailure, get, put } from "./api.js";
 import { ErrorNotice } from "./job-line.js";
 import type { Strings } from "./strings.js";
+import { tierLabel } from "./strings.js";
 import type { Settings, Tier, Tiers } from "./types.js";
 
 type Key = Exclude<keyof Settings, "tiers">;
@@ -48,7 +49,7 @@ function tierPatch(before: Tier, draft: TierDraft): Record<string, unknown> | nu
 }
 
 export function SettingsDialog({ s, open, onClose, onSaved }: { s: Strings; open: boolean; onClose: () => void; onSaved: () => void }) {
-  const [loaded, setLoaded] = useState<{ settings: Settings; defaults: Settings } | null>(null);
+  const [loaded, setLoaded] = useState<{ settings: Settings; defaults: Settings; tierPresets?: Record<string, Tiers> } | null>(null);
   const [draft, setDraft] = useState<Partial<Record<Key, string>>>({});
   const [tiers, setTiers] = useState<Record<TierName, TierDraft> | null>(null);
   const [saving, setSaving] = useState(false);
@@ -57,7 +58,7 @@ export function SettingsDialog({ s, open, onClose, onSaved }: { s: Strings; open
   useEffect(() => {
     if (!open) return;
     setError(null);
-    void get<{ settings: Settings; defaults: Settings }>("/settings").then(
+    void get<{ settings: Settings; defaults: Settings; tierPresets?: Record<string, Tiers> }>("/settings").then(
       (body) => {
         setLoaded(body);
         const { tiers: t, ...flat } = body.settings;
@@ -99,6 +100,11 @@ export function SettingsDialog({ s, open, onClose, onSaved }: { s: Strings; open
   const hint = (key: Key): string | undefined =>
     key === "hfHome" ? s.settings.hints.hfHome : key === "packageDir" ? s.settings.hints.packageDir : key === "uvPath" ? s.settings.hints.uvPath : undefined;
   const setTier = (name: TierName, key: keyof TierDraft, value: string) => setTiers((t) => (t ? { ...t, [name]: { ...t[name], [key]: value } } : t));
+  const presets = loaded?.tierPresets ?? {};
+  // The preset the drafts match, if any: picking one fills both tiers.
+  const matching = Object.entries(presets).find(
+    ([, p]) => tiers && (["cheap", "strong"] as const).every((n) => JSON.stringify(tierDraft(p[n])) === JSON.stringify(tiers[n])),
+  )?.[0];
 
   return (
     <Modal
@@ -119,6 +125,24 @@ export function SettingsDialog({ s, open, onClose, onSaved }: { s: Strings; open
     >
       <div className="rl-settings">
         <ErrorNotice s={s} error={error} />
+        {tiers && Object.keys(presets).length > 0 ? (
+          <Select
+            size="sm"
+            label={s.settings.preset}
+            value={matching ?? ""}
+            onChange={(e) => {
+              const p = presets[e.target.value];
+              if (p) setTiers({ cheap: tierDraft(p.cheap), strong: tierDraft(p.strong) });
+            }}
+          >
+            {matching === undefined ? <option value="">{s.settings.presetCustom}</option> : null}
+            {Object.entries(presets).map(([key, p]) => (
+              <option key={key} value={key}>
+                {`${tierLabel(s.lang, p.cheap)} / ${tierLabel(s.lang, p.strong)}`}
+              </option>
+            ))}
+          </Select>
+        ) : null}
         {tiers
           ? (["cheap", "strong"] as const).map((name) => (
               <fieldset key={name} className="rl-settings-group">

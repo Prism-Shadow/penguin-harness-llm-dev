@@ -47,7 +47,7 @@ function snippets(url: string) {
   return { curl, python };
 }
 
-export function DeployTab({ s, overview, selection, checkpoints, refresh }: TabProps) {
+export function DeployTab({ s, t, overview, selection, checkpoints, refresh }: TabProps) {
   const [status, refreshStatus] = usePoll(() => get<DeployStatus>("/deploy"), 4000, []);
   const [threshold, setThreshold] = useState("0.5");
   const [question, setQuestion] = useState("");
@@ -126,7 +126,7 @@ export function DeployTab({ s, overview, selection, checkpoints, refresh }: TabP
           </div>
         ) : (
           <div className="rl-stack">
-            <p className="rl-muted">{s.deploy.notDeployed}</p>
+            <p className="rl-muted">{s.deploy.notDeployed(t)}</p>
             <KeyValue>
               <KeyValueRow label={s.deploy.tiers}>{tierPair}</KeyValueRow>
             </KeyValue>
@@ -182,7 +182,7 @@ export function DeployTab({ s, overview, selection, checkpoints, refresh }: TabP
                   />
                   <StatTile label={s.deploy.latency} value={ms(asked.latencyMs)} />
                   <StatTile label={s.deploy.cost} value={cny(asked.costCny, 4)} />
-                  <StatTile label={s.deploy.costIfStrong} value={cny(asked.costIfStrongCny, 4)} />
+                  <StatTile label={s.deploy.costIfStrong(t)} value={cny(asked.costIfStrongCny, 4)} />
                 </div>
                 <h3 className="rl-h3">{s.deploy.answer}</h3>
                 <pre className="rl-answer">{asked.answer}</pre>
@@ -198,7 +198,7 @@ export function DeployTab({ s, overview, selection, checkpoints, refresh }: TabP
         <div className="rl-tiles">
           <StatTile label={s.deploy.requests} value={int(statRequests)} />
           <StatTile label={s.deploy.spend} value={cny(statSpent, 4)} />
-          <StatTile label={s.deploy.ifStrong} value={cny(statIfStrong, 4)} />
+          <StatTile label={s.deploy.ifStrong(t)} value={cny(statIfStrong, 4)} />
           <StatTile
             label={s.deploy.saved}
             value={statSpent !== null && statIfStrong !== null ? cny(statIfStrong - statSpent, 4) : DASH}
@@ -228,10 +228,10 @@ export function DeployTab({ s, overview, selection, checkpoints, refresh }: TabP
             <StatTile
               label={s.deploy.replayAcc}
               value={pct(num(replayResult.accuracy))}
-              detail={num(replayResult.recorded_strong_accuracy) !== null ? s.deploy.recordedStrong(pct(num(replayResult.recorded_strong_accuracy))) : undefined}
+              detail={num(replayResult.recorded_strong_accuracy) !== null ? s.deploy.recordedStrong(t, pct(num(replayResult.recorded_strong_accuracy))) : undefined}
             />
             <StatTile label={s.deploy.spend} value={cny(num(replayResult.spent_cny), 4)} />
-            <StatTile label={s.deploy.ifStrong} value={cny(num(replayResult.if_strong_cny), 4)} />
+            <StatTile label={s.deploy.ifStrong(t)} value={cny(num(replayResult.if_strong_cny), 4)} />
             <StatTile label={s.deploy.replaySavings} value={pct(fromPercent(num(replayResult.savings_pct)))} />
           </div>
         ) : null}
