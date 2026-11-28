@@ -236,9 +236,22 @@ function TrainOutput({ s, job }: { s: TabProps["s"]; job: Job }) {
   const running = job.status === "running";
   const [loss] = usePoll(() => get<{ points: { step: number; loss: number | null; evalLoss: number | null }[]; percentage: number | null; remaining: string | null }>(`/jobs/${job.id}/loss`), running ? 3000 : 0, [job.id, job.status]);
   const [ref, width] = useWidth<HTMLDivElement>();
-  const points = loss.state === "ready" ? loss.value.points.filter((p) => p.loss !== null) : [];
-  const evalPoints = loss.state === "ready" ? loss.value.points : [];
-  const hasEval = evalPoints.some((p) => p.evalLoss !== null);
+  // One category per logged step. The training and the validation loss are logged at different
+  // steps, so each line is drawn through its own points, read between them where the other one
+  // was logged (and left out before its first point and after its last).
+  const all = loss.state === "ready" ? loss.value.points : [];
+  const steps = [...new Set(all.filter((p) => p.loss !== null || p.evalLoss !== null).map((p) => p.step))].sort((a, b) => a - b);
+  const at = (step: number, key: "loss" | "evalLoss"): number | null => {
+    const own = all.filter((p) => p[key] !== null).map((p) => [p.step, p[key] as number] as const);
+    const exact = own.find(([x]) => x === step);
+    if (exact) return exact[1];
+    const before = [...own].reverse().find(([x]) => x < step);
+    const after = own.find(([x]) => x > step);
+    if (!before || !after) return null;
+    return before[1] + ((after[1] - before[1]) * (step - before[0])) / (after[0] - before[0]);
+  };
+  const points = all.filter((p) => p.loss !== null);
+  const hasEval = all.some((p) => p.evalLoss !== null);
   return (
     <div className="rl-two">
       <div className="rl-cell">
@@ -261,10 +274,10 @@ function TrainOutput({ s, job }: { s: TabProps["s"]; job: Job }) {
             <LineChart
               width={width}
               height={220}
-              categories={points.map((p) => String(p.step))}
+              categories={steps.map(String)}
               series={[
-                { label: s.train.loss, values: points.map((p) => p.loss) },
-                ...(hasEval ? [{ label: s.train.evalLoss, values: points.map((p) => evalPoints.find((e) => e.step === p.step)?.evalLoss ?? null) }] : []),
+                { label: s.train.loss, values: steps.map((step) => at(step, "loss")) },
+                ...(hasEval ? [{ label: s.train.evalLoss, values: steps.map((step) => at(step, "evalLoss")) }] : []),
               ]}
               fmtValue={(v) => v.toFixed(3)}
               label={s.train.loss}
