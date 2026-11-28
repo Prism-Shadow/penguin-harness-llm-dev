@@ -176,7 +176,9 @@ def norm_webinstruct(source: Source, config: str | None, row: dict[str, Any], st
         plain = parse_number(answer)
         gold = plain.latex if plain is not None else answer.strip("$ ")
         cand = _base(source, str(row["id"]), row["category"], question, gold, "numeric")
-        if kind in _WEB_NUMERIC_TOL:
+        # Floats, percentages, and integers outside mathematics (mL, dollars, km) are rounded
+        # quantities; mathematical integers (counts) stay exact.
+        if kind in _WEB_NUMERIC_TOL or (kind == "Integer" and row["category"] != "Mathematics"):
             cand["rel_tol"] = WEB_REL_TOL
     else:
         return _drop("not_rule_gradable")

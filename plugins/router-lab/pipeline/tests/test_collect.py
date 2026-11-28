@@ -106,8 +106,9 @@ def test_keeps_only_rule_gradable_items_and_counts_drops(tmp_path: Path) -> None
     rows = candidates(tmp_path)
     web = [r for r in rows if r["source"] == "webinstruct"]
     assert Counter(r["answer_type"] for r in web) == {"numeric": 40, "short": 20, "mc": 1}
-    float_item = next(r for r in web if r.get("rel_tol"))
-    assert float_item["answer"] == "12672.96" and float_item["rel_tol"] == 0.01
+    float_item = next(r for r in web if r["answer"] == "12672.96")
+    physics_integer = next(r for r in web if r["answer"] == "16")
+    assert float_item["rel_tol"] == physics_integer["rel_tol"] == 0.01
     assert next(r for r in web if r["answer_type"] == "mc")["answer"] == "B"
     assert all(r["answer"] != "\\text{Evelyn}" for r in rows)
     dropped = summary["dropped"]

@@ -23,6 +23,10 @@ from .events import CommandError, Events
 from .files import read_json, write_json, write_jsonl
 from .sources import SOURCES, Normalized, RowLoader, load_rows, normalize_rows, validate
 
+# Bump when a change to normalizing, validating or sampling changes which items are selected, so a
+# rerun with the same arguments re-collects instead of skipping.
+SELECTION_VERSION = 2
+
 DEFAULT_MIX: dict[str, Any] = {
     "supergpqa": {"weight": 0.30, "difficulty_weights": {"easy": 0.5}},
     "mmlu_pro": {"weight": 0.15, "difficulty_weights": {"ori_mmlu": 0.7}},
@@ -185,7 +189,13 @@ def collect(
     if size < 1:
         raise CommandError("--size must be >= 1")
     entries = parse_mix(mix)
-    args = {"size": size, "seed": seed, "mix": entries, "revisions": {k: SOURCES[k].revision for k in entries}}
+    args = {
+        "size": size,
+        "seed": seed,
+        "mix": entries,
+        "revisions": {k: SOURCES[k].revision for k in entries},
+        "selection_version": SELECTION_VERSION,
+    }
     meta_path = run / "collect.json"
     out_path = run / "candidates.jsonl"
     if out_path.exists() and meta_path.exists():
