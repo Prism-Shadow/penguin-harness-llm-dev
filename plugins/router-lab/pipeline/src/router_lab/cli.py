@@ -9,9 +9,13 @@ import traceback
 from pathlib import Path
 from typing import Any, NoReturn
 
-from .client import DEFAULT_BASE_URL, KeyFileError, read_key, resolve_key_file
+from .client import KeyFileError, read_key
 from .events import CommandError, Events
-from .plan import DEFAULT_PLAN
+from .plan import DEFAULT_CHEAP_SPEC, DEFAULT_PLAN, DEFAULT_STRONG_SPEC, parse_spec
+from .providers import base_url_for, key_file_for, per_provider
+
+KEY_FILE_HELP = "PATH for every provider in use, or PROVIDER=PATH (repeatable); else <PROVIDER>_KEY_FILE"
+BASE_URL_HELP = "override a provider's base URL: URL for every provider in use, or PROVIDER=URL (repeatable)"
 
 
 class _Parser(argparse.ArgumentParser):
@@ -41,22 +45,23 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--seed", type=int, default=0)
     c.add_argument("--mix", type=_mix, default=None, help="JSON object (or a path to one): source -> weight or {weight, difficulty_weights}")
 
-    a = sub.add_parser("answer", help="ask the plan's models; record answers, usage and cost")
+    a = sub.add_parser("answer", help="ask the plan's tiers; record answers, usage and cost")
     a.add_argument("--run", type=Path, required=True)
-    a.add_argument("--key-file", default=None, help="file holding the TokenDance key (or TOKENDANCE_KEY_FILE)")
-    a.add_argument("--budget-cny", type=float, required=True)
-    a.add_argument("--plan", default=DEFAULT_PLAN)
-    a.add_argument("--concurrency", type=int, default=8, help="TokenDance allows 10 concurrent requests per user")
+    a.add_argument("--key-file", action="append", default=None, help=KEY_FILE_HELP)
+    a.add_argument("--budget-cny", type=float, required=True, help="cap on the paid spend of the plan's providers")
+    a.add_argument("--plan", default=DEFAULT_PLAN, help="[provider/]model[@effort]:samples,... cheap tier first")
+    a.add_argument("--concurrency", type=int, default=16, help="TokenDance allows 10 concurrent requests per user")
     a.add_argument("--limit", type=int, default=None, help="answer only the first N candidates (pilot)")
-    a.add_argument("--max-tokens", type=int, default=4096)
+    a.add_argument("--max-tokens", type=int, default=32768)
     a.add_argument("--redo-truncated", action="store_true", help="re-ask calls cut off at a smaller --max-tokens")
-    a.add_argument("--base-url", default=DEFAULT_BASE_URL)
+    a.add_argument("--base-url", action="append", default=None, help=BASE_URL_HELP)
 
     lb = sub.add_parser("label", help="labels, splits, LlamaFactory files, outcomes and stats")
     lb.add_argument("--run", type=Path, required=True)
     lb.add_argument("--val-frac", type=float, default=0.1)
     lb.add_argument("--test-size", type=int, default=300)
     lb.add_argument("--seed", type=int, default=0)
+    lb.add_argument("--plan", default=None, help="the two tiers to label from (default: the run's answer.json)")
 
     e = sub.add_parser("evaluate", help="replay recorded outcomes under each routing policy")
     e.add_argument("--run", type=Path, required=True)
@@ -66,7 +71,7 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--threshold", type=float, default=0.5)
     g.add_argument("--tune-on", choices=["val"], default=None)
     e.add_argument("--val-predictions", type=Path, default=None, help="val scores, when not in --predictions")
-    e.add_argument("--max-acc-drop", type=float, default=0.0, help="accuracy below all-hy4 that tuning may accept")
+    e.add_argument("--max-acc-drop", type=float, default=0.0, help="accuracy below all-strong that tuning may accept")
     e.add_argument("--seed", type=int, default=0)
 
     b = sub.add_parser("baseline", help="write trivial predictions (zero, one, labels) for val and test")
@@ -82,9 +87,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--router-url", required=True, help="OpenAI-compatible base URL of the router model")
     s.add_argument("--router-model", default="router")
-    s.add_argument("--key-file", default=None)
+    s.add_argument("--key-file", action="append", default=None, help=KEY_FILE_HELP)
     s.add_argument("--threshold", type=float, default=0.5)
-    s.add_argument("--base-url", default=DEFAULT_BASE_URL)
+    s.add_argument("--base-url", action="append", default=None, help=BASE_URL_HELP)
+    s.add_argument("--cheap-model", default=DEFAULT_CHEAP_SPEC, help=f"cheap tier, as labeled (default {DEFAULT_CHEAP_SPEC})")
+    s.add_argument("--strong-model", default=DEFAULT_STRONG_SPEC, help=f"strong tier, as labeled (default {DEFAULT_STRONG_SPEC})")
+    s.add_argument("--strong-cost-ratio", type=float, default=1.0, help="stats.json strong_to_cheap_cost_ratio, for cost_if_strong")
     return p
 
 
@@ -103,7 +111,7 @@ def run_command(args: argparse.Namespace, events: Events) -> dict[str, Any]:
     if args.command == "label":
         from .label import label
 
-        return label(args.run, args.val_frac, args.test_size, args.seed, events)
+        return label(args.run, args.val_frac, args.test_size, args.seed, events, args.plan)
     if args.command == "evaluate":
         from .evaluate import evaluate
 
@@ -118,13 +126,30 @@ def run_command(args: argparse.Namespace, events: Events) -> dict[str, Any]:
 
         return regrade(args.run, events)
     if args.command == "serve":
-        from .serve import serve
+        from .serve import RouterGateway, serve
 
         try:
-            key = read_key(resolve_key_file(args.key_file))
-        except KeyFileError as e:
+            cheap, strong = parse_spec(args.cheap_model), parse_spec(args.strong_model)
+            providers = {cheap.provider, strong.provider}
+            keys_given = per_provider(args.key_file, providers, "--key-file")
+            urls_given = per_provider(args.base_url, providers, "--base-url")
+        except ValueError as e:
             raise CommandError(str(e)) from None
-        return serve(args.host, args.port, args.router_url, key, args.threshold, args.router_model, args.base_url, events)
+        keys: dict[str, str] = {}
+        for p in providers:
+            path = key_file_for(p, keys_given)
+            if not path:
+                raise CommandError(f"no key file for provider {p!r}: pass --key-file {p}=PATH or set its environment variable")
+            try:
+                keys[p] = read_key(Path(path).expanduser())
+            except KeyFileError as e:
+                raise CommandError(str(e)) from None
+        gateway = RouterGateway(
+            keys, {p: base_url_for(p, urls_given) for p in providers}, args.router_url, args.threshold,
+            router_model=args.router_model, events=events, cheap=cheap, strong=strong,
+            strong_cost_ratio=args.strong_cost_ratio,
+        )  # fmt: skip
+        return serve(args.host, args.port, gateway, events)
     raise CommandError(f"unknown command {args.command!r}")
 
 

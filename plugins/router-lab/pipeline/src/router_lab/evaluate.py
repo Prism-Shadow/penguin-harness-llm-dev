@@ -1,15 +1,17 @@
 """`evaluate`: replay recorded outcomes under each routing policy; no model is called.
 
-Policies on a split (test by default):
-- all_flash: the first hy4-flash sample's correctness and cost;
-- all_hy4;
-- routed: `score > threshold` goes to hy4, the rest to hy4-flash;
-- oracle: hy4-flash when its first sample is right, else hy4;
-- random: the routed policy's hy4 share sent to hy4 at random, averaged over 100 seeded draws.
-Savings are always `cost(all_hy4) - cost(policy)`. The router's own inference cost is not counted.
-AUC treats "the first hy4-flash sample is wrong" as the positive class.
-`--tune-on val` picks the threshold on validation outcomes only: the lowest cost whose accuracy is
-at least all-hy4's minus `--max-acc-drop`, else the highest accuracy. Test is never used to tune.
+Policies on a split (test by default), over the plan's two tiers:
+- all_cheap: the cheap tier's first sample (correctness and cost);
+- all_strong: the strong tier;
+- routed: `score > threshold` goes to the strong tier, the rest to the cheap tier;
+- oracle: the cheap tier when its first sample is right, else the strong tier;
+- random: the routed policy's strong share sent to the strong tier at random, averaged over 100
+  seeded draws.
+Costs are at list (peak) prices. Savings are always `cost(all_strong) - cost(policy)`. The router's
+own inference cost is not counted. AUC treats "the cheap tier's first sample is wrong" as the
+positive class. `--tune-on val` picks the threshold on validation outcomes only: the lowest cost
+whose accuracy is at least all-strong's minus `--max-acc-drop`, else the highest accuracy. Test is
+never used to tune.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from .events import CommandError, Events
-from .files import read_jsonl, write_json
+from .files import read_json, read_jsonl, write_json
 
 SWEEP = [round(0.05 * i, 2) for i in range(21)]
 RANDOM_DRAWS = 100
@@ -51,25 +53,25 @@ def _aligned(outcomes: list[dict[str, Any]], scores: dict[str, float], split: st
     return [scores[o["id"]] for o in outcomes]
 
 
-def _policy(outcomes: list[dict[str, Any]], to_hy4: list[bool]) -> dict[str, Any]:
+def _policy(outcomes: list[dict[str, Any]], to_strong: list[bool]) -> dict[str, Any]:
     n = len(outcomes)
     correct = cost = 0.0
-    for o, strong in zip(outcomes, to_hy4, strict=True):
-        side = o["hy4"] if strong else o["flash"]
+    for o, strong in zip(outcomes, to_strong, strict=True):
+        side = o["strong"] if strong else o["cheap"]
         correct += 1 if side["correct"] else 0
         cost += side["cost_cny"]
-    return {"accuracy": correct / n if n else None, "cost_cny": cost, "hy4_share": (sum(to_hy4) / n) if n else None}
+    return {"accuracy": correct / n if n else None, "cost_cny": cost, "strong_share": (sum(to_strong) / n) if n else None}
 
 
-def _with_savings(p: dict[str, Any], hy4: dict[str, Any]) -> dict[str, Any]:
-    base = hy4["cost_cny"]
+def _with_savings(p: dict[str, Any], strong: dict[str, Any]) -> dict[str, Any]:
+    base = strong["cost_cny"]
     out = {
         "accuracy": _r(p["accuracy"]),
         "cost_cny": round(p["cost_cny"], 6),
-        "hy4_share": _r(p["hy4_share"]),
+        "strong_share": _r(p["strong_share"]),
         "savings_cny": round(base - p["cost_cny"], 6),
         "savings_pct": round(100 * (base - p["cost_cny"]) / base, 2) if base else None,
-        "accuracy_delta_vs_hy4": _r(p["accuracy"] - hy4["accuracy"]) if p["accuracy"] is not None else None,
+        "accuracy_delta_vs_strong": _r(p["accuracy"] - strong["accuracy"]) if p["accuracy"] is not None else None,
     }
     if "draws" in p:
         out["draws"] = p["draws"]
@@ -109,14 +111,14 @@ def _random_policy(outcomes: list[dict[str, Any]], share_n: int, seed: int) -> d
         p = _policy(outcomes, [i in idx for i in range(n)])
         acc += p["accuracy"] or 0.0
         cost += p["cost_cny"]
-    return {"accuracy": acc / RANDOM_DRAWS, "cost_cny": cost / RANDOM_DRAWS, "hy4_share": share_n / n if n else None, "draws": RANDOM_DRAWS}
+    return {"accuracy": acc / RANDOM_DRAWS, "cost_cny": cost / RANDOM_DRAWS, "strong_share": share_n / n if n else None, "draws": RANDOM_DRAWS}
 
 
 def sweep(outcomes: list[dict[str, Any]], scores: list[float]) -> list[dict[str, Any]]:
-    hy4 = _policy(outcomes, [True] * len(outcomes))
+    strong = _policy(outcomes, [True] * len(outcomes))
     rows = []
     for t in SWEEP:
-        p = _with_savings(_policy(outcomes, [s > t for s in scores]), hy4)
+        p = _with_savings(_policy(outcomes, [s > t for s in scores]), strong)
         rows.append({"threshold": t, **p})
     return rows
 
@@ -126,27 +128,27 @@ def split_metrics(outcomes: list[dict[str, Any]], scores: list[float], threshold
     if n == 0:
         raise CommandError("no outcomes to evaluate")
     routed_mask = [s > threshold for s in scores]
-    flash = _policy(outcomes, [False] * n)
-    hy4 = _policy(outcomes, [True] * n)
+    cheap = _policy(outcomes, [False] * n)
+    strong = _policy(outcomes, [True] * n)
     routed = _policy(outcomes, routed_mask)
-    oracle = _policy(outcomes, [not o["flash"]["correct"] for o in outcomes])
+    oracle = _policy(outcomes, [not o["cheap"]["correct"] for o in outcomes])
     rand = _random_policy(outcomes, sum(routed_mask), seed)
     policies = {
-        "all_flash": _with_savings(flash, hy4),
-        "all_hy4": _with_savings(hy4, hy4),
-        "routed": _with_savings(routed, hy4),
-        "oracle": _with_savings(oracle, hy4),
-        "random": _with_savings(rand, hy4),
+        "all_cheap": _with_savings(cheap, strong),
+        "all_strong": _with_savings(strong, strong),
+        "routed": _with_savings(routed, strong),
+        "oracle": _with_savings(oracle, strong),
+        "random": _with_savings(rand, strong),
     }
     r = policies["routed"]
     return {
         "n": n,
         "threshold": threshold,
-        "auc": auc(scores, [not o["flash"]["correct"] for o in outcomes]),
+        "auc": auc(scores, [not o["cheap"]["correct"] for o in outcomes]),
         "savings_cny": r["savings_cny"],
         "savings_pct": r["savings_pct"],
-        "accuracy_delta_vs_hy4": r["accuracy_delta_vs_hy4"],
-        "hy4_share": r["hy4_share"],
+        "accuracy_delta_vs_strong": r["accuracy_delta_vs_strong"],
+        "strong_share": r["strong_share"],
         "policies": policies,
         "sweep": sweep(outcomes, scores),
     }
@@ -161,29 +163,29 @@ def per_source(outcomes: list[dict[str, Any]], scores: list[float], threshold: f
         idx = groups[src]
         sub = [outcomes[i] for i in idx]
         sc = [scores[i] for i in idx]
-        hy4 = _policy(sub, [True] * len(sub))
+        strong = _policy(sub, [True] * len(sub))
         out[src] = {
             "n": len(sub),
-            "all_flash": _with_savings(_policy(sub, [False] * len(sub)), hy4),
-            "all_hy4": _with_savings(hy4, hy4),
-            "routed": _with_savings(_policy(sub, [s > threshold for s in sc]), hy4),
-            "oracle": _with_savings(_policy(sub, [not o["flash"]["correct"] for o in sub]), hy4),
+            "all_cheap": _with_savings(_policy(sub, [False] * len(sub)), strong),
+            "all_strong": _with_savings(strong, strong),
+            "routed": _with_savings(_policy(sub, [s > threshold for s in sc]), strong),
+            "oracle": _with_savings(_policy(sub, [not o["cheap"]["correct"] for o in sub]), strong),
         }
     return out
 
 
 def tune_threshold(outcomes: list[dict[str, Any]], scores: list[float], max_acc_drop: float) -> dict[str, Any]:
     rows = sweep(outcomes, scores)
-    hy4 = _policy(outcomes, [True] * len(outcomes))
-    floor = hy4["accuracy"] - max_acc_drop
+    strong = _policy(outcomes, [True] * len(outcomes))
+    floor = strong["accuracy"] - max_acc_drop
     ok = [r for r in rows if r["accuracy"] is not None and r["accuracy"] >= floor - 1e-12]
     if ok:
         chosen = min(ok, key=lambda r: (r["cost_cny"], -r["accuracy"], r["threshold"]))
-        rule = "lowest cost with accuracy >= all-hy4 accuracy - max_acc_drop"
+        rule = "lowest cost with accuracy >= all-strong accuracy - max_acc_drop"
     else:
         chosen = max(rows, key=lambda r: (r["accuracy"], -r["cost_cny"], -r["threshold"]))
         rule = "no threshold kept accuracy; highest accuracy"
-    return {"threshold": chosen["threshold"], "rule": rule, "val_all_hy4_accuracy": _r(hy4["accuracy"]), "chosen": chosen, "sweep": rows}
+    return {"threshold": chosen["threshold"], "rule": rule, "val_all_strong_accuracy": _r(strong["accuracy"]), "chosen": chosen, "sweep": rows}
 
 
 def evaluate(
@@ -225,14 +227,18 @@ def evaluate(
         **metrics,
         "per_source": per_source(test, test_scores, threshold),
         "notes": {
-            "flash_outcome": "first hy4-flash sample",
-            "auc_positive": "first hy4-flash sample wrong",
+            "cheap_outcome": "the cheap tier's first sample",
+            "auc_positive": "the cheap tier's first sample is wrong",
+            "costs": "list (peak) prices; off-peak halves both sides and leaves percentages unchanged",
             "router_cost": "not counted",
-            "random_policy": f"same hy4 share as routed, mean of {RANDOM_DRAWS} seeded draws",
+            "random_policy": f"same strong share as routed, mean of {RANDOM_DRAWS} seeded draws",
         },
     }
     if tuning is not None:
         result["tuning"] = tuning
+    stats_path = run / "stats.json"
+    if stats_path.exists():
+        result["tiers"] = read_json(stats_path).get("tiers")
     write_json(out, result)
     events.progress("evaluate", done=1, total=1)
     p = result["policies"]
@@ -244,8 +250,8 @@ def evaluate(
         "auc": metrics["auc"],
         "savings_cny": metrics["savings_cny"],
         "savings_pct": metrics["savings_pct"],
-        "accuracy_delta_vs_hy4": metrics["accuracy_delta_vs_hy4"],
-        "hy4_share": metrics["hy4_share"],
+        "accuracy_delta_vs_strong": metrics["accuracy_delta_vs_strong"],
+        "strong_share": metrics["strong_share"],
         "accuracy": {k: p[k]["accuracy"] for k in p},
         "cost_cny": {k: p[k]["cost_cny"] for k in p},
     }

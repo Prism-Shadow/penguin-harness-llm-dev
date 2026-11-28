@@ -1,12 +1,15 @@
 """`label`: turn recorded answers into router labels, splits, LlamaFactory files, outcomes and stats.
 
-- `difficulty = (hy4-flash samples wrong) / 3`, so 0, 0.33, 0.67 or 1.
+- The tiers come from the plan (`--plan`, else the run's `answer.json`, else the default
+  `deepseek-flash@low:3,deepseek-flash@high:1`): the cheap tier first, the strong tier second. Only
+  answers recorded under those (provider, model, mode) keys are read.
+- `difficulty = (cheap-tier samples wrong) / 3`, so 0, 0.33, 0.67 or 1.
 - Correctness is re-graded from each recorded `final_answer` with the current graders.
-- An item both models fail (hy4 wrong, flash 0/3) carries no routing signal: `excluded_reason:
+- An item both tiers fail (strong wrong, cheap 0/3) carries no routing signal: `excluded_reason:
   "both_wrong"`. It never enters train or val, but the test sample is drawn from every complete item,
   so test accuracy and cost stay honest.
-- The test set is stratified by (source, flash correct count, hy4 correct); validation by (source,
-  flash correct count) from what remains; the rest is train.
+- The test set is stratified by (source, cheap correct count, strong correct); validation by
+  (source, cheap correct count) from what remains; the rest is train.
 """
 
 from __future__ import annotations
@@ -18,35 +21,36 @@ from typing import Any
 
 from .collect import largest_remainder
 from .events import CommandError, Events
-from .files import read_jsonl, write_json, write_jsonl
+from .files import read_json, read_jsonl, write_json, write_jsonl
 from .grade import grade
-from .plan import FLASH, STRONG
-from .prices import PRICES_READ_ON, PRICES_SOURCE
+from .plan import CHEAP, CHEAP_SAMPLES, DEFAULT_PLAN, STRONG, PlanEntry, parse_plan, roles, row_key
+from .prices import PRICES
 from .prompts import ROUTER_INSTRUCTION, format_difficulty, render_question
 from .stats import build_stats
 
-FLASH_SAMPLES = 3
 GATE_MIN_ROUTING_SHARE = 0.25
-GATE_MAX_FLASH_ALWAYS_SHARE = 0.65
+GATE_MAX_CHEAP_ALWAYS_SHARE = 0.65
 
 
-def _difficulty(flash_correct: int) -> float:
-    return round((FLASH_SAMPLES - flash_correct) / FLASH_SAMPLES, 2)
+def _difficulty(cheap_correct: int) -> float:
+    return round((CHEAP_SAMPLES - cheap_correct) / CHEAP_SAMPLES, 2)
 
 
-def item_records(candidates: list[dict[str, Any]], answers: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+def item_records(
+    candidates: list[dict[str, Any]], answers: list[dict[str, Any]], cheap: PlanEntry, strong: PlanEntry
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Per-candidate outcome records plus per-call grade details (for stats)."""
-    by_key: dict[tuple[str, str, int], dict[str, Any]] = {}
+    by_key: dict[tuple[Any, ...], dict[str, Any]] = {}
     for a in answers:
-        by_key[(a["id"], a["model"], a["sample"])] = a
+        by_key[(a["id"], *row_key(a), a["sample"])] = a
     calls: list[dict[str, Any]] = []
     items: list[dict[str, Any]] = []
     for c in candidates:
-        flash = [by_key.get((c["id"], FLASH, s)) for s in range(FLASH_SAMPLES)]
-        strong = by_key.get((c["id"], STRONG, 0))
-        rec: dict[str, Any] = {"candidate": c, "flash": flash, "strong": strong}
+        cheap_rows = [by_key.get((c["id"], *cheap.spec.key, s)) for s in range(CHEAP_SAMPLES)]
+        strong_row = by_key.get((c["id"], *strong.spec.key, 0))
+        rec: dict[str, Any] = {"candidate": c, "cheap": cheap_rows, "strong": strong_row}
         graded: dict[tuple[str, int], bool] = {}
-        for model, sample, a in [*((FLASH, s, f) for s, f in enumerate(flash)), (STRONG, 0, strong)]:
+        for tier, sample, a in [*((CHEAP, s, r) for s, r in enumerate(cheap_rows)), (STRONG, 0, strong_row)]:
             if a is None:
                 continue
             if a.get("finish_reason") == "error":
@@ -55,19 +59,19 @@ def item_records(candidates: list[dict[str, Any]], answers: list[dict[str, Any]]
             else:
                 g = grade(c, a.get("final_answer"))
                 status, correct = g.status, g.correct
-            graded[(model, sample)] = correct
-            calls.append({"source": c["source"], "model": model, "status": status, "correct": correct, "answer": a})
+            graded[(tier, sample)] = correct
+            calls.append({"source": c["source"], "tier": tier, "status": status, "correct": correct, "answer": a})
         rec["graded"] = graded
-        if any(a is None for a in flash) or strong is None:
+        if any(a is None for a in cheap_rows) or strong_row is None:
             rec["excluded_reason"] = "unanswered"
-        elif any(a.get("finish_reason") == "error" for a in [*flash, strong]):
+        elif any(a.get("finish_reason") == "error" for a in [*cheap_rows, strong_row]):
             rec["excluded_reason"] = "call_error"
         else:
-            k = sum(1 for s in range(FLASH_SAMPLES) if graded[(FLASH, s)])
-            rec["flash_correct"] = k
-            rec["hy4_correct"] = graded[(STRONG, 0)]
+            k = sum(1 for s in range(CHEAP_SAMPLES) if graded[(CHEAP, s)])
+            rec["cheap_correct"] = k
+            rec["strong_correct"] = graded[(STRONG, 0)]
             rec["difficulty"] = _difficulty(k)
-            if k == 0 and not rec["hy4_correct"]:
+            if k == 0 and not rec["strong_correct"]:
                 rec["excluded_reason"] = "both_wrong"
         items.append(rec)
     return items, {"calls": calls}
@@ -93,12 +97,12 @@ def assign_splits(items: list[dict[str, Any]], val_frac: float, test_size: int, 
     test_ids = stratified_pick(
         complete,
         test_size,
-        lambda r: (r["candidate"]["source"], r["flash_correct"], r["hy4_correct"]),
+        lambda r: (r["candidate"]["source"], r["cheap_correct"], r["strong_correct"]),
         f"{seed}|test",
     )
     rest = [r for r in complete if r["candidate"]["id"] not in test_ids and "excluded_reason" not in r]
     n_val = int(round(val_frac * len(rest)))
-    val_ids = stratified_pick(rest, n_val, lambda r: (r["candidate"]["source"], r["flash_correct"]), f"{seed}|val")
+    val_ids = stratified_pick(rest, n_val, lambda r: (r["candidate"]["source"], r["cheap_correct"]), f"{seed}|val")
     for r in items:
         cid = r["candidate"]["id"]
         if cid in test_ids:
@@ -116,8 +120,8 @@ def labeled_row(r: dict[str, Any]) -> dict[str, Any]:
     row: dict[str, Any] = {
         "id": c["id"],
         "source": c["source"],
-        "flash_correct": r.get("flash_correct"),
-        "hy4_correct": r.get("hy4_correct"),
+        "cheap_correct": r.get("cheap_correct"),
+        "strong_correct": r.get("strong_correct"),
         "difficulty": r.get("difficulty"),
         "split": r["split"],
     }
@@ -137,12 +141,13 @@ def alpaca_row(r: dict[str, Any]) -> dict[str, Any]:
 
 
 def outcome_row(r: dict[str, Any]) -> dict[str, Any]:
-    first, strong = r["flash"][0], r["strong"]
+    """Replay data at list prices: the cheap tier's first sample, and the strong tier."""
+    first, strong = r["cheap"][0], r["strong"]
     return {
         "id": r["candidate"]["id"],
         "source": r["candidate"]["source"],
-        "flash": {"correct": r["graded"][(FLASH, 0)], "cost_cny": first["cost_cny"]},
-        "hy4": {"correct": r["hy4_correct"], "cost_cny": strong["cost_cny"]},
+        "cheap": {"correct": r["graded"][(CHEAP, 0)], "cost_cny": first["cost_cny"]},
+        "strong": {"correct": r["strong_correct"], "cost_cny": strong["cost_cny"]},
     }
 
 
@@ -155,7 +160,29 @@ DATASET_INFO = {
 }
 
 
-def label(run: Path, val_frac: float, test_size: int, seed: int, events: Events) -> dict[str, Any]:
+def label_plan(run: Path, plan_text: str | None) -> tuple[PlanEntry, PlanEntry]:
+    if plan_text is None:
+        settings = run / "answer.json"
+        plan_text = read_json(settings).get("plan", DEFAULT_PLAN) if settings.exists() else DEFAULT_PLAN
+    try:
+        return roles(parse_plan(plan_text))
+    except ValueError as e:
+        raise CommandError(str(e)) from None
+
+
+def tier_info(e: PlanEntry) -> dict[str, Any]:
+    table = PRICES[e.model]
+    return {
+        "provider": e.provider,
+        "model": e.model,
+        "mode": e.mode,
+        "spec": f"{e.provider}/{e.spec.spec}",
+        "samples": e.samples,
+        "prices": {"source": table.source, "read_on": table.read_on, "list_tariff": table.list_tariff},
+    }
+
+
+def label(run: Path, val_frac: float, test_size: int, seed: int, events: Events, plan_text: str | None = None) -> dict[str, Any]:
     if not 0 <= val_frac < 1:
         raise CommandError("--val-frac must be in [0, 1)")
     if test_size < 0:
@@ -163,9 +190,10 @@ def label(run: Path, val_frac: float, test_size: int, seed: int, events: Events)
     candidates = read_jsonl(run / "candidates.jsonl")
     if not candidates:
         raise CommandError("no candidates.jsonl in the run directory; run collect first", run=str(run))
+    cheap, strong = label_plan(run, plan_text)
     answers = read_jsonl(run / "answers.jsonl")
     events.progress("grade", done=0, total=len(answers))
-    items, details = item_records(candidates, answers)
+    items, details = item_records(candidates, answers, cheap, strong)
     events.progress("grade", done=len(answers), total=len(answers))
     assign_splits(items, val_frac, test_size, seed)
 
@@ -179,18 +207,19 @@ def label(run: Path, val_frac: float, test_size: int, seed: int, events: Events)
     write_jsonl(run / "outcomes_val.jsonl", (outcome_row(r) for r in by_split["val"]))
 
     superseded = read_jsonl(run / "answers.superseded.jsonl")
-    stats = build_stats(items, details["calls"], answers, candidates, superseded)
+    archived = read_jsonl(run / "answers.archived.jsonl")
+    stats = build_stats(items, details["calls"], answers, candidates, superseded, archived, {cheap.provider, strong.provider})
+    stats["tiers"] = {CHEAP: tier_info(cheap), STRONG: tier_info(strong)}
     stats["args"] = {"val_frac": val_frac, "test_size": test_size, "seed": seed}
-    stats["prices"] = {"source": PRICES_SOURCE, "read_on": PRICES_READ_ON}
-    stats["gates"]["thresholds"] = {
-        "min_flash_wrong_hy4_right_share": GATE_MIN_ROUTING_SHARE,
-        "max_flash_always_right_share": GATE_MAX_FLASH_ALWAYS_SHARE,
-    }
     g = stats["gates"]
+    g["thresholds"] = {
+        "min_cheap_wrong_strong_right_share": GATE_MIN_ROUTING_SHARE,
+        "max_cheap_always_right_share": GATE_MAX_CHEAP_ALWAYS_SHARE,
+    }
     g["pass"] = bool(
         g["complete"]
-        and g["flash_wrong_hy4_right_share"] >= GATE_MIN_ROUTING_SHARE
-        and g["flash_always_right_share"] <= GATE_MAX_FLASH_ALWAYS_SHARE
+        and g["cheap_wrong_strong_right_share"] >= GATE_MIN_ROUTING_SHARE
+        and g["cheap_always_right_share"] <= GATE_MAX_CHEAP_ALWAYS_SHARE
     )
     write_json(run / "stats.json", stats)
     return {
@@ -199,7 +228,6 @@ def label(run: Path, val_frac: float, test_size: int, seed: int, events: Events)
         "label_hist": stats["label_hist"],
         "gates": stats["gates"],
         "spend_cny": stats["spend_cny"],
-        "projected_total_cny": stats["projection"]["projected_total_cny"],
+        "projection": stats["projection"],
         "stats": str(run / "stats.json"),
     }
-

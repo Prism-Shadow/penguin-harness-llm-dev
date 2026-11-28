@@ -1,21 +1,26 @@
-"""`answer`: ask every model in the plan about every candidate, record final answers, usage and cost.
+"""`answer`: ask every tier in the plan about every candidate; record final answers, usage and cost.
 
 - One line per call in `<run>/answers.jsonl`, appended as each call finishes; a rerun skips the
-  (id, model, sample) triples already recorded, so the command resumes after any stop.
-- The full response (reasoning included) goes to `<run>/raw/<model>/<id>.s<sample>.json`.
-- Before each request the guard reserves its worst case (every prompt token uncached plus the full
+  (provider, model, mode, sample) keys already recorded, so the command resumes after any stop.
+- A plan entry is `[provider/]model[@effort]:samples`, the cheap tier first: e.g.
+  `deepseek-flash@low:3,deepseek-flash@high:1`. Every row records `provider`, `model`, `mode`.
+- Rows of a (provider, model, mode) the plan does not use move to `answers.archived.jsonl`: never
+  reused or labeled, kept as evidence.
+- Each row records the `tariff` in force when the call was sent, `cost_paid_cny` at that tariff, and
+  `cost_cny` at the list (peak) price. The budget counts paid spend of the plan's providers
+  (archived and superseded calls included); reports use list prices.
+- Before each request the guard reserves its worst case at the list price (no cache hits, the full
   `max_tokens`); when that could cross `--budget-cny` nothing more is sent, the calls in flight
   finish, and the command ends with `error: budget`.
-- Both models run in their default mode (thinking on): no reasoning switch is sent.
 - `--redo-truncated` re-asks calls cut off at a smaller `max_tokens`; their old lines move to
-  `answers.superseded.jsonl` and their spend still counts against the budget.
+  `answers.superseded.jsonl` and their spend still counts.
+- The full response (reasoning included) goes to `<run>/raw/<model>[@<mode>]/<id>.s<sample>.json`.
 """
 
 from __future__ import annotations
 
 import asyncio
 import fcntl
-import json
 import re
 import signal
 import time
@@ -23,39 +28,43 @@ from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import httpx
 
 from .budget import Budget
-from .client import (
-    DEFAULT_BASE_URL,
-    Gateway,
-    GatewayFatal,
-    GatewayRejected,
-    GatewayUnavailable,
-    KeyFileError,
-    read_key,
-    resolve_key_file,
-)
+from .client import Gateway, GatewayFatal, GatewayRejected, GatewayUnavailable, KeyFileError, read_key
 from .events import CommandError, Events
 from .files import AppendLog, read_jsonl, write_json, write_jsonl
 from .grade import extract_final_answer, grade
-from .plan import parse_plan
-from .prices import cost_cny, worst_case_cny
+from .plan import DEFAULT_MODE, ModelSpec, PlanEntry, parse_plan, row_key, row_mode, row_provider
+from .prices import cost_cny, tariff_at, worst_case_cny
 from .prompts import ANSWER_SYSTEM_PROMPT, render_question
+from .providers import base_url_for, key_file_for, per_provider
 
 TEMPERATURE = 0.7
-DEFAULT_MAX_TOKENS = 4096
-MODE = "default (thinking on; no reasoning switch sent)"
+DEFAULT_MAX_TOKENS = 32768
+LEGACY_MAX_TOKENS = 4096  # rows written before max_tokens was recorded
+ZERO_USAGE = {"prompt_tokens": 0, "completion_tokens": 0, "cached_tokens": 0, "reasoning_tokens": 0}
+TIER_NAMES = ("cheap", "strong")
 
 
 @dataclass(frozen=True)
 class Job:
     candidate: dict[str, Any]
-    model: str
+    spec: ModelSpec
     sample: int
+
+
+def call_key(row: dict[str, Any]) -> tuple[Any, ...]:
+    return (row["id"], *row_key(row), row["sample"])
+
+
+def paid_cost(row: dict[str, Any]) -> float:
+    """What a recorded call cost when it ran; rows from before tariffs were flat-priced."""
+    return float(row.get("cost_paid_cny", row.get("cost_cny", 0.0)))
 
 
 class RetryLog:
@@ -81,9 +90,10 @@ class RetryLog:
         self.last = time.monotonic()
 
 
-def raw_path(run: Path, model: str, cand_id: str, sample: int) -> Path:
+def raw_path(run: Path, spec: ModelSpec, cand_id: str, sample: int) -> Path:
     safe = re.sub(r"[^A-Za-z0-9._-]", "_", cand_id)
-    return run / "raw" / model / f"{safe}.s{sample}.json"
+    folder = spec.model if spec.mode == DEFAULT_MODE else f"{spec.model}@{spec.mode}"
+    return run / "raw" / folder / f"{safe}.s{sample}.json"
 
 
 def estimate_prompt_tokens(messages: list[dict[str, str]]) -> int:
@@ -104,10 +114,13 @@ def usage_of(data: dict[str, Any]) -> dict[str, int] | None:
         return None
     prompt_details = u.get("prompt_tokens_details") or {}
     completion_details = u.get("completion_tokens_details") or {}
+    cached = prompt_details.get("cached_tokens")
+    if cached is None:
+        cached = u.get("prompt_cache_hit_tokens")  # DeepSeek's own field
     return {
         "prompt_tokens": int(u.get("prompt_tokens") or 0),
         "completion_tokens": int(u.get("completion_tokens") or 0),
-        "cached_tokens": int(prompt_details.get("cached_tokens") or 0),
+        "cached_tokens": int(cached or 0),
         "reasoning_tokens": int(completion_details.get("reasoning_tokens") or 0),
     }
 
@@ -126,19 +139,49 @@ def run_lock(run: Path) -> Iterator[None]:
             fcntl.flock(f, fcntl.LOCK_UN)
 
 
+def superseded_path(run: Path) -> Path:
+    return run / "answers.superseded.jsonl"
+
+
+def archived_path(run: Path) -> Path:
+    return run / "answers.archived.jsonl"
+
+
+def answer_settings(plan: list[PlanEntry], max_tokens: int, base_urls: dict[str, str]) -> dict[str, Any]:
+    names = [*TIER_NAMES, *(f"tier{i}" for i in range(len(TIER_NAMES), len(plan)))]
+    return {
+        "plan": ",".join(f"{e.spec.provider}/{e.spec.spec}:{e.samples}" for e in plan),
+        "tiers": [
+            {
+                "tier": name,
+                "provider": e.provider,
+                "model": e.model,
+                "mode": e.mode,
+                "reasoning_effort": e.spec.reasoning_effort,
+                "samples": e.samples,
+                "base_url": base_urls[e.provider],
+            }
+            for name, e in zip(names, plan, strict=False)
+        ],
+        "temperature": TEMPERATURE,
+        "max_tokens": max_tokens,
+    }
+
+
 def answer(
     run: Path,
-    key_file: str | None,
+    key_files: list[str] | None,
     budget_cny: float,
     plan_text: str,
     concurrency: int,
     limit: int | None,
     events: Events,
-    base_url: str = DEFAULT_BASE_URL,
+    base_urls: list[str] | None = None,
     max_tokens: int = DEFAULT_MAX_TOKENS,
     redo_truncated: bool = False,
     transport: httpx.AsyncBaseTransport | None = None,
     sleep: Any = None,
+    now: Any = None,
 ) -> dict[str, Any]:
     candidates_path = run / "candidates.jsonl"
     if not candidates_path.exists():
@@ -147,8 +190,13 @@ def answer(
         raise CommandError("--concurrency must be >= 1")
     try:
         plan = parse_plan(plan_text)
+        providers = {e.provider for e in plan}
+        keys_given = per_provider(key_files, providers, "--key-file")
+        urls_given = per_provider(base_urls, providers, "--base-url")
+        urls = {p: base_url_for(p, urls_given) for p in providers}
     except ValueError as e:
         raise CommandError(str(e)) from None
+    clock = now or (lambda: datetime.now(timezone.utc))
 
     candidates = read_jsonl(candidates_path)
     if limit is not None:
@@ -156,39 +204,44 @@ def answer(
     answers_path = run / "answers.jsonl"
 
     with run_lock(run):
-        recorded = read_jsonl(answers_path)
+        recorded = _archive_other_tiers(run, read_jsonl(answers_path), plan, events)
         if redo_truncated:
             recorded = _supersede_truncated(run, recorded, {c["id"] for c in candidates}, max_tokens, events)
         superseded = read_jsonl(superseded_path(run))
-        done = {(r["id"], r["model"], r["sample"]) for r in recorded}
-        budget = Budget(budget_cny, sum(r.get("cost_cny", 0.0) for r in [*recorded, *superseded]))
+        extra = [*superseded, *read_jsonl(archived_path(run))]
+        done = {call_key(r) for r in recorded}
+        spent = sum(paid_cost(r) for r in [*recorded, *extra] if row_provider(r) in providers)
+        budget = Budget(budget_cny, spent)
         jobs = [
-            Job(c, e.model, s)
+            Job(c, e.spec, s)
             for c in candidates
             for e in plan
             for s in range(e.samples)
-            if (c["id"], e.model, s) not in done
+            if (c["id"], *e.spec.key, s) not in done
         ]
         planned = len(candidates) * sum(e.samples for e in plan)
-        write_json(
-            run / "answer.json",
-            {"plan": plan_text, "temperature": TEMPERATURE, "max_tokens": max_tokens, "mode": MODE, "base_url": base_url},
-        )
+        write_json(run / "answer.json", answer_settings(plan, max_tokens, urls))
         if not jobs:
             events.log("every planned call is already recorded")
-            return _summary(planned, recorded, [], budget, candidates, plan, failed=0, rejected=0, superseded=len(superseded))
-        try:
-            key = read_key(resolve_key_file(key_file))
-        except KeyFileError as e:
-            raise CommandError(str(e)) from None
+            return _summary(planned, recorded, [], budget, candidates, plan, 0, 0, len(superseded))
+        gateways: dict[str, Gateway] = {}
         retries = RetryLog(events)
-        gateway = Gateway(key, base_url=base_url, transport=transport, on_retry=retries.record, **({"sleep": sleep} if sleep else {}))
+        for p in sorted(providers):
+            path = key_file_for(p, keys_given)
+            if not path:
+                raise CommandError(f"no key file for provider {p!r}: pass --key-file {p}=PATH or set its environment variable")
+            try:
+                key = read_key(Path(path).expanduser())
+            except KeyFileError as e:
+                raise CommandError(str(e)) from None
+            gateways[p] = Gateway(key, base_url=urls[p], transport=transport, on_retry=retries.record, **({"sleep": sleep} if sleep else {}))
         state = asyncio.run(
-            _run_jobs(run, jobs, gateway, budget, concurrency, max_tokens, events, answers_path, planned, len(recorded))
+            _run_jobs(run, jobs, gateways, budget, concurrency, max_tokens, events, answers_path, planned, len(recorded), clock)
         )
         retries.flush()
-        recorded_now = read_jsonl(answers_path)
-        summary = _summary(planned, recorded_now, state["new"], budget, candidates, plan, state["failed"], state["rejected"], len(superseded))
+        summary = _summary(
+            planned, read_jsonl(answers_path), state["new"], budget, candidates, plan, state["failed"], state["rejected"], len(superseded)
+        )
         if state["fatal"]:
             raise CommandError("gateway refused the run", status=state["fatal"].status, detail=state["fatal"].message, **summary)
         if state["budget_stop"]:
@@ -200,8 +253,20 @@ def answer(
         return summary
 
 
-def superseded_path(run: Path) -> Path:
-    return run / "answers.superseded.jsonl"
+def _archive_other_tiers(run: Path, recorded: list[dict[str, Any]], plan: list[PlanEntry], events: Events) -> list[dict[str, Any]]:
+    """Move rows of (provider, model, mode) keys the plan does not use out of answers.jsonl."""
+    wanted = {e.spec.key for e in plan}
+    moving = [r for r in recorded if row_key(r) not in wanted]
+    if not moving:
+        return recorded
+    with AppendLog(archived_path(run)) as log:
+        for r in moving:
+            log.append({**r, "provider": row_provider(r), "mode": row_mode(r)})
+    keep = [r for r in recorded if row_key(r) in wanted]
+    write_jsonl(run / "answers.jsonl", keep)
+    keys = sorted({"/".join(row_key(r)) for r in moving})
+    events.log(f"archived {len(moving)} calls of {keys} to answers.archived.jsonl; the plan does not use them", archived=len(moving))
+    return keep
 
 
 def _supersede_truncated(
@@ -214,16 +279,14 @@ def _supersede_truncated(
     """
 
     def stale(r: dict[str, Any]) -> bool:
-        return r.get("finish_reason") == "length" and r.get("max_tokens", DEFAULT_MAX_TOKENS) < max_tokens and r["id"] in in_scope
+        return r.get("finish_reason") == "length" and r.get("max_tokens", LEGACY_MAX_TOKENS) < max_tokens and r["id"] in in_scope
 
     moving = [r for r in recorded if stale(r)]
     if not moving:
         return recorded
-    already = {json.dumps(r, sort_keys=True) for r in read_jsonl(superseded_path(run))}
     with AppendLog(superseded_path(run)) as log:
         for r in moving:
-            if json.dumps(r, sort_keys=True) not in already:
-                log.append(r)
+            log.append(r)
     keep = [r for r in recorded if not stale(r)]
     write_jsonl(run / "answers.jsonl", keep)
     events.log(f"re-asking {len(moving)} calls truncated below max_tokens {max_tokens}", superseded=len(moving))
@@ -236,27 +299,24 @@ def _summary(
     new: list[dict[str, Any]],
     budget: Budget,
     candidates: list[dict[str, Any]],
-    plan: list[Any],
+    plan: list[PlanEntry],
     failed: int,
     rejected: int,
-    superseded: int = 0,
+    superseded: int,
 ) -> dict[str, Any]:
-    have: dict[str, int] = {}
-    wanted = {(e.model, s) for e in plan for s in range(e.samples)}
-    for r in recorded:
-        if (r["model"], r["sample"]) in wanted:
-            have[r["id"]] = have.get(r["id"], 0) + 1
-    complete = sum(1 for c in candidates if have.get(c["id"], 0) == len(wanted))
+    wanted = {(*e.spec.key, s) for e in plan for s in range(e.samples)}
+    have: Counter[str] = Counter(r["id"] for r in recorded if (*row_key(r), r["sample"]) in wanted)
     return {
         "calls_planned": planned,
         "calls_new": len(new),
         "calls_failed": failed,
         "calls_rejected": rejected,
-        "items_complete": complete,
+        "calls_superseded": superseded,
+        "items_complete": sum(1 for c in candidates if have[c["id"]] == len(wanted)),
         "items_total": len(candidates),
         "spend_cny": round(budget.spent, 6),
-        "spend_new_cny": round(sum(r["cost_cny"] for r in new), 6),
-        "calls_superseded": superseded,
+        "spend_new_cny": round(sum(paid_cost(r) for r in new), 6),
+        "spend_new_list_cny": round(sum(r["cost_cny"] for r in new), 6),
         "budget_cny": budget.limit,
     }
 
@@ -264,7 +324,7 @@ def _summary(
 async def _run_jobs(
     run: Path,
     jobs: list[Job],
-    gateway: Gateway,
+    gateways: dict[str, Gateway],
     budget: Budget,
     concurrency: int,
     max_tokens: int,
@@ -272,6 +332,7 @@ async def _run_jobs(
     answers_path: Path,
     planned: int,
     already: int,
+    clock: Any,
 ) -> dict[str, Any]:
     state: dict[str, Any] = {"new": [], "failed": 0, "rejected": 0, "fatal": None, "budget_stop": False, "aborted": False}
     stop = asyncio.Event()
@@ -304,11 +365,22 @@ async def _run_jobs(
                 budget_cny=budget.limit,
             )
 
+    def base_row(job: Job, tariff: str) -> dict[str, Any]:
+        return {
+            "id": job.candidate["id"],
+            "provider": job.spec.provider,
+            "model": job.spec.model,
+            "mode": job.spec.mode,
+            "sample": job.sample,
+            "tariff": tariff,
+        }
+
     async def worker(job: Job, messages: list[dict[str, str]], reserved: float) -> None:
-        body = {"model": job.model, "messages": messages, "temperature": TEMPERATURE, "max_tokens": max_tokens}
+        body = job.spec.apply({"messages": messages, "temperature": TEMPERATURE, "max_tokens": max_tokens})
+        tariff = tariff_at(job.spec.model, clock())
         try:
             try:
-                result = await gateway.chat(body)
+                result = await gateways[job.spec.provider].chat(body)
             except GatewayFatal as e:
                 budget.release(reserved)
                 state["fatal"] = e
@@ -317,21 +389,21 @@ async def _run_jobs(
             except GatewayUnavailable as e:
                 budget.release(reserved)
                 state["failed"] += 1
-                events.log(f"call failed, will retry on the next run: {job.candidate['id']} {job.model}#{job.sample}: {e}")
+                events.log(f"call failed, will retry on the next run: {job.candidate['id']} {job.spec.spec}#{job.sample}: {e}")
                 return
             except GatewayRejected as e:
                 budget.release(reserved)
                 state["rejected"] += 1
                 row = {
-                    "id": job.candidate["id"],
-                    "model": job.model,
-                    "sample": job.sample,
+                    **base_row(job, tariff),
                     "final_answer": None,
                     "correct": False,
-                    "usage": {"prompt_tokens": 0, "completion_tokens": 0, "cached_tokens": 0, "reasoning_tokens": 0},
+                    "usage": dict(ZERO_USAGE),
                     "cost_cny": 0.0,
+                    "cost_paid_cny": 0.0,
                     "latency_ms": 0,
                     "finish_reason": "error",
+                    "max_tokens": max_tokens,
                     "error": {"status": e.status, "message": e.message},
                 }
                 log.append(row)
@@ -340,27 +412,28 @@ async def _run_jobs(
             data = result.data
             usage = usage_of(data)
             if usage is None:
-                cost = reserved
-                usage = {"prompt_tokens": 0, "completion_tokens": 0, "cached_tokens": 0, "reasoning_tokens": 0}
-                events.log(f"response without usage; charged its worst case: {job.candidate['id']} {job.model}")
+                cost = paid = reserved
+                usage = dict(ZERO_USAGE)
+                events.log(f"response without usage; charged its worst case: {job.candidate['id']} {job.spec.spec}")
             else:
-                cost = cost_cny(job.model, usage["prompt_tokens"], usage["completion_tokens"], usage["cached_tokens"])
-            budget.settle(reserved, cost)
+                u = (usage["prompt_tokens"], usage["completion_tokens"], usage["cached_tokens"])
+                cost = cost_cny(job.spec.model, *u)
+                paid = cost_cny(job.spec.model, *u, tariff=tariff)
+            budget.settle(reserved, paid)
             choice = data["choices"][0]
             content = (choice.get("message") or {}).get("content")
             final = extract_final_answer(content)
             g = grade(job.candidate, final)
-            path = raw_path(run, job.model, job.candidate["id"], job.sample)
+            path = raw_path(run, job.spec, job.candidate["id"], job.sample)
             path.parent.mkdir(parents=True, exist_ok=True)
             write_json(path, {"request": {k: v for k, v in body.items() if k != "messages"}, "response": data})
             row = {
-                "id": job.candidate["id"],
-                "model": job.model,
-                "sample": job.sample,
+                **base_row(job, tariff),
                 "final_answer": final,
                 "correct": g.correct,
                 "usage": usage,
                 "cost_cny": round(cost, 8),
+                "cost_paid_cny": round(paid, 8),
                 "latency_ms": result.latency_ms,
                 "finish_reason": choice.get("finish_reason"),
                 "attempts": result.attempts,
@@ -380,7 +453,7 @@ async def _run_jobs(
                 sem.release()
                 break
             messages = build_messages(job.candidate)
-            worst = worst_case_cny(job.model, estimate_prompt_tokens(messages), max_tokens)
+            worst = worst_case_cny(job.spec.model, estimate_prompt_tokens(messages), max_tokens)
             if not budget.try_reserve(worst):
                 sem.release()
                 state["budget_stop"] = True
@@ -394,6 +467,7 @@ async def _run_jobs(
             await asyncio.gather(*tasks)
     finally:
         log.close()
-        await gateway.aclose()
+        for g in gateways.values():
+            await g.aclose()
     emit_progress(force=True)
     return state

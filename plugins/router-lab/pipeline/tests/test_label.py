@@ -28,18 +28,22 @@ def make_run(tmp_path: Path, per_source: int = 20, unanswered: int = 0) -> Path:
                 continue
             k, strong = PATTERNS[i % len(PATTERNS)]
             for s in range(3):
-                answers.append(_ans(cid, "hy4-flash", s, "A" if s < k else "B", 0.001))
-            answers.append(_ans(cid, "hy4", 0, "A" if strong else "B", 0.01))
+                answers.append(_ans(cid, "low", s, "A" if s < k else "B", 0.001))
+            answers.append(_ans(cid, "high", 0, "A" if strong else "B", 0.01))
     write_jsonl(tmp_path / "candidates.jsonl", candidates)
     write_jsonl(tmp_path / "answers.jsonl", answers)
     return tmp_path
 
 
-def _ans(cid: str, model: str, sample: int, final: str, cost: float) -> dict[str, Any]:
+def _ans(cid: str, mode: str, sample: int, final: str, cost: float) -> dict[str, Any]:
     return {
         "id": cid,
-        "model": model,
+        "provider": "deepseek",
+        "model": "deepseek-flash",
+        "mode": mode,
         "sample": sample,
+        "tariff": "offpeak",
+        "cost_paid_cny": cost / 2,
         "final_answer": final,
         "correct": final == "A",
         "usage": {"prompt_tokens": 50, "completion_tokens": 500, "cached_tokens": 0, "reasoning_tokens": 300},
@@ -61,14 +65,14 @@ def test_difficulty_is_the_share_of_wrong_flash_samples(tmp_path: Path, capsys: 
     expected = {3: 0.0, 2: 0.33, 1: 0.67, 0: 1.0}
     for i, (k, strong) in enumerate(PATTERNS):
         r = rows[f"alpha:{i}"]
-        assert (r["flash_correct"], r["hy4_correct"], r["difficulty"]) == (k, strong, expected[k])
+        assert (r["cheap_correct"], r["strong_correct"], r["difficulty"]) == (k, strong, expected[k])
 
 
 def test_both_wrong_items_stay_out_of_train_and_val_but_can_be_tested(tmp_path: Path, capsys: Any) -> None:
     run = make_run(tmp_path, per_source=40)
     assert main(["label", "--run", str(run), "--test-size", "40", "--val-frac", "0.2"]) == 0
     rows = read_jsonl(run / "labeled.jsonl")
-    both = [r for r in rows if r["flash_correct"] == 0 and r["hy4_correct"] is False]
+    both = [r for r in rows if r["cheap_correct"] == 0 and r["strong_correct"] is False]
     assert both and all(r["excluded_reason"] == "both_wrong" for r in both)
     assert all(r["split"] in ("test", None) for r in both)
     assert any(r["split"] == "test" for r in both)
@@ -109,10 +113,10 @@ def test_outcomes_use_the_first_flash_sample(tmp_path: Path, capsys: Any) -> Non
     run_label(run, capsys)
     labeled = {r["id"]: r for r in read_jsonl(run / "labeled.jsonl")}
     for o in read_jsonl(run / "outcomes_test.jsonl"):
-        k = labeled[o["id"]]["flash_correct"]
-        assert o["flash"]["correct"] == (k >= 1)  # scripted samples are right first
-        assert o["flash"]["cost_cny"] == 0.001 and o["hy4"]["cost_cny"] == 0.01
-        assert o["hy4"]["correct"] == labeled[o["id"]]["hy4_correct"]
+        k = labeled[o["id"]]["cheap_correct"]
+        assert o["cheap"]["correct"] == (k >= 1)  # scripted samples are right first
+        assert o["cheap"]["cost_cny"] == 0.001 and o["strong"]["cost_cny"] == 0.01  # list prices
+        assert o["strong"]["correct"] == labeled[o["id"]]["strong_correct"]
     assert len(read_jsonl(run / "outcomes_val.jsonl")) == sum(1 for r in labeled.values() if r["split"] == "val")
 
 
@@ -124,7 +128,7 @@ def test_correctness_is_regraded_from_the_final_answer(tmp_path: Path, capsys: A
     write_jsonl(run / "answers.jsonl", answers)
     run_label(run, capsys)
     r = next(r for r in read_jsonl(run / "labeled.jsonl") if r["id"] == "alpha:3")
-    assert r["flash_correct"] == 0
+    assert r["cheap_correct"] == 0
 
 
 def test_stats_report_gates_spend_and_projection(tmp_path: Path, capsys: Any) -> None:
@@ -133,17 +137,20 @@ def test_stats_report_gates_spend_and_projection(tmp_path: Path, capsys: Any) ->
     stats = json.loads((run / "stats.json").read_text())
     complete = 2 * 15
     assert stats["overall"]["complete"] == complete
-    assert stats["spend_cny"] == pytest.approx(complete * (3 * 0.001 + 0.01))
+    assert stats["spend_cny"] == pytest.approx(complete * (3 * 0.001 + 0.01) / 2)  # paid, off-peak
+    assert stats["spend_plan_providers_list_cny"] == pytest.approx(complete * (3 * 0.001 + 0.01))
     routing = sum(1 for k, s in PATTERNS[:10] + PATTERNS[:5] if k < 3 and s) * 2
     always = sum(1 for k, s in PATTERNS[:10] + PATTERNS[:5] if k == 3) * 2
-    assert stats["gates"]["flash_wrong_hy4_right_share"] == pytest.approx(routing / complete, abs=1e-4)
-    assert stats["gates"]["flash_always_right_share"] == pytest.approx(always / complete, abs=1e-4)
+    assert stats["gates"]["cheap_wrong_strong_right_share"] == pytest.approx(routing / complete, abs=1e-4)
+    assert stats["gates"]["cheap_always_right_share"] == pytest.approx(always / complete, abs=1e-4)
     assert stats["projection"]["pending_items"] == 10
     assert stats["projection"]["projected_total_cny"] == pytest.approx(40 * 0.013, abs=1e-4)
+    assert stats["projection"]["projected_total_paid_cny"] == pytest.approx(40 * 0.013 / 2, abs=1e-4)
+    assert stats["strong_to_cheap_cost_ratio"] == pytest.approx(10.0)
     assert final["excluded"]["unanswered"] == 10
     assert sum(stats["label_hist"].values()) == complete
-    alpha = stats["by_source"]["alpha"]["models"]["hy4-flash"]
-    assert alpha["calls"] == 45 and alpha["mean_completion_tokens"] == 500
+    alpha = stats["by_source"]["alpha"]["tiers"]["cheap"]
+    assert alpha["calls"] == 45 and alpha["mean_completion_tokens"] == 500 and alpha["tariffs"] == {"offpeak": 45}
 
 
 def test_relabeling_is_deterministic(tmp_path: Path, capsys: Any) -> None:
@@ -152,3 +159,24 @@ def test_relabeling_is_deterministic(tmp_path: Path, capsys: Any) -> None:
     first = (run / "labeled.jsonl").read_text()
     run_label(run, capsys)
     assert (run / "labeled.jsonl").read_text() == first
+
+
+def test_only_answers_of_the_plan_tiers_are_labeled(tmp_path: Path, capsys: Any) -> None:
+    run = make_run(tmp_path)
+    answers = read_jsonl(run / "answers.jsonl")
+    # The same model at medium effort got everything right; the low/high plan must not see it.
+    medium = [{**a, "mode": "medium", "final_answer": "A"} for a in answers if a["mode"] == "low"]
+    tokendance = [{**a, "provider": "tokendance", "model": "hy4-flash", "mode": "default", "final_answer": "A"} for a in answers if a["mode"] == "low"]
+    write_jsonl(run / "answers.archived.jsonl", tokendance)
+    write_jsonl(run / "answers.jsonl", answers + medium)
+    run_label(run, capsys)
+    r = next(r for r in read_jsonl(run / "labeled.jsonl") if r["id"] == "alpha:3")
+    assert r["cheap_correct"] == 0
+    stats = json.loads((run / "stats.json").read_text())
+    assert {t: (v["spec"], v["mode"]) for t, v in stats["tiers"].items()} == {
+        "cheap": ("deepseek/deepseek-flash@low", "low"),
+        "strong": ("deepseek/deepseek-flash@high", "high"),
+    }
+    assert stats["calls_archived"] == len(tokendance)
+    assert set(stats["spend_by_provider_cny"]) == {"deepseek", "tokendance"}
+    assert stats["spend_plan_providers_cny"] < stats["spend_cny"]

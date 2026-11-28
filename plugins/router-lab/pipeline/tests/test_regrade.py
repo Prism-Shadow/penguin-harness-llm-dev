@@ -12,13 +12,13 @@ from router_lab.cli import main
 
 def test_rewrites_only_stale_grades(tmp_path: Path, capsys: Any) -> None:
     write_jsonl(tmp_path / "candidates.jsonl", [{"id": "w:1", "source": "w", "subject": "s", "question": "q?", "answer": "7.08", "answer_type": "numeric", "rel_tol": 0.01, "license": "mit"}])
-    base = {"id": "w:1", "usage": {}, "cost_cny": 0.001, "latency_ms": 1, "finish_reason": "stop"}
+    base = {"id": "w:1", "provider": "deepseek", "model": "deepseek-flash", "usage": {}, "cost_cny": 0.001, "latency_ms": 1, "finish_reason": "stop"}
     write_jsonl(
         tmp_path / "answers.jsonl",
         [
-            {**base, "model": "hy4-flash", "sample": 0, "final_answer": "10^{17/20}", "correct": False},
-            {**base, "model": "hy4-flash", "sample": 1, "final_answer": "9", "correct": True},
-            {**base, "model": "hy4", "sample": 0, "final_answer": "7.08", "correct": True},
+            {**base, "mode": "low", "sample": 0, "final_answer": "10^{17/20}", "correct": False},
+            {**base, "mode": "low", "sample": 1, "final_answer": "9", "correct": True},
+            {**base, "mode": "high", "sample": 0, "final_answer": "7.08", "correct": True},
         ],
     )
     assert main(["regrade", "--run", str(tmp_path)]) == 0

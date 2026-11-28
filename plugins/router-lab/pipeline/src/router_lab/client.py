@@ -1,4 +1,4 @@
-"""The TokenDance gateway client (OpenAI-compatible chat completions, streamed) with retry and backoff.
+"""An OpenAI-compatible chat-completions client (streamed) with retry and backoff.
 
 The key is read from a file and only ever placed in the Authorization header; it is never logged,
 echoed in an error, or written to disk.
@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 import random
 import time
 from collections.abc import Awaitable, Callable
@@ -18,21 +17,13 @@ from typing import Any
 
 import httpx
 
-DEFAULT_BASE_URL = "https://tokendance.space/gateway/v1"
-KEY_FILE_ENV = "TOKENDANCE_KEY_FILE"
+DEFAULT_BASE_URL = "https://api.deepseek.com"
 RETRYABLE_STATUS = {408, 409, 425, 429, 500, 502, 503, 504} | set(range(520, 530))
 FATAL_STATUS = {401, 402, 403, 404}
 
 
 class KeyFileError(Exception):
     pass
-
-
-def resolve_key_file(key_file: str | None) -> Path:
-    path = key_file or os.environ.get(KEY_FILE_ENV)
-    if not path:
-        raise KeyFileError(f"no key file: pass --key-file or set {KEY_FILE_ENV}")
-    return Path(path).expanduser()
 
 
 def read_key(path: Path) -> str:
