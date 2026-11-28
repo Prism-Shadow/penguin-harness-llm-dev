@@ -73,7 +73,9 @@ export function DeployTab({ s, overview, selection, checkpoints, refresh }: TabP
 
   const st = status.state === "ready" ? status.value : null;
   const deployed = st?.deploy ?? null;
-  const replays = overview.jobs.filter((j) => j.kind === "replay");
+  // The replays of the deployed run (or of the run on screen when nothing is deployed).
+  const replayRun = st?.deploy?.run ?? selection.run;
+  const replays = overview.jobs.filter((j) => j.kind === "replay" && j.run === replayRun);
   const replay: Job | undefined = replays[replays.length - 1];
   const live = st?.live ?? overview.live;
   const stats = st?.stats ?? null;
