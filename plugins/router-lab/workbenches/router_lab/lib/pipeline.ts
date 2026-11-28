@@ -78,11 +78,23 @@ export interface CollectArgs {
   mix?: Record<string, number>;
 }
 
+/** A provider the tiers call: its key file (a path, never the key) and its base URL. */
+export interface Upstream {
+  provider: string;
+  keyFile: string;
+  baseUrl: string;
+}
+
+/** `--key-file PROVIDER=PATH --base-url PROVIDER=URL` for each provider. */
+function upstreamArgv(providers: readonly Upstream[]): string[] {
+  return providers.flatMap((p) => ["--key-file", `${p.provider}=${p.keyFile}`, "--base-url", `${p.provider}=${p.baseUrl}`]);
+}
+
 export interface AnswerArgs {
   budgetCny: number;
   concurrency: number;
   redoTruncated: boolean;
-  baseUrl: string;
+  providers: readonly Upstream[];
   plan: string;
   maxTokens?: number;
   limit?: number;
@@ -104,12 +116,13 @@ export interface EvaluateArgs {
 export interface ServeArgs {
   port: number;
   routerUrl: string;
-  keyFile: string;
   threshold: number;
-  baseUrl: string;
-  /** The tiers as `model@effort` specs. */
+  providers: readonly Upstream[];
+  /** The tiers as `provider/model@effort` specs. */
   cheap: string;
   strong: string;
+  /** The labels' strong-to-cheap cost ratio, for what a cheap answer would have cost at the strong tier. */
+  strongCostRatio?: number;
 }
 
 /** `router-lab collect …` */
@@ -119,20 +132,19 @@ export function collectArgv(run: string, a: CollectArgs): string[] {
   return argv;
 }
 
-/** `router-lab answer …` — the key goes by its file's path, never by value. */
-export function answerArgv(run: string, keyFile: string, a: AnswerArgs): string[] {
+/** `router-lab answer …` — a key goes by its file's path, never by value. */
+export function answerArgv(run: string, a: AnswerArgs): string[] {
   const argv = [
     "answer",
     "--run",
     run,
-    "--key-file",
-    keyFile,
+    ...upstreamArgv(a.providers),
     "--budget-cny",
     String(a.budgetCny),
     "--concurrency",
     String(a.concurrency),
   ];
-  argv.push("--plan", a.plan, "--base-url", a.baseUrl);
+  argv.push("--plan", a.plan);
   if (a.maxTokens !== undefined) argv.push("--max-tokens", String(a.maxTokens));
   if (a.redoTruncated) argv.push("--redo-truncated");
   if (a.limit !== undefined) argv.push("--limit", String(a.limit));
@@ -168,15 +180,13 @@ export function serveArgv(a: ServeArgs): string[] {
     String(a.port),
     "--router-url",
     a.routerUrl,
-    "--key-file",
-    a.keyFile,
+    ...upstreamArgv(a.providers),
     "--threshold",
     String(a.threshold),
-    "--base-url",
-    a.baseUrl,
-    "--flash-model",
+    "--cheap-model",
     a.cheap,
     "--strong-model",
     a.strong,
+    ...(a.strongCostRatio !== undefined ? ["--strong-cost-ratio", String(a.strongCostRatio)] : []),
   ];
 }

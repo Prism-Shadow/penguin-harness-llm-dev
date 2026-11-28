@@ -115,7 +115,7 @@ Then one line each: savings against always high effort (CNY and %), accuracy del
 | `savingsCny`, `savingsPercent` | cost(always high) − cost(routed), in CNY and in percent (0–100) |
 | `accuracyDelta` | accuracy(routed) − accuracy(always high); negative means the router lost accuracy |
 | `strongShare` | the share of questions routed to the high tier |
-| `auc` | how well the score separates the questions the low tier gets wrong |
+| `auc` | how well the score separates the questions the low tier gets wrong; `null` when the split has no such question or the scores are all equal, which tells you nothing about separation (a constant score is a router that has not learned: treat it as needing a round) |
 | `sweep` | `{threshold, accuracy, costCny}` from 0 to 1 in steps of 0.05 |
 
 ## Training

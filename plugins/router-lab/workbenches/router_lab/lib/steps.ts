@@ -15,7 +15,8 @@ import type { DatasetNames, Method, Scheduler, TrainArgs } from "./recipes.js";
 import { apiYaml, datasetNames, dockerRunArgv, IN, predictYaml, trainDefaults, trainYaml } from "./recipes.js";
 import type { RunMeta, Settings } from "./types.js";
 import { BASE_IMAGE } from "./settings.js";
-import { tierPlan, tierSpec } from "./tiers.js";
+import { tierPlan, tierProviders, tierSpec } from "./tiers.js";
+import type { Upstream } from "./pipeline.js";
 import { boolean, choice, name, number, object, optionalName } from "./validate.js";
 import { predictionsFile, requireCheckpoint, runDir } from "./runs.js";
 import { routerUrl } from "./deploy.js";
@@ -120,29 +121,27 @@ export function collectPlan(env: Env, meta: RunMeta, body: unknown): Plan {
   return pipelineProcess(env, "collect", meta.id, dir, { size, seed, ...(mix ? { mix } : {}) }, collectArgv(dir, { size, seed, ...(mix ? { mix } : {}) }));
 }
 
-/**
- * The upstream both tiers share: one base URL and one key file, which is what the pipeline's
- * `answer` and `serve` take. Tiers on two providers are refused until they take two.
- */
-function upstream(env: Env): { baseUrl: string; keyFile: string } {
-  const { cheap, strong } = env.settings.tiers;
-  if (cheap.baseUrl !== strong.baseUrl || cheap.keyFile !== strong.keyFile)
+/** The providers the tiers call, each with its key file (which must be there) and base URL. */
+function upstreams(env: Env): Upstream[] {
+  const providers = tierProviders(env.settings.tiers);
+  if ("clash" in providers)
     throw conflict(
-      "tiers_split_upstream",
-      "The cheap and the strong tier name different base URLs or key files",
-      "Give both tiers the same provider (baseUrl and keyFile) in the settings.",
+      "tiers_provider_clash",
+      `Both tiers use ${providers.clash} but name different base URLs or key files`,
+      "Give the two tiers of one provider the same baseUrl and keyFile in the settings.",
     );
-  if (!isFile(cheap.keyFile))
-    throw conflict("missing_key_file", `The ${cheap.provider} key file is not there`, "Set the tiers' keyFile in the settings to the file that holds the key (mode 600).");
-  return { baseUrl: cheap.baseUrl, keyFile: cheap.keyFile };
+  for (const p of providers)
+    if (!isFile(p.keyFile))
+      throw conflict("missing_key_file", `The ${p.provider} key file is not there`, "Set the tiers' keyFile in the settings to the file that holds the key (mode 600).");
+  return providers;
 }
 
 export function answerPlan(env: Env, meta: RunMeta, body: unknown): Plan {
   const b = object(body);
   const mode = choice(b.mode, "mode", ["pilot", "full"] as const, "full");
   const budgetCny = number(b.budgetCny, "budgetCny", env.settings.labelBudgetCny, { min: 0.01, max: env.settings.labelBudgetCny });
-  // TokenDance allows 10 concurrent requests per key, shared by everything on it.
-  const concurrency = number(b.concurrency, "concurrency", 8, { min: 1, max: 10, integer: true });
+  // DeepSeek takes 32 concurrent requests comfortably; TokenDance allows 10 per key.
+  const concurrency = number(b.concurrency, "concurrency", 16, { min: 1, max: 32, integer: true });
   // The plan follows the tiers: three cheap samples, one strong, each at its reasoning effort.
   if (b.plan !== undefined && (typeof b.plan !== "string" || !/^[\w.@/=-]+:\d+(,[\w.@/=-]+:\d+)*$/.test(b.plan)))
     throw badRequest("invalid_plan", "plan must look like model@effort:samples,model@effort:samples", "Leave plan out to follow the tiers in the settings.");
@@ -150,18 +149,19 @@ export function answerPlan(env: Env, meta: RunMeta, body: unknown): Plan {
   const maxTokens = b.maxTokens === undefined ? undefined : number(b.maxTokens, "maxTokens", 16384, { min: 256, max: 65536, integer: true });
   const redoTruncated = boolean(b.redoTruncated, "redoTruncated", false);
   const limit = mode === "pilot" ? number(b.limit, "limit", 150, { min: 1, max: 20000, integer: true }) : undefined;
-  const { baseUrl, keyFile } = upstream(env);
+  const providers = upstreams(env);
   const dir = runDir(env.settings, meta.id);
   const options = {
     budgetCny,
     concurrency,
     redoTruncated,
-    baseUrl,
+    providers,
     plan,
     ...(maxTokens !== undefined ? { maxTokens } : {}),
     ...(limit !== undefined ? { limit } : {}),
   };
-  return pipelineProcess(env, "answer", meta.id, dir, { mode, ...options }, answerArgv(dir, keyFile, options));
+  const { providers: _p, ...shown } = options;
+  return pipelineProcess(env, "answer", meta.id, dir, { mode, ...shown }, answerArgv(dir, options));
 }
 
 export function labelPlan(env: Env, meta: RunMeta, body: unknown): Plan {
@@ -361,22 +361,26 @@ export function apiPlan(env: Env, meta: RunMeta, checkpoint: string): Plan {
 }
 
 export function gatewayPlan(env: Env, meta: RunMeta, checkpoint: string, threshold: number): Plan {
-  const { baseUrl, keyFile } = upstream(env);
+  const providers = upstreams(env);
   const { cheap, strong } = env.settings.tiers;
+  // What answering at the strong tier costs against the cheap tier on the same questions, as the
+  // run's labels measured it: the gateway's estimate of what a cheap answer would have cost.
+  const stats = readJson<Record<string, unknown>>(path.join(runDir(env.settings, meta.id), "stats.json"));
+  const ratio = typeof stats?.strong_to_cheap_cost_ratio === "number" && stats.strong_to_cheap_cost_ratio > 0 ? stats.strong_to_cheap_cost_ratio : undefined;
   return pipelineProcess(
     env,
     "serve",
     meta.id,
     env.cacheDir,
-    { checkpoint, threshold, port: env.settings.gatewayPort, cheap: tierSpec(cheap), strong: tierSpec(strong) },
+    { checkpoint, threshold, port: env.settings.gatewayPort, cheap: tierSpec(cheap), strong: tierSpec(strong), ...(ratio !== undefined ? { strongCostRatio: ratio } : {}) },
     serveArgv({
       port: env.settings.gatewayPort,
       routerUrl: routerUrl(env.settings.apiPort),
-      keyFile,
       threshold,
-      baseUrl,
+      providers,
       cheap: tierSpec(cheap),
       strong: tierSpec(strong),
+      ...(ratio !== undefined ? { strongCostRatio: ratio } : {}),
     }),
   );
 }

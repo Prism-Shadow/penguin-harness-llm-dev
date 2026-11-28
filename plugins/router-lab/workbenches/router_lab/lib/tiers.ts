@@ -74,8 +74,27 @@ export function defaultTiers(): Tiers {
   return { cheap: tier("low"), strong: tier("high") };
 }
 
-/** `model@effort`, the spec the pipeline's plan and gateway take; a bare model for `default`. */
-export const tierSpec = (tier: Tier): string => (tier.reasoning_effort === "default" ? tier.model : `${tier.model}@${tier.reasoning_effort}`);
+/**
+ * `provider/model@effort`, the spec the pipeline's plan and gateway take (no `@effort` for
+ * `default`). The provider is explicit, so a tier never depends on the pipeline's model table.
+ */
+export const tierSpec = (tier: Tier): string =>
+  `${tier.provider}/${tier.model}${tier.reasoning_effort === "default" ? "" : `@${tier.reasoning_effort}`}`;
+
+/**
+ * Each provider the tiers use with its key file and base URL, as the pipeline's repeatable
+ * `--key-file PROVIDER=PATH` and `--base-url PROVIDER=URL` take them. Two tiers of one provider
+ * must agree on both.
+ */
+export function tierProviders(tiers: Tiers): { provider: string; keyFile: string; baseUrl: string }[] | { clash: string } {
+  const out = new Map<string, { provider: string; keyFile: string; baseUrl: string }>();
+  for (const tier of [tiers.cheap, tiers.strong]) {
+    const seen = out.get(tier.provider);
+    if (seen && (seen.keyFile !== tier.keyFile || seen.baseUrl !== tier.baseUrl)) return { clash: tier.provider };
+    out.set(tier.provider, { provider: tier.provider, keyFile: tier.keyFile, baseUrl: tier.baseUrl });
+  }
+  return [...out.values()];
+}
 
 /** The labeling plan the tiers imply: three cheap samples and one strong. */
 export const tierPlan = (tiers: Tiers): string => `${tierSpec(tiers.cheap)}:3,${tierSpec(tiers.strong)}:1`;

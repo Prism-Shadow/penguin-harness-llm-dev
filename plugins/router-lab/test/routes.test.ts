@@ -256,7 +256,7 @@ describe("deploy and the playground", () => {
     expect(fs.readFileSync(path.join(api.jobDir, "api.yaml"), "utf8")).toContain("model_name_or_path: /work/run/checkpoints/full-1");
     const argv = await readWhenThere(path.join(l.root, "argv.log"));
     expect(argv).toContain(
-      `router-lab serve --port 18600 --router-url http://127.0.0.1:18601/v1 --key-file ${keyFile} --threshold 0.4 --base-url https://api.deepseek.com --flash-model deepseek-flash@low --strong-model deepseek-flash@high`,
+      `router-lab serve --port 18600 --router-url http://127.0.0.1:18601/v1 --key-file deepseek=${keyFile} --base-url deepseek=https://api.deepseek.com --threshold 0.4 --cheap-model deepseek/deepseek-flash@low --strong-model deepseek/deepseek-flash@high`,
     );
 
     expect((await l.call("POST", "/deploy", { run: run.id, checkpoint: "full-1" })).body.error.code).toBe("deployed");

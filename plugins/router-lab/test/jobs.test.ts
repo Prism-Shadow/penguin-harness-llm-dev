@@ -47,7 +47,7 @@ echo '{"event":"done","command":"answer","answered":4,"spend_cny":1.5}'
     expect(job.spentCny).toBe(1.5);
     const argv = fs.readFileSync(path.join(l.root, "argv.log"), "utf8");
     expect(argv).toContain(
-      `router-lab answer --run ${run.dir} --key-file ${keyFile} --budget-cny 100 --concurrency 8 --plan deepseek-flash@low:3,deepseek-flash@high:1 --base-url https://api.deepseek.com`,
+      `router-lab answer --run ${run.dir} --key-file deepseek=${keyFile} --base-url deepseek=https://api.deepseek.com --budget-cny 100 --concurrency 16 --plan deepseek/deepseek-flash@low:3,deepseek/deepseek-flash@high:1`,
     );
     expect(argv).toContain("--limit 150");
     expect(argv).not.toContain("not-a-real-key");

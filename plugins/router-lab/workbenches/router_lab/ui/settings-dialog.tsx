@@ -126,7 +126,7 @@ export function SettingsDialog({ s, open, onClose, onSaved }: { s: Strings; open
                 <Input size="sm" label={s.settings.tierFields.name} value={tiers[name].name} onChange={(e) => setTier(name, "name", e.target.value)} />
                 <div className="rl-grid rl-grid-2">
                   <Input size="sm" label={s.settings.tierFields.model} value={tiers[name].model} spellCheck={false} onChange={(e) => setTier(name, "model", e.target.value)} />
-                  <Select size="sm" label={s.settings.tierFields.reasoning_effort} hint={s.settings.hints.reasoning} value={tiers[name].reasoning_effort} onChange={(e) => setTier(name, "reasoning_effort", e.target.value)}>
+                  <Select size="sm" label={s.settings.tierFields.reasoning_effort} value={tiers[name].reasoning_effort} onChange={(e) => setTier(name, "reasoning_effort", e.target.value)}>
                     {EFFORTS.map((effort) => (
                       <option key={effort} value={effort}>
                         {effort}
@@ -134,6 +134,7 @@ export function SettingsDialog({ s, open, onClose, onSaved }: { s: Strings; open
                     ))}
                   </Select>
                 </div>
+                <span className="rl-muted">{s.settings.hints.reasoning}</span>
                 <Input size="sm" label={s.settings.tierFields.baseUrl} value={tiers[name].baseUrl} spellCheck={false} onChange={(e) => setTier(name, "baseUrl", e.target.value)} />
                 <Input size="sm" label={s.settings.tierFields.keyFile} hint={s.settings.hints.keyFile} value={tiers[name].keyFile} spellCheck={false} onChange={(e) => setTier(name, "keyFile", e.target.value)} />
                 <span className="rl-label">{s.settings.tierFields.prices}</span>
