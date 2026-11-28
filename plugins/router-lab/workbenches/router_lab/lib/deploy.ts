@@ -9,6 +9,8 @@ import { conflict } from "./errors.js";
 import type { JobRunner, JobView } from "./jobs.js";
 import { jobView } from "./jobs.js";
 import type { Store } from "./state.js";
+import type { TierName, Tiers } from "./tiers.js";
+import { tierSpec } from "./tiers.js";
 import type { Deployment, Job, LiveSpend, Settings } from "./types.js";
 
 export type Fetch = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string; signal?: AbortSignal }) => Promise<{
@@ -127,24 +129,84 @@ export function deploymentActive(state: { deploy: Deployment | null; jobs: Job[]
 export interface AskResult {
   answer: string;
   score: number | null;
+  /** Which tier answered. */
+  tier: TierName | null;
+  /** The model as the gateway named it. */
   model: string | null;
   threshold: number | null;
   latencyMs: number;
   costCny: number | null;
-  costIfHy4Cny: number | null;
+  /** What the same question would have cost on the strong tier. */
+  costIfStrongCny: number | null;
+  /** The answer's tokens; the reasoning tokens are where the cheap tier saves. */
+  promptTokens: number | null;
+  completionTokens: number | null;
+  reasoningTokens: number | null;
   live: LiveSpend & { budgetCny: number };
 }
 
 interface GatewayBody {
   choices?: { message?: { content?: unknown } }[];
-  router?: { score?: unknown; model?: unknown; threshold?: unknown; cost_cny?: unknown; cost_if_hy4_cny?: unknown };
+  usage?: { prompt_tokens?: unknown; completion_tokens?: unknown; completion_tokens_details?: { reasoning_tokens?: unknown } };
+  router?: {
+    score?: unknown;
+    model?: unknown;
+    tier?: unknown;
+    spec?: unknown;
+    reasoning_effort?: unknown;
+    threshold?: unknown;
+    cost_cny?: unknown;
+    cost_if_hy4_cny?: unknown;
+    cost_if_strong_cny?: unknown;
+  };
   error?: unknown;
+}
+
+/**
+ * The tier that answered, from what the gateway says: its tier, its `model@effort` spec, its
+ * effort, and failing those its own rule (above the threshold is the strong tier).
+ */
+export function answeringTier(router: NonNullable<GatewayBody["router"]>, tiers: Tiers): TierName | null {
+  if (router.tier === "strong" || router.tier === "cheap") return router.tier;
+  if (router.tier === "flash") return "cheap";
+  for (const value of [router.spec, router.model]) {
+    if (typeof value !== "string") continue;
+    if (value === tierSpec(tiers.strong) && value !== tierSpec(tiers.cheap)) return "strong";
+    if (value === tierSpec(tiers.cheap) && value !== tierSpec(tiers.strong)) return "cheap";
+  }
+  if (typeof router.reasoning_effort === "string" && tiers.cheap.reasoning_effort !== tiers.strong.reasoning_effort) {
+    if (router.reasoning_effort === tiers.strong.reasoning_effort) return "strong";
+    if (router.reasoning_effort === tiers.cheap.reasoning_effort) return "cheap";
+  }
+  const score = num(router.score);
+  const threshold = num(router.threshold);
+  // No score means the router failed, and the gateway then sends the question to the strong tier.
+  if (score === null) return threshold === null ? null : "strong";
+  return threshold === null ? null : score > threshold ? "strong" : "cheap";
 }
 
 const num = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : null);
 
+/**
+ * Live questions in flight from this workbench. TokenDance allows 10 concurrent requests per key,
+ * shared with whatever else uses it (labeling runs on the same key), so the playground keeps to 2.
+ */
+let inFlight = 0;
+export const MAX_LIVE_IN_FLIGHT = 2;
+
 /** One live question through the gateway, refused once the live-test budget is spent. */
 export async function ask(store: Store, settings: Settings, fetcher: Fetch, question: string): Promise<AskResult> {
+  if (inFlight >= MAX_LIVE_IN_FLIGHT)
+    throw conflict("busy", `${MAX_LIVE_IN_FLIGHT} live questions are already waiting for their answers`, "Wait for one of them to answer, then ask again.");
+  inFlight++;
+  try {
+    return await askOnce(store, settings, fetcher, question);
+  } finally {
+    inFlight--;
+  }
+}
+
+async function askOnce(store: Store, settings: Settings, fetcher: Fetch, question: string): Promise<AskResult> {
   const state = store.read();
   if (!state.deploy || !deploymentActive(state))
     throw conflict("not_deployed", "The router is not deployed", 'Deploy a checkpoint first: POST /deploy {"run","checkpoint"}.');
@@ -186,10 +248,10 @@ export async function ask(store: Store, settings: Settings, fetcher: Fetch, ques
     );
   const router = body.router ?? {};
   const costCny = num(router.cost_cny) ?? num(res.headers.get("x-router-cost-cny") === null ? undefined : Number(res.headers.get("x-router-cost-cny")));
-  const costIfHy4Cny = num(router.cost_if_hy4_cny);
+  const costIfStrongCny = num(router.cost_if_strong_cny) ?? num(router.cost_if_hy4_cny);
   const live = await store.update((s) => {
     s.live.spentCny += costCny ?? 0;
-    s.live.ifHy4Cny += costIfHy4Cny ?? 0;
+    s.live.ifStrongCny += costIfStrongCny ?? 0;
     s.live.requests += 1;
     return s.live;
   });
@@ -197,11 +259,15 @@ export async function ask(store: Store, settings: Settings, fetcher: Fetch, ques
   return {
     answer: typeof content === "string" ? content : "",
     score: num(router.score),
+    tier: answeringTier(router, settings.tiers),
     model: typeof router.model === "string" ? router.model : res.headers.get("x-router-model"),
     threshold: num(router.threshold),
     latencyMs,
     costCny,
-    costIfHy4Cny,
+    costIfStrongCny,
+    promptTokens: num(body.usage?.prompt_tokens),
+    completionTokens: num(body.usage?.completion_tokens),
+    reasoningTokens: num(body.usage?.completion_tokens_details?.reasoning_tokens),
     live: { ...live, budgetCny: settings.liveBudgetCny },
   };
 }

@@ -80,8 +80,11 @@ export interface CollectArgs {
 
 export interface AnswerArgs {
   budgetCny: number;
-  plan: string;
   concurrency: number;
+  redoTruncated: boolean;
+  baseUrl: string;
+  plan: string;
+  maxTokens?: number;
   limit?: number;
 }
 
@@ -103,6 +106,10 @@ export interface ServeArgs {
   routerUrl: string;
   keyFile: string;
   threshold: number;
+  baseUrl: string;
+  /** The tiers as `model@effort` specs. */
+  cheap: string;
+  strong: string;
 }
 
 /** `router-lab collect …` */
@@ -122,11 +129,12 @@ export function answerArgv(run: string, keyFile: string, a: AnswerArgs): string[
     keyFile,
     "--budget-cny",
     String(a.budgetCny),
-    "--plan",
-    a.plan,
     "--concurrency",
     String(a.concurrency),
   ];
+  argv.push("--plan", a.plan, "--base-url", a.baseUrl);
+  if (a.maxTokens !== undefined) argv.push("--max-tokens", String(a.maxTokens));
+  if (a.redoTruncated) argv.push("--redo-truncated");
   if (a.limit !== undefined) argv.push("--limit", String(a.limit));
   return argv;
 }
@@ -164,5 +172,11 @@ export function serveArgv(a: ServeArgs): string[] {
     a.keyFile,
     "--threshold",
     String(a.threshold),
+    "--base-url",
+    a.baseUrl,
+    "--flash-model",
+    a.cheap,
+    "--strong-model",
+    a.strong,
   ];
 }

@@ -8,8 +8,8 @@ import type { MetricsView, PolicyName } from "./metrics.js";
 const M = { left: 48, right: 120, top: 22, bottom: 40 };
 
 const SHAPES: Partial<Record<PolicyName, { slot: number; shape: "square" | "diamond" | "triangle" | "ring" }>> = {
-  all_flash: { slot: 2, shape: "square" },
-  all_hy4: { slot: 3, shape: "diamond" },
+  cheap: { slot: 2, shape: "square" },
+  strong: { slot: 3, shape: "diamond" },
   oracle: { slot: 4, shape: "triangle" },
   routed: { slot: 5, shape: "ring" },
 };
@@ -60,7 +60,7 @@ export function CostCurve({
   const labelled = new Set([0, 0.5, 1]);
   // Policy names beside their marks, pushed apart vertically when two would overlap.
   const placed: { name: PolicyName; x: number; y: number; ly: number }[] = [];
-  for (const name of ["all_hy4", "oracle", "routed", "all_flash"] as PolicyName[]) {
+  for (const name of ["strong", "oracle", "routed", "cheap"] as PolicyName[]) {
     const p = view.policies[name];
     if (!SHAPES[name] || p?.costCny == null || p.accuracy == null) continue;
     const x = sx(p.costCny);

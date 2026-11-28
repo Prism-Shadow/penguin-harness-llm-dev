@@ -184,7 +184,7 @@ function Stats({ s, run, budget, jobs }: { s: TabProps["s"]; run: Run; budget: n
         <StatTile label={s.data.spend} value={cny(st.spentCny)} detail={s.data.spendOf(cny(budget, 0))} {...(st.spentCny !== null && st.spentCny > budget ? { tone: "danger" as const } : {})} />
       </div>
       <Notice tone={st.gates.ok ? "success" : "attention"} variant="inline" title={st.gates.ok ? s.data.gateOk : s.data.gateFail}>
-        {s.data.gateDetail(pct(st.gates.flashMissHy4Hit), pct(st.gates.flashAlwaysRight))}
+        {s.data.gateDetail(pct(st.gates.cheapMissStrongHit), pct(st.gates.cheapAlwaysRight))}
       </Notice>
       <div className="rl-stack">
         <div className="rl-cell rl-half">
@@ -211,9 +211,9 @@ function Stats({ s, run, budget, jobs }: { s: TabProps["s"]; run: Run; budget: n
             <TableHead>
               <TableHeaderCell>{s.data.sourceTable.source}</TableHeaderCell>
               <TableHeaderCell align="right">{s.data.sourceTable.n}</TableHeaderCell>
-              <TableHeaderCell align="right">{s.data.sourceTable.flash}</TableHeaderCell>
-              <TableHeaderCell align="right">{s.data.sourceTable.flash3}</TableHeaderCell>
-              <TableHeaderCell align="right">{s.data.sourceTable.hy4}</TableHeaderCell>
+              <TableHeaderCell align="right">{s.data.sourceTable.cheap}</TableHeaderCell>
+              <TableHeaderCell align="right">{s.data.sourceTable.cheap3}</TableHeaderCell>
+              <TableHeaderCell align="right">{s.data.sourceTable.strong}</TableHeaderCell>
               <TableHeaderCell align="right">{s.data.sourceTable.labels}</TableHeaderCell>
               <TableHeaderCell align="right">{s.data.sourceTable.spend}</TableHeaderCell>
             </TableHead>
@@ -222,9 +222,9 @@ function Stats({ s, run, budget, jobs }: { s: TabProps["s"]; run: Run; budget: n
                 <TableRow key={row.source}>
                   <TableCell nowrap>{row.source}</TableCell>
                   <TableCell numeric>{int(row.n)}</TableCell>
-                  <TableCell numeric>{pct(row.flashFirst)}</TableCell>
-                  <TableCell numeric>{pct(row.flash3of3, 0)}</TableCell>
-                  <TableCell numeric>{pct(row.hy4)}</TableCell>
+                  <TableCell numeric>{pct(row.cheapFirst)}</TableCell>
+                  <TableCell numeric>{pct(row.cheap3of3, 0)}</TableCell>
+                  <TableCell numeric>{pct(row.strong)}</TableCell>
                   <TableCell numeric nowrap>
                     {row.labels.map((share) => pct(share, 0)).join(" / ")}
                   </TableCell>

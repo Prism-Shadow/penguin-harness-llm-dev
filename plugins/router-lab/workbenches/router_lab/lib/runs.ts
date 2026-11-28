@@ -94,14 +94,17 @@ export function runView(meta: RunMeta, settings: Settings): RunView {
 interface Labeled {
   id: string;
   source?: string;
+  /** The cheap tier's right answers out of 3, under the first labeling's name or the tiers'. */
   flash_correct?: number | string;
+  cheap_correct?: number | string;
+  low_correct?: number | string;
   hy4_correct?: boolean;
   difficulty?: number;
   split?: string;
   excluded_reason?: string | null;
 }
 
-/** `flash_correct` as the pipeline writes it: `k/3` as text, a count, or a share. */
+/** The cheap tier's right answers out of 3, as the pipeline writes them: `k/3` as text, a count, or a share. */
 export function flashCount(value: unknown): number | null {
   if (typeof value === "number") return value <= 1 && !Number.isInteger(value) ? Math.round(value * 3) : value;
   if (typeof value === "string") {
@@ -117,24 +120,25 @@ export interface SourceRow {
   source: string;
   /** Items with every answer recorded. */
   n: number;
-  /** The first flash sample's accuracy, and the mean over the three. */
-  flashFirst: number | null;
-  flashMean: number | null;
-  hy4: number | null;
-  /** Shares of items flash got right 3/3, 0/3, and in between. */
-  flash3of3: number | null;
-  flash0of3: number | null;
-  flashMixed: number | null;
+  /** The cheap tier's first-sample accuracy, and its mean over the three samples. */
+  cheapFirst: number | null;
+  cheapMean: number | null;
+  /** The strong tier's accuracy. */
+  strong: number | null;
+  /** Shares of items the cheap tier got right 3/3, 0/3, and in between. */
+  cheap3of3: number | null;
+  cheap0of3: number | null;
+  cheapMixed: number | null;
   /** Shares of the labels 0, 0.33, 0.67, 1. */
   labels: [number, number, number, number];
   spendCny: number | null;
 }
 
 export interface Gates {
-  /** Flash wrong at least once while hy4 right: must be at least 25%. */
-  flashMissHy4Hit: number | null;
-  /** Flash right in all three samples: must be at most 65%. */
-  flashAlwaysRight: number | null;
+  /** Cheap tier wrong at least once while the strong tier is right: must be at least 25%. */
+  cheapMissStrongHit: number | null;
+  /** Cheap tier right in all three samples: must be at most 65%. */
+  cheapAlwaysRight: number | null;
   ok: boolean;
 }
 
@@ -155,6 +159,26 @@ const bucket = (k: number) => Math.max(0, Math.min(3, 3 - k)) as 0 | 1 | 2 | 3;
 const numOrNull = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /**
+ * A stats.json number under the first of its names that is there: the tiers' generic names
+ * (`cheap_*`, `strong_*`), their efforts (`low_*`, `high_*`), or the first labeling's models
+ * (`flash_*`, `hy4_*`). `*` in a name stands for each prefix.
+ */
+function statOf(block: Record<string, unknown>, ...names: string[]): number | null {
+  const prefixes: Record<string, readonly string[]> = { cheap: ["cheap", "low", "flash"], strong: ["strong", "high", "hy4"] };
+  for (const name of names) {
+    const expanded = Object.entries(prefixes).reduce(
+      (list, [tier, alts]) => list.flatMap((n) => (n.includes(`{${tier}}`) ? alts.map((alt) => n.replace(`{${tier}}`, alt)) : [n])),
+      [name],
+    );
+    for (const key of expanded) {
+      const value = numOrNull(block[key]);
+      if (value !== null) return value;
+    }
+  }
+  return null;
+}
+
+/**
  * The Data tab's numbers: split sizes and the histogram counted from labeled.jsonl; the
  * per-source table, the gates and the spend as the pipeline's stats.json states them.
  */
@@ -166,7 +190,7 @@ export function datasetStats(dir: string): DatasetStats | null {
   const zero = (): [number, number, number, number] => [0, 0, 0, 0];
   const histogram = { trainVal: zero(), test: zero() };
   for (const row of labeled) {
-    const k = flashCount(row.flash_correct);
+    const k = flashCount(row.cheap_correct ?? row.low_correct ?? row.flash_correct);
     if (row.split === "test") splits.test++;
     else if (row.split === "val") splits.val++;
     else if (row.split === "train") splits.train++;
@@ -183,22 +207,22 @@ export function datasetStats(dir: string): DatasetStats | null {
     return {
       source,
       n: numOrNull(b.complete) ?? total,
-      flashFirst: numOrNull(b.flash_first_acc),
-      flashMean: numOrNull(b.flash_mean_acc),
-      hy4: numOrNull(b.hy4_acc),
-      flash3of3: numOrNull(b.flash_3of3),
-      flash0of3: numOrNull(b.flash_0of3),
-      flashMixed: numOrNull(b.flash_mixed),
+      cheapFirst: statOf(b, "{cheap}_first_acc"),
+      cheapMean: statOf(b, "{cheap}_mean_acc"),
+      strong: statOf(b, "{strong}_acc"),
+      cheap3of3: statOf(b, "{cheap}_3of3"),
+      cheap0of3: statOf(b, "{cheap}_0of3"),
+      cheapMixed: statOf(b, "{cheap}_mixed"),
       labels: counts.map((c) => (total === 0 ? 0 : c / total)) as [number, number, number, number],
       spendCny: numOrNull(b.spend_cny),
     };
   });
   const g = (stats?.gates ?? {}) as Record<string, unknown>;
-  const miss = numOrNull(g.flash_wrong_hy4_right_share);
-  const always = numOrNull(g.flash_always_right_share);
+  const miss = statOf(g, "{cheap}_wrong_{strong}_right_share");
+  const always = statOf(g, "{cheap}_always_right_share");
   const gates: Gates = {
-    flashMissHy4Hit: miss,
-    flashAlwaysRight: always,
+    cheapMissStrongHit: miss,
+    cheapAlwaysRight: always,
     ok: typeof g.pass === "boolean" ? g.pass : miss !== null && always !== null && miss >= 0.25 && always <= 0.65,
   };
   return { total: labeled.length, splits, histogram, sources, gates, spentCny: spendOf(dir, stats), stats };
@@ -357,7 +381,7 @@ export interface ConvertResult {
  * Joins LlamaFactory's `generated_predictions.jsonl` (one `{prompt, predict, label}` per row, in
  * dataset order) of each split back to the question ids and writes the contract's
  * `<run>/predictions/<name>.jsonl` (`{id, score}`). An unparseable answer scores 1 — routed to
- * hy4, the safe side — and is counted.
+ * the strong tier, the safe side — and is counted.
  */
 export function convertPredictions(
   dir: string,

@@ -61,9 +61,9 @@ describe("runs", () => {
     const stats = (await l.call("GET", `/runs/${run.id}/stats`)).body;
     expect(stats.splits).toEqual({ train: 3, val: 2, test: 3, excluded: 0 });
     expect(stats.histogram.test).toEqual([1, 1, 1, 0]);
-    expect(stats.gates).toEqual({ flashMissHy4Hit: 0.5, flashAlwaysRight: 0.3, ok: true });
+    expect(stats.gates).toEqual({ cheapMissStrongHit: 0.5, cheapAlwaysRight: 0.3, ok: true });
     expect(stats.spentCny).toBe(12.5);
-    expect(stats.sources[0]).toMatchObject({ source: "math500", n: 5, flashFirst: 0.6, hy4: 1, labels: [0.2, 0.6, 0.2, 0] });
+    expect(stats.sources[0]).toMatchObject({ source: "math500", n: 5, cheapFirst: 0.6, strong: 1, labels: [0.2, 0.6, 0.2, 0] });
   });
 
   it("answers an unknown run with the call that creates it", async () => {
@@ -86,7 +86,9 @@ describe("input", () => {
       ["POST", `/runs/${run.id}/steps/predict`, { checkpoint: "missing" }, "no_checkpoint"],
       ["POST", "/runs", { from: "new", id: "../escape" }, "invalid_name"],
       ["PUT", "/settings", { trainGpu: -1 }, "invalid_number"],
-      ["PUT", "/settings", { keyFile: "relative/path" }, "invalid_path"],
+      ["PUT", "/settings", { tiers: { cheap: { keyFile: "relative/path" } } }, "invalid_path"],
+      ["PUT", "/settings", { tiers: { strong: { reasoning_effort: "extreme" } } }, "invalid_reasoning"],
+      ["PUT", "/settings", { tiers: { middle: {} } }, "unknown_setting"],
       ["PUT", "/settings", { apiPort: 18600 }, "port_clash"],
       ["PUT", "/settings", { secret: "x" }, "unknown_setting"],
       ["POST", "/playground/ask", { question: "" }, "invalid_text"],
@@ -105,6 +107,18 @@ describe("input", () => {
     const l = lab();
     expect((await l.call("GET", "/nope")).status).toBe(404);
     expect((await l.call("DELETE", "/settings")).status).toBe(405);
+  });
+
+  it("routes between DeepSeek V4.1 Flash at low and at high effort unless told otherwise", async () => {
+    const l = lab();
+    const { tiers } = (await l.call("GET", "/settings")).body.settings;
+    expect(tiers.cheap).toMatchObject({ name: "DeepSeek V4.1 Flash", provider: "deepseek", baseUrl: "https://api.deepseek.com", model: "deepseek-flash", reasoning_effort: "low" });
+    expect(tiers.strong).toMatchObject({ model: "deepseek-flash", reasoning_effort: "high", prices: { inputMiss: 2, inputHit: 0.04, output: 8 } });
+    const changed = (await l.call("PUT", "/settings", { tiers: { strong: { reasoning_effort: "medium" } } })).body.settings.tiers;
+    expect(changed.strong.reasoning_effort).toBe("medium");
+    expect(changed.strong.model).toBe("deepseek-flash");
+    expect(changed.cheap.reasoning_effort).toBe("low");
+    expect((await l.call("PUT", "/settings", { tiers: { strong: null } })).body.settings.tiers.strong.reasoning_effort).toBe("high");
   });
 
   it("saves settings and goes back to a default on null", async () => {
@@ -203,7 +217,7 @@ describe("the environment", () => {
 });
 
 describe("deploy and the playground", () => {
-  function gateway(costs: { cost: number; ifHy4: number }) {
+  function gateway(costs: { cost: number; ifStrong: number }) {
     const seen: string[] = [];
     const fetcher: Fetch = async (url, init) => {
       seen.push(url);
@@ -212,22 +226,23 @@ describe("deploy and the playground", () => {
       if (url.endsWith("/v1/chat/completions"))
         return ok({
           choices: [{ message: { content: `echo: ${JSON.parse(init?.body ?? "{}").messages[0].content}` } }],
-          router: { score: 0.8, model: "hy4", threshold: 0.5, cost_cny: costs.cost, cost_if_hy4_cny: costs.ifHy4 },
+          usage: { prompt_tokens: 40, completion_tokens: 900, completion_tokens_details: { reasoning_tokens: 850 } },
+          router: { score: 0.8, model: "deepseek-flash", threshold: 0.5, cost_cny: costs.cost, cost_if_strong_cny: costs.ifStrong },
         });
-      if (url.endsWith("/v1/router/stats")) return ok({ requests: 1, spend_cny: costs.cost, spend_if_all_hy4_cny: costs.ifHy4 });
+      if (url.endsWith("/v1/router/stats")) return ok({ requests: 1, spend_cny: costs.cost, spend_if_all_strong_cny: costs.ifStrong });
       return ok({ ok: true });
     };
     return { fetcher, seen };
   }
 
   it("starts the router's API on the serve GPU and the gateway, and stops both", async () => {
-    const { fetcher, seen } = gateway({ cost: 0.01, ifHy4: 0.01 });
+    const { fetcher, seen } = gateway({ cost: 0.01, ifStrong: 0.01 });
     const l = lab({ fetch: fetcher });
     const run = await bundled(l);
     const keyFile = path.join(l.root, "key");
     fs.writeFileSync(keyFile, "k", { mode: 0o600 });
     await l.setUv("sleep 30");
-    await l.call("PUT", "/settings", { keyFile, serveGpu: 1 });
+    await l.call("PUT", "/settings", { tiers: { cheap: { keyFile }, strong: { keyFile } }, serveGpu: 1 });
     checkpoint(run.dir, "full-1");
 
     const res = await l.call("POST", "/deploy", { run: run.id, checkpoint: "full-1", threshold: 0.4 });
@@ -240,7 +255,9 @@ describe("deploy and the playground", () => {
     expect(api.argv).toEqual(expect.arrayContaining(["--gpus", "device=1", "-p", "127.0.0.1:18601:8000"]));
     expect(fs.readFileSync(path.join(api.jobDir, "api.yaml"), "utf8")).toContain("model_name_or_path: /work/run/checkpoints/full-1");
     const argv = await readWhenThere(path.join(l.root, "argv.log"));
-    expect(argv).toContain(`router-lab serve --port 18600 --router-url http://127.0.0.1:18601/v1 --key-file ${keyFile} --threshold 0.4`);
+    expect(argv).toContain(
+      `router-lab serve --port 18600 --router-url http://127.0.0.1:18601/v1 --key-file ${keyFile} --threshold 0.4 --base-url https://api.deepseek.com --flash-model deepseek-flash@low --strong-model deepseek-flash@high`,
+    );
 
     expect((await l.call("POST", "/deploy", { run: run.id, checkpoint: "full-1" })).body.error.code).toBe("deployed");
     const stopped = await l.call("POST", "/deploy/stop");
@@ -249,18 +266,19 @@ describe("deploy and the playground", () => {
   });
 
   it("answers a question with the router's facts and refuses once the live budget is spent", async () => {
-    const { fetcher } = gateway({ cost: 0.6, ifHy4: 0.9 });
+    const { fetcher } = gateway({ cost: 0.6, ifStrong: 0.9 });
     const l = lab({ fetch: fetcher });
     const run = await bundled(l);
     const keyFile = path.join(l.root, "key");
     fs.writeFileSync(keyFile, "k", { mode: 0o600 });
     await l.setUv("sleep 30");
-    await l.call("PUT", "/settings", { keyFile, liveBudgetCny: 1 });
+    await l.call("PUT", "/settings", { tiers: { cheap: { keyFile }, strong: { keyFile } }, liveBudgetCny: 1 });
     checkpoint(run.dir, "full-1");
     await l.call("POST", "/deploy", { run: run.id, checkpoint: "full-1" });
 
     const first = await l.call("POST", "/playground/ask", { question: "What is 2 + 2?" });
-    expect(first.body).toMatchObject({ answer: "echo: What is 2 + 2?", score: 0.8, model: "hy4", costCny: 0.6, costIfHy4Cny: 0.9 });
+    // Both tiers are one model: the tier comes from the gateway's rule, above the threshold is strong.
+    expect(first.body).toMatchObject({ answer: "echo: What is 2 + 2?", score: 0.8, tier: "strong", costCny: 0.6, costIfStrongCny: 0.9, reasoningTokens: 850 });
     expect(first.body.live).toMatchObject({ spentCny: 0.6, requests: 1, budgetCny: 1 });
     await l.call("POST", "/playground/ask", { question: "Again?" });
     const third = await l.call("POST", "/playground/ask", { question: "And again?" });

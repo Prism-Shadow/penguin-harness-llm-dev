@@ -12,6 +12,7 @@ import type { JobRunner, JobView } from "./jobs.js";
 import { jobView, readTrainerLog } from "./jobs.js";
 import type { Fetch } from "./deploy.js";
 import { ask, deploymentActive, deployStatus } from "./deploy.js";
+import { summarizeMetrics } from "./metrics.js";
 import {
   BUNDLED_RUN,
   bundledData,
@@ -128,7 +129,11 @@ async function doctor(ctx: Ctx, settings: Settings) {
           : `Build it (POST /image/build) or set image in the settings to a LlamaFactory image this GPU runs.`,
     },
     baseModel: { ok: isDir(settings.baseModelPath), path: settings.baseModelPath, fallbackId: settings.baseModelId, fix: "Set baseModelPath in the settings, or let the first job download baseModelId." },
-    keyFile: { ok: isFile(settings.keyFile), path: settings.keyFile, fix: "Set keyFile in the settings to the file holding the TokenDance key (mode 600)." },
+    keyFile: {
+      ok: isFile(settings.tiers.cheap.keyFile) && isFile(settings.tiers.strong.keyFile),
+      path: settings.tiers.cheap.keyFile,
+      fix: "Set the tiers' keyFile in the settings to the file holding the provider's key (mode 600).",
+    },
     uv: { ok: env.uv !== null, path: env.uv, fix: "Install uv, or set uvPath in the settings." },
     package: {
       ok: env.packageDir !== null && pipeline,
@@ -381,7 +386,7 @@ const routes: [string, RegExp, Handler][] = [
     const base = metricsName!.replace(/\.val$/, "");
     const file = split === "val" ? `${base}.val` : base;
     const metrics = readMetrics(runDir(settings, run!), file);
-    return { body: { name: file, split, metrics: { ...metrics, split } } };
+    return { body: { name: file, split, summary: summarizeMetrics(metrics, split), metrics: { ...metrics, split } } };
   }],
   ["GET", /^\/runs\/([a-z0-9-]+)\/predictions\/([a-z0-9-]+)$/, async (ctx, _req, [run, ckpt], settings) => {
     findRun(ctx.store.read(), run!);

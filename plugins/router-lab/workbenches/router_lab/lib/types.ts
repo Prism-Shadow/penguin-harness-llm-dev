@@ -1,3 +1,5 @@
+import type { Tiers } from "./tiers.js";
+
 /**
  * The shapes the handler keeps in host state (`state.json`) and answers over its API. The page
  * keeps its own copy of the answered shapes in `ui/types.ts`: a page cannot import a file
@@ -72,8 +74,6 @@ export interface Settings {
   /** The base model on disk; `baseModelId` is pulled from the Hub when the path is missing. */
   baseModelPath: string;
   baseModelId: string;
-  /** The TokenDance key file. Only its path is ever handled here; nothing reads it but the pipeline. */
-  keyFile: string;
   /** The Hugging Face endpoint for downloads (a mirror), or empty for the default. */
   hfEndpoint: string;
   /** The Hugging Face cache (`HF_HOME`), or empty for the workbench's own cache folder. */
@@ -91,7 +91,12 @@ export interface Settings {
   /** The router model's API port (LlamaFactory `api`) and the gateway's port, on 127.0.0.1. */
   apiPort: number;
   gatewayPort: number;
+  /** The two tiers the router chooses between (./tiers.ts): the cheap one and the strong one. */
+  tiers: Tiers;
 }
+
+export type Reasoning = "default" | "none" | "minimal" | "low" | "medium" | "high";
+export const REASONING: readonly Reasoning[] = ["default", "none", "minimal", "low", "medium", "high"];
 
 /** A run directory's record in state; its files are the truth for everything else. */
 export interface RunMeta {
@@ -122,8 +127,8 @@ export interface Deployment {
 export interface LiveSpend {
   /** What the playground and replays spent through the gateway, in CNY. */
   spentCny: number;
-  /** What the same requests would have cost on hy4. */
-  ifHy4Cny: number;
+  /** What the same requests would have cost on the strong tier. */
+  ifStrongCny: number;
   requests: number;
 }
 

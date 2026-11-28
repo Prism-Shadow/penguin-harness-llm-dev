@@ -85,11 +85,11 @@ export function makeContext(deps: Deps): Ctx {
         // The final event carries the totals; an abort leaves only the last progress.
         const last = [events.done, events.error, events.progress].find((e) => typeof e?.spent_cny === "number") ?? null;
         const spent = typeof last?.spent_cny === "number" ? last.spent_cny : 0;
-        const ifHy4 = typeof last?.if_hy4_cny === "number" ? last.if_hy4_cny : 0;
+        const ifStrong = typeof last?.if_strong_cny === "number" ? last.if_strong_cny : 0;
         const requests = typeof last?.requests === "number" ? last.requests : 0;
         await store.update((s) => {
           s.live.spentCny += spent;
-          s.live.ifHy4Cny += ifHy4;
+          s.live.ifStrongCny += ifStrong;
           s.live.requests += requests;
         });
       },

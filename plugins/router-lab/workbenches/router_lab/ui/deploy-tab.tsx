@@ -1,7 +1,8 @@
 /**
  * Deploy & Test: start and stop the router model (LlamaFactory `api` on the serve GPU) and the
  * gateway in front of it; the gateway's URL with copyable calls; the playground, which shows
- * for one question the score, the chosen model, the answer, its latency, cost and what hy4 would
+ * for one question the score, the tier that answered, its reasoning tokens, the answer, its latency,
+ * cost and what the high-effort tier would
  * have cost; the gateway's cumulative stats; and a live replay of test questions that stays
  * inside the live-test budget.
  */
@@ -23,6 +24,7 @@ import { ApiFailure, get, post } from "./api.js";
 import { cny, DASH, fixed, int, ms, pct } from "./format.js";
 import { usePoll } from "./hooks.js";
 import { ErrorNotice, JobLine } from "./job-line.js";
+import { tierLabel } from "./strings.js";
 import type { AskResult, DeployStatus, Job } from "./types.js";
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -76,9 +78,11 @@ export function DeployTab({ s, overview, selection, checkpoints, refresh }: TabP
   const live = st?.live ?? overview.live;
   const stats = st?.stats ?? null;
   const statSpent = num(stats?.spend_cny);
-  const statIfHy4 = num(stats?.spend_if_all_hy4_cny);
+  const statIfStrong = num(stats?.spend_if_all_strong_cny) ?? num(stats?.spend_if_all_high_cny) ?? num(stats?.spend_if_all_hy4_cny);
   const statRequests = num(stats?.requests);
   const replayResult = replay?.result ?? replay?.progress ?? null;
+  const cfg = overview.settings;
+  const tierPair = s.deploy.tierPair(tierLabel(s.lang, cfg.tiers.cheap), tierLabel(s.lang, cfg.tiers.strong));
 
   return (
     <div className="rl-stack">
@@ -88,6 +92,7 @@ export function DeployTab({ s, overview, selection, checkpoints, refresh }: TabP
             <KeyValue>
               <KeyValueRow label={s.top.checkpoint}>{`${deployed.run} / ${deployed.checkpoint}`}</KeyValueRow>
               <KeyValueRow label={s.deploy.threshold}>{fixed(deployed.threshold, 2)}</KeyValueRow>
+              <KeyValueRow label={s.deploy.tiers}>{tierPair}</KeyValueRow>
               <KeyValueRow label={s.deploy.api}>
                 <Badge tone={st?.health.api && st.ready ? "success" : st?.api?.status === "running" ? "attention" : "danger"}>
                   {st?.health.api && st.ready ? s.deploy.healthy : st?.api?.status === "running" ? s.deploy.starting : s.status[st?.api?.status ?? "lost"]}
@@ -120,6 +125,9 @@ export function DeployTab({ s, overview, selection, checkpoints, refresh }: TabP
         ) : (
           <div className="rl-stack">
             <p className="rl-muted">{s.deploy.notDeployed}</p>
+            <KeyValue>
+              <KeyValueRow label={s.deploy.tiers}>{tierPair}</KeyValueRow>
+            </KeyValue>
             <div className="rl-grid rl-grid-4">
               <Input size="sm" label={s.top.checkpoint} value={ckpt?.name ?? DASH} readOnly />
               <Input size="sm" label={s.deploy.threshold} value={threshold} inputMode="decimal" onChange={(e) => setThreshold(e.target.value)} />
@@ -160,10 +168,15 @@ export function DeployTab({ s, overview, selection, checkpoints, refresh }: TabP
               <div className="rl-stack">
                 <div className="rl-tiles">
                   <StatTile label={s.deploy.score} value={fixed(asked.score, 2)} detail={asked.threshold !== null ? s.evaluate.thresholdUsed(fixed(asked.threshold, 2)) : undefined} />
-                  <StatTile label={s.deploy.model} value={asked.model ?? DASH} />
+                  <StatTile label={s.deploy.tier} value={asked.tier ? tierLabel(s.lang, cfg.tiers[asked.tier]) : (asked.model ?? DASH)} />
+                  <StatTile
+                    label={s.deploy.reasoningTokens}
+                    value={int(asked.reasoningTokens)}
+                    detail={asked.promptTokens !== null && asked.completionTokens !== null ? s.deploy.tokensDetail(int(asked.promptTokens), int(asked.completionTokens)) : undefined}
+                  />
                   <StatTile label={s.deploy.latency} value={ms(asked.latencyMs)} />
                   <StatTile label={s.deploy.cost} value={cny(asked.costCny, 4)} />
-                  <StatTile label={s.deploy.costIfHy4} value={cny(asked.costIfHy4Cny, 4)} />
+                  <StatTile label={s.deploy.costIfStrong} value={cny(asked.costIfStrongCny, 4)} />
                 </div>
                 <h3 className="rl-h3">{s.deploy.answer}</h3>
                 <pre className="rl-answer">{asked.answer}</pre>
@@ -179,11 +192,11 @@ export function DeployTab({ s, overview, selection, checkpoints, refresh }: TabP
         <div className="rl-tiles">
           <StatTile label={s.deploy.requests} value={int(statRequests)} />
           <StatTile label={s.deploy.spend} value={cny(statSpent, 4)} />
-          <StatTile label={s.deploy.ifHy4} value={cny(statIfHy4, 4)} />
+          <StatTile label={s.deploy.ifStrong} value={cny(statIfStrong, 4)} />
           <StatTile
             label={s.deploy.saved}
-            value={statSpent !== null && statIfHy4 !== null ? cny(statIfHy4 - statSpent, 4) : DASH}
-            detail={statSpent !== null && statIfHy4 ? pct((statIfHy4 - statSpent) / statIfHy4) : undefined}
+            value={statSpent !== null && statIfStrong !== null ? cny(statIfStrong - statSpent, 4) : DASH}
+            detail={statSpent !== null && statIfStrong ? pct((statIfStrong - statSpent) / statIfStrong) : undefined}
           />
         </div>
       </RuledSection>
@@ -209,10 +222,10 @@ export function DeployTab({ s, overview, selection, checkpoints, refresh }: TabP
             <StatTile
               label={s.deploy.replayAcc}
               value={pct(num(replayResult.accuracy))}
-              detail={num(replayResult.recorded_hy4_accuracy) !== null ? s.deploy.recordedHy4(pct(num(replayResult.recorded_hy4_accuracy))) : undefined}
+              detail={num(replayResult.recorded_strong_accuracy) !== null ? s.deploy.recordedStrong(pct(num(replayResult.recorded_strong_accuracy))) : undefined}
             />
             <StatTile label={s.deploy.spend} value={cny(num(replayResult.spent_cny), 4)} />
-            <StatTile label={s.deploy.ifHy4} value={cny(num(replayResult.if_hy4_cny), 4)} />
+            <StatTile label={s.deploy.ifStrong} value={cny(num(replayResult.if_strong_cny), 4)} />
             <StatTile label={s.deploy.replaySavings} value={pct(fromPercent(num(replayResult.savings_pct)))} />
           </div>
         ) : null}

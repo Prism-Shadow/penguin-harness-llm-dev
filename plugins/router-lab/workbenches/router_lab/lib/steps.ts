@@ -15,6 +15,7 @@ import type { DatasetNames, Method, Scheduler, TrainArgs } from "./recipes.js";
 import { apiYaml, datasetNames, dockerRunArgv, IN, predictYaml, trainDefaults, trainYaml } from "./recipes.js";
 import type { RunMeta, Settings } from "./types.js";
 import { BASE_IMAGE } from "./settings.js";
+import { tierPlan, tierSpec } from "./tiers.js";
 import { boolean, choice, name, number, object, optionalName } from "./validate.js";
 import { predictionsFile, requireCheckpoint, runDir } from "./runs.js";
 import { routerUrl } from "./deploy.js";
@@ -119,24 +120,48 @@ export function collectPlan(env: Env, meta: RunMeta, body: unknown): Plan {
   return pipelineProcess(env, "collect", meta.id, dir, { size, seed, ...(mix ? { mix } : {}) }, collectArgv(dir, { size, seed, ...(mix ? { mix } : {}) }));
 }
 
-function requireKeyFile(env: Env): string {
-  const file = env.settings.keyFile;
-  if (!isFile(file))
-    throw conflict("missing_key_file", "The TokenDance key file is not there", "Set keyFile in the settings to the file that holds the key (mode 600).");
-  return file;
+/**
+ * The upstream both tiers share: one base URL and one key file, which is what the pipeline's
+ * `answer` and `serve` take. Tiers on two providers are refused until they take two.
+ */
+function upstream(env: Env): { baseUrl: string; keyFile: string } {
+  const { cheap, strong } = env.settings.tiers;
+  if (cheap.baseUrl !== strong.baseUrl || cheap.keyFile !== strong.keyFile)
+    throw conflict(
+      "tiers_split_upstream",
+      "The cheap and the strong tier name different base URLs or key files",
+      "Give both tiers the same provider (baseUrl and keyFile) in the settings.",
+    );
+  if (!isFile(cheap.keyFile))
+    throw conflict("missing_key_file", `The ${cheap.provider} key file is not there`, "Set the tiers' keyFile in the settings to the file that holds the key (mode 600).");
+  return { baseUrl: cheap.baseUrl, keyFile: cheap.keyFile };
 }
 
 export function answerPlan(env: Env, meta: RunMeta, body: unknown): Plan {
   const b = object(body);
   const mode = choice(b.mode, "mode", ["pilot", "full"] as const, "full");
   const budgetCny = number(b.budgetCny, "budgetCny", env.settings.labelBudgetCny, { min: 0.01, max: env.settings.labelBudgetCny });
-  const concurrency = number(b.concurrency, "concurrency", 16, { min: 1, max: 64, integer: true });
-  const plan = typeof b.plan === "string" && /^[\w.-]+:\d+(,[\w.-]+:\d+)*$/.test(b.plan) ? b.plan : "hy4-flash:3,hy4:1";
+  // TokenDance allows 10 concurrent requests per key, shared by everything on it.
+  const concurrency = number(b.concurrency, "concurrency", 8, { min: 1, max: 10, integer: true });
+  // The plan follows the tiers: three cheap samples, one strong, each at its reasoning effort.
+  if (b.plan !== undefined && (typeof b.plan !== "string" || !/^[\w.@/=-]+:\d+(,[\w.@/=-]+:\d+)*$/.test(b.plan)))
+    throw badRequest("invalid_plan", "plan must look like model@effort:samples,model@effort:samples", "Leave plan out to follow the tiers in the settings.");
+  const plan = typeof b.plan === "string" ? b.plan : tierPlan(env.settings.tiers);
+  const maxTokens = b.maxTokens === undefined ? undefined : number(b.maxTokens, "maxTokens", 16384, { min: 256, max: 65536, integer: true });
+  const redoTruncated = boolean(b.redoTruncated, "redoTruncated", false);
   const limit = mode === "pilot" ? number(b.limit, "limit", 150, { min: 1, max: 20000, integer: true }) : undefined;
-  const keyFile = requireKeyFile(env);
+  const { baseUrl, keyFile } = upstream(env);
   const dir = runDir(env.settings, meta.id);
-  const args = { mode, budgetCny, concurrency, plan, ...(limit !== undefined ? { limit } : {}) };
-  return pipelineProcess(env, "answer", meta.id, dir, args, answerArgv(dir, keyFile, { budgetCny, plan, concurrency, ...(limit !== undefined ? { limit } : {}) }));
+  const options = {
+    budgetCny,
+    concurrency,
+    redoTruncated,
+    baseUrl,
+    plan,
+    ...(maxTokens !== undefined ? { maxTokens } : {}),
+    ...(limit !== undefined ? { limit } : {}),
+  };
+  return pipelineProcess(env, "answer", meta.id, dir, { mode, ...options }, answerArgv(dir, keyFile, options));
 }
 
 export function labelPlan(env: Env, meta: RunMeta, body: unknown): Plan {
@@ -234,7 +259,7 @@ export function trainPlan(env: Env, meta: RunMeta, body: unknown, existing: read
 export function predictPlan(env: Env, meta: RunMeta, body: unknown): Plan {
   const b = object(body);
   const checkpoint = name(b.checkpoint, "checkpoint");
-  const batchSize = number(b.batchSize, "batchSize", 32, { min: 1, max: 512, integer: true });
+  const batchSize = number(b.batchSize, "batchSize", 16, { min: 1, max: 512, integer: true });
   const dir = runDir(env.settings, meta.id);
   const ckpt = requireCheckpoint(dir, checkpoint);
   const { names, info } = datasets(dir);
@@ -336,14 +361,23 @@ export function apiPlan(env: Env, meta: RunMeta, checkpoint: string): Plan {
 }
 
 export function gatewayPlan(env: Env, meta: RunMeta, checkpoint: string, threshold: number): Plan {
-  const keyFile = requireKeyFile(env);
+  const { baseUrl, keyFile } = upstream(env);
+  const { cheap, strong } = env.settings.tiers;
   return pipelineProcess(
     env,
     "serve",
     meta.id,
     env.cacheDir,
-    { checkpoint, threshold, port: env.settings.gatewayPort },
-    serveArgv({ port: env.settings.gatewayPort, routerUrl: routerUrl(env.settings.apiPort), keyFile, threshold }),
+    { checkpoint, threshold, port: env.settings.gatewayPort, cheap: tierSpec(cheap), strong: tierSpec(strong) },
+    serveArgv({
+      port: env.settings.gatewayPort,
+      routerUrl: routerUrl(env.settings.apiPort),
+      keyFile,
+      threshold,
+      baseUrl,
+      cheap: tierSpec(cheap),
+      strong: tierSpec(strong),
+    }),
   );
 }
 
@@ -358,6 +392,7 @@ export function replayPlan(env: Env, meta: RunMeta, body: unknown, remainingCny:
   if (tool === null || !isFile(tool))
     throw conflict("no_replay_tool", "tools/replay.py was not found in the plugin package", "Set packageDir in the settings.");
   const dir = runDir(env.settings, meta.id);
+  const strong = env.settings.tiers.strong;
   const { command, argv } = uvRun(env, [
     "python",
     tool,
@@ -371,6 +406,13 @@ export function replayPlan(env: Env, meta: RunMeta, body: unknown, remainingCny:
     String(seed),
     "--budget-cny",
     remainingCny.toFixed(4),
+    // The worst case of a request is priced at the strong tier's list price.
+    "--price-in",
+    String(strong.prices.inputMiss),
+    "--price-out",
+    String(strong.prices.output),
+    "--strong-spec",
+    tierSpec(strong),
   ]);
   return { type: "process", spec: { kind: "replay", run: meta.id, args: { n, seed, budgetCny: Number(remainingCny.toFixed(4)) }, command, argv, cwd: dir, env: processEnv(env) } };
 }

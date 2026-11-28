@@ -3,9 +3,9 @@
  * default. State keeps only what was changed, so a new default reaches everyone who never
  * touched that setting.
  */
-import os from "node:os";
 import path from "node:path";
 import { badRequest } from "./errors.js";
+import { defaultTiers, patchTiers } from "./tiers.js";
 import type { Settings } from "./types.js";
 import { absolutePath, number, object } from "./validate.js";
 
@@ -16,7 +16,7 @@ import { absolutePath, number, object } from "./validate.js";
  * recipes were proven on; another machine's build has its own, which is fine.
  */
 export const DEFAULT_IMAGE = "llamafactory:router-lab";
-export const DEFAULT_IMAGE_DIGEST = "sha256:9d7e2b5a6a83c2aa398aec66ad02fc7a578d432f6c8b8996feb5639dc4a31a42";
+export const DEFAULT_IMAGE_DIGEST = "sha256:162f249b771c1a9052f2771fd4cea548f217214057e13e54a40155ac08eb97e3";
 /** The official image the Dockerfile builds on. */
 export const BASE_IMAGE = "hiyouga/llamafactory:latest";
 
@@ -29,7 +29,6 @@ export function defaultSettings(dirs: { dataDir: string; cacheDir: string }): Se
     serveGpu: 1,
     baseModelPath: "/home/zhengyw/llm-dev-cache/models/Qwen3.5-0.8B",
     baseModelId: "Qwen/Qwen3.5-0.8B",
-    keyFile: process.env.TOKENDANCE_KEY_FILE ?? path.join(os.homedir(), ".config", "router-lab", "tokendance-key"),
     hfEndpoint: "https://hf-mirror.com",
     hfHome: "",
     downloadProxy: "",
@@ -39,16 +38,17 @@ export function defaultSettings(dirs: { dataDir: string; cacheDir: string }): Se
     packageDir: "",
     apiPort: 18601,
     gatewayPort: 18600,
+    tiers: defaultTiers(),
   };
 }
 
-const PATHS = ["runRoot", "baseModelPath", "keyFile"] as const;
+const PATHS = ["runRoot", "baseModelPath"] as const;
 const OPTIONAL_PATHS = ["hfHome", "uvPath", "packageDir"] as const;
 const PORT = { min: 1024, max: 65535, integer: true };
 
 /** The settings in effect: the defaults under whatever was saved. */
 export function effectiveSettings(saved: Partial<Settings>, defaults: Settings): Settings {
-  return { ...defaults, ...saved };
+  return { ...defaults, ...saved, tiers: { ...defaults.tiers, ...saved.tiers } };
 }
 
 /**
@@ -72,6 +72,7 @@ export function parseSettingsPatch(body: unknown, current: Partial<Settings>): P
     "liveBudgetCny",
     "apiPort",
     "gatewayPort",
+    "tiers",
   ]);
   for (const [key, value] of Object.entries(patch)) {
     if (!known.has(key))
@@ -84,7 +85,6 @@ export function parseSettingsPatch(body: unknown, current: Partial<Settings>): P
     switch (field) {
       case "runRoot":
       case "baseModelPath":
-      case "keyFile":
         next[field] = absolutePath(value, field);
         break;
       case "hfHome":
@@ -124,6 +124,10 @@ export function parseSettingsPatch(body: unknown, current: Partial<Settings>): P
       case "apiPort":
       case "gatewayPort":
         next[field] = number(value, field, 0, PORT);
+        break;
+      case "tiers":
+        // Merged per tier and field into what is in effect, so a patch names only what changes.
+        next.tiers = patchTiers(next.tiers ?? defaultTiers(), value);
         break;
     }
   }

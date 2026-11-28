@@ -2,10 +2,13 @@
 
 `@penguinharness/router-lab` is a PenguinHarness plugin. It trains `Qwen/Qwen3.5-0.8B` with
 [LlamaFactory](https://github.com/hiyouga/LlamaFactory) into a **difficulty router**: a question
-goes in, a score in [0, 1] comes out, and a score above the threshold sends the question to
-TokenDance `hy4` while the rest go to `hy4-flash`. The workbench measures what that saves against
-sending everything to `hy4`, on questions with verifiable answers, and checks that accuracy does
-not drop.
+goes in, a score in [0, 1] comes out, and a score above the threshold sends the question to the
+**high-effort tier** while the rest go to the **low-effort tier**. By default both tiers are
+DeepSeek V4.1 Flash (`deepseek-flash`, DeepSeek's official API), at `reasoning_effort` high and
+low: same model, same unit price, so routing saves the reasoning tokens easy questions do not
+need. The workbench measures what that saves against always using high effort, on questions with
+verifiable answers, and checks that accuracy does not drop. Costs are reported at the peak list
+price; off-peak halves both sides and leaves the percentage unchanged.
 
 The plugin carries:
 
@@ -25,9 +28,9 @@ The server that runs the workbench needs:
 - two GPUs for the default layout: GPU 0 trains and predicts, GPU 1 serves the router;
 - [uv](https://docs.astral.sh/uv/) on `PATH` or in `~/.local/bin`;
 - the base model on disk (the default path is set in the settings; the Hub id is the fallback);
-- a TokenDance key in a file of mode 600, named in the settings. Only its path ever reaches the
-  workbench: the pipeline reads the file, and the key is never sent to the browser, put on a
-  command line or written to a log.
+- the provider's key (DeepSeek by default) in a file of mode 600, named in the tiers' settings.
+  Only its path ever reaches the workbench: the pipeline reads the file, and the key is never
+  sent to the browser, put on a command line or written to a log.
 
 ## Install
 
@@ -49,8 +52,9 @@ penguin plugin link "$PWD"
 
 Then create an Agent with the plugin (**Agents → New Agent**, pick *Router Lab*), or install it on
 an existing Agent from the **Plugins** page. Its workbench appears as the *Router Lab* tab beside
-the chat and on the App Center. Open **Settings** in the workbench and set the key file, the image
-and the base model path for your machine.
+the chat and on the App Center. Open **Settings** in the workbench and set, for your machine, the
+tiers' key file, the image and the base model path. The tiers (provider, base URL, model,
+reasoning effort, key file, prices) are settings too.
 
 ## How the Agent runs the loop
 
@@ -64,7 +68,8 @@ dataset, train a full fine-tune baseline, predict validation and test, and evalu
 validation. It then changes one thing at a time — epochs, learning rate, full or LoRA, the
 threshold — for at most three rounds, keeping a log of each round's validation numbers. The test
 split is read once, for the chosen checkpoint. Then it deploys the router, asks the playground a
-few questions and reports a table of accuracy and cost for all-flash, all-hy4, routed and oracle.
+few questions and reports a table of accuracy and cost for always low effort, always high effort,
+routed and the oracle.
 
 ## Jobs
 

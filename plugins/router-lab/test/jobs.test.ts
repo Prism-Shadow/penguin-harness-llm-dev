@@ -34,7 +34,7 @@ echo '{"event":"done","command":"answer","answered":4,"spend_cny":1.5}'
 `);
     const keyFile = path.join(l.root, "key");
     fs.writeFileSync(keyFile, "not-a-real-key", { mode: 0o600 });
-    await l.call("PUT", "/settings", { keyFile });
+    await l.call("PUT", "/settings", { tiers: { cheap: { keyFile }, strong: { keyFile } } });
     const run = await newRun(l);
     fs.writeFileSync(path.join(run.dir, "candidates.jsonl"), '{"id":"a"}\n');
 
@@ -46,7 +46,9 @@ echo '{"event":"done","command":"answer","answered":4,"spend_cny":1.5}'
     expect(job.result).toMatchObject({ event: "done", answered: 4 });
     expect(job.spentCny).toBe(1.5);
     const argv = fs.readFileSync(path.join(l.root, "argv.log"), "utf8");
-    expect(argv).toContain(`router-lab answer --run ${run.dir} --key-file ${keyFile} --budget-cny 100`);
+    expect(argv).toContain(
+      `router-lab answer --run ${run.dir} --key-file ${keyFile} --budget-cny 100 --concurrency 8 --plan deepseek-flash@low:3,deepseek-flash@high:1 --base-url https://api.deepseek.com`,
+    );
     expect(argv).toContain("--limit 150");
     expect(argv).not.toContain("not-a-real-key");
     const log = await l.call("GET", `/jobs/${job.id}/logs`, null, { cursor: "0" });
@@ -58,7 +60,7 @@ echo '{"event":"done","command":"answer","answered":4,"spend_cny":1.5}'
     await l.setUv(`echo '{"event":"error","command":"answer","message":"budget","spend_cny":99.9}'; exit 1`);
     const keyFile = path.join(l.root, "key");
     fs.writeFileSync(keyFile, "k", { mode: 0o600 });
-    await l.call("PUT", "/settings", { keyFile });
+    await l.call("PUT", "/settings", { tiers: { cheap: { keyFile }, strong: { keyFile } } });
     const run = await newRun(l);
     fs.writeFileSync(path.join(run.dir, "candidates.jsonl"), '{"id":"a"}\n');
 
@@ -150,7 +152,7 @@ describe("a GPU job", () => {
     const l = lab();
     const keyFile = path.join(l.root, "key");
     fs.writeFileSync(keyFile, "sk-secret-value-123456", { mode: 0o600 });
-    await l.call("PUT", "/settings", { keyFile, trainGpu: 0 });
+    await l.call("PUT", "/settings", { tiers: { cheap: { keyFile }, strong: { keyFile } }, trainGpu: 0 });
     const run = await bundled(l);
 
     const res = await l.call("POST", `/runs/${run.id}/steps/train`, { method: "lora", epochs: 2 });

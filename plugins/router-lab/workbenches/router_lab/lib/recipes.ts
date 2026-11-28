@@ -47,8 +47,11 @@ export function trainDefaults(method: Method): Omit<TrainArgs, "name"> {
     method,
     learningRate: method === "full" ? 1e-5 : 1e-4,
     epochs: 3,
-    batchSize: 16,
-    gradAccum: 1,
+    // Qwen3.5's 248k-token vocabulary makes the logits the memory peak: 2 × 8 is an effective
+    // batch of 16 with room on a 32 GB card at a 2048 cutoff; a batch of 16 runs out of memory
+    // and one of 4 reaches the card's limit.
+    batchSize: 2,
+    gradAccum: 8,
     cutoffLen: 2048,
     warmupRatio: 0.1,
     scheduler: "cosine",
@@ -274,6 +277,8 @@ export function dockerRunArgv(job: DockerJob): string[] {
     "PYTHONUNBUFFERED=1",
     "-e",
     "DISABLE_VERSION_CHECK=1",
+    "-e",
+    "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True",
     "-e",
     `HF_HUB_OFFLINE=${job.download ? "0" : "1"}`,
     "-e",

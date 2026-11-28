@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Copies the bundled dataset snapshot from the repository's data/router-lab/ into this package's
 // data/, which `files` ships: the LlamaFactory files, the outcomes, stats.json, the labeled and
-// candidate files the per-source table and the replay read, the baseline metrics and the README.
+// candidate files the per-source table and the replay read, the labeling's sampling settings
+// (answer.json, which the replay sends again), the baseline metrics and the README.
 // answers.jsonl and raw/ stay behind: the outcomes already carry what evaluation replays.
 import fs from "node:fs";
 import path from "node:path";
@@ -12,7 +13,7 @@ const pkg = path.resolve(here, "..");
 const source = path.resolve(process.argv[2] ?? path.join(pkg, "..", "..", "data", "router-lab"));
 const target = path.join(pkg, "data");
 
-const KEEP_FILES = ["README.md", "stats.json", "labeled.jsonl", "candidates.jsonl", "outcomes_test.jsonl", "outcomes_val.jsonl"];
+const KEEP_FILES = ["README.md", "stats.json", "answer.json", "labeled.jsonl", "candidates.jsonl", "outcomes_test.jsonl", "outcomes_val.jsonl"];
 const KEEP_DIRS = ["llamafactory", "metrics"];
 
 if (!fs.existsSync(path.join(source, "llamafactory", "dataset_info.json"))) {

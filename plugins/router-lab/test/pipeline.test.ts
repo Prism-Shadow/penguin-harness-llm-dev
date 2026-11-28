@@ -100,11 +100,13 @@ describe.skipIf(!ready)("the workbench over the real pipeline", () => {
 
     const test = await settle(l, await start(l, "/runs/pipe/steps/evaluate", { checkpoint: "labels", split: "test", tuneOnVal: true }), 120_000);
     expect(test.status).toBe("succeeded");
-    const testMetrics = (await l.call("GET", "/runs/pipe/metrics/labels", null, { split: "test" })).body.metrics;
+    const testRead = (await l.call("GET", "/runs/pipe/metrics/labels", null, { split: "test" })).body;
+    const testMetrics = testRead.metrics;
     expect(testMetrics.n).toBe(10);
     expect(testMetrics.threshold).toBe(valMetrics.threshold);
     expect(Object.keys(testMetrics.policies).sort()).toEqual(["all_flash", "all_hy4", "oracle", "random", "routed"]);
-    // The oracle's savings are the ceiling: the routed policy on the labels cannot beat it.
-    expect(testMetrics.policies.oracle.cost_cny).toBeLessThanOrEqual(testMetrics.policies.all_hy4.cost_cny);
+    // The summary names every policy by tier, whatever the pipeline called them.
+    expect(Object.keys(testRead.summary.policies).sort()).toEqual(["cheap", "oracle", "random", "routed", "strong"]);
+    expect(testRead.summary.policies.oracle.costCny).toBeLessThanOrEqual(testRead.summary.policies.strong.costCny);
   }, 600_000);
 });

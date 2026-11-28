@@ -1,7 +1,7 @@
 /**
  * Evaluate: predict the validation and test splits with the chosen checkpoint, evaluate (the
- * threshold tuned on validation, or fixed), then the cards — savings against all-hy4, routed
- * accuracy against all-hy4 and all-flash, hy4 share, AUC — the cost–accuracy curve from the
+ * threshold tuned on validation, or fixed), then the cards — savings against always high effort,
+ * routed accuracy against each tier alone, the high-effort share, AUC — the cost–accuracy curve from the
  * threshold sweep with the policies marked, and the per-source table.
  */
 import { useState } from "react";
@@ -26,7 +26,7 @@ import { usePoll, useWidth } from "./hooks.js";
 import { ErrorNotice, JobLine } from "./job-line.js";
 import { CostCurve } from "./cost-curve.js";
 import type { MetricsView } from "./metrics.js";
-import { POLICIES, readMetrics } from "./metrics.js";
+import { POLICIES } from "./metrics.js";
 import type { Job } from "./types.js";
 
 export function EvalTab({ s, overview, selection, checkpoints, refresh }: TabProps) {
@@ -47,7 +47,7 @@ export function EvalTab({ s, overview, selection, checkpoints, refresh }: TabPro
   const shown = metricsName !== null && ckpt?.metrics.includes(metricsName) ? metricsName : null;
 
   const [metrics] = usePoll(
-    () => (run && shown ? get<{ metrics: Record<string, unknown> }>(`/runs/${run.id}/metrics/${shown}`).then((b) => readMetrics(b.metrics)) : Promise.resolve(null)),
+    () => (run && shown ? get<{ summary: MetricsView | null }>(`/runs/${run.id}/metrics/${shown}`).then((b) => b.summary) : Promise.resolve(null)),
     0,
     [run?.id, shown, evalJob?.status],
   );
@@ -137,16 +137,16 @@ function Results({ s, view }: { s: TabProps["s"]; view: MetricsView }) {
         <StatTile
           label={s.evaluate.savings}
           value={cny(view.savingsCny, 3)}
-          detail={s.evaluate.savingsDetail(pct(view.savingsPct))}
+          detail={s.evaluate.savingsDetail(pct(view.savingsPercent === null ? null : view.savingsPercent / 100))}
           {...(view.savingsCny !== null && view.savingsCny > 0 ? { tone: "success" as const } : {})}
         />
         <StatTile
           label={s.evaluate.routedAcc}
           value={`${pct(p.routed?.accuracy)} (${signedPct(view.accuracyDelta)})`}
-          detail={s.evaluate.routedAccDetail(pct(p.all_hy4?.accuracy), pct(p.all_flash?.accuracy))}
+          detail={s.evaluate.routedAccDetail(pct(p.strong?.accuracy), pct(p.cheap?.accuracy))}
           {...(view.accuracyDelta !== null && view.accuracyDelta < 0 ? { tone: "attention" as const } : {})}
         />
-        <StatTile label={s.evaluate.hy4Share} value={pct(view.hy4Share)} />
+        <StatTile label={s.evaluate.strongShare} value={pct(view.strongShare)} />
         <StatTile label={s.evaluate.auc} value={fixed(view.auc, 3)} detail={s.evaluate.aucDetail} />
       </div>
       <div className="rl-two">
@@ -169,7 +169,7 @@ function Results({ s, view }: { s: TabProps["s"]; view: MetricsView }) {
               <TableHeaderCell>{s.evaluate.policyTable.policy}</TableHeaderCell>
               <TableHeaderCell align="right">{s.evaluate.policyTable.accuracy}</TableHeaderCell>
               <TableHeaderCell align="right">{s.evaluate.policyTable.cost}</TableHeaderCell>
-              <TableHeaderCell align="right">{s.evaluate.policyTable.hy4Share}</TableHeaderCell>
+              <TableHeaderCell align="right">{s.evaluate.policyTable.strongShare}</TableHeaderCell>
             </TableHead>
             <TableBody>
               {POLICIES.map((name) => (
@@ -177,7 +177,7 @@ function Results({ s, view }: { s: TabProps["s"]; view: MetricsView }) {
                   <TableCell nowrap>{s.evaluate.policies[name]}</TableCell>
                   <TableCell numeric>{pct(p[name]?.accuracy)}</TableCell>
                   <TableCell numeric>{cny(p[name]?.costCny, 3)}</TableCell>
-                  <TableCell numeric>{p[name]?.hy4Share != null ? pct(p[name]?.hy4Share) : DASH}</TableCell>
+                  <TableCell numeric>{p[name]?.strongShare != null ? pct(p[name]?.strongShare) : DASH}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -193,8 +193,8 @@ function Results({ s, view }: { s: TabProps["s"]; view: MetricsView }) {
                 <TableHeaderCell>{s.evaluate.col.source}</TableHeaderCell>
                 <TableHeaderCell align="right">{s.evaluate.col.n}</TableHeaderCell>
                 <TableHeaderCell align="right">{s.evaluate.col.routed}</TableHeaderCell>
-                <TableHeaderCell align="right">{s.evaluate.col.hy4}</TableHeaderCell>
-                <TableHeaderCell align="right">{s.evaluate.col.flash}</TableHeaderCell>
+                <TableHeaderCell align="right">{s.evaluate.col.strong}</TableHeaderCell>
+                <TableHeaderCell align="right">{s.evaluate.col.cheap}</TableHeaderCell>
                 <TableHeaderCell align="right">{s.evaluate.col.share}</TableHeaderCell>
                 <TableHeaderCell align="right">{s.evaluate.col.savings}</TableHeaderCell>
               </TableHead>
@@ -204,10 +204,10 @@ function Results({ s, view }: { s: TabProps["s"]; view: MetricsView }) {
                     <TableCell nowrap>{row.source}</TableCell>
                     <TableCell numeric>{int(row.n)}</TableCell>
                     <TableCell numeric>{pct(row.routedAccuracy)}</TableCell>
-                    <TableCell numeric>{pct(row.hy4Accuracy)}</TableCell>
-                    <TableCell numeric>{pct(row.flashAccuracy)}</TableCell>
-                    <TableCell numeric>{pct(row.hy4Share)}</TableCell>
-                    <TableCell numeric>{pct(row.savingsPct)}</TableCell>
+                    <TableCell numeric>{pct(row.strongAccuracy)}</TableCell>
+                    <TableCell numeric>{pct(row.cheapAccuracy)}</TableCell>
+                    <TableCell numeric>{pct(row.strongShare)}</TableCell>
+                    <TableCell numeric>{pct(row.savingsPercent === null ? null : row.savingsPercent / 100)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

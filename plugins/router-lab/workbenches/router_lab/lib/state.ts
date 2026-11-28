@@ -13,7 +13,7 @@ export interface StateHost {
 }
 
 export function emptyState(): State {
-  return { v: 1, settings: {}, runs: [], jobs: [], deploy: null, live: { spentCny: 0, ifHy4Cny: 0, requests: 0 } };
+  return { v: 1, settings: {}, runs: [], jobs: [], deploy: null, live: { spentCny: 0, ifStrongCny: 0, requests: 0 } };
 }
 
 /** Reads host state, tolerating null (a first load) and fields a newer shape added. */

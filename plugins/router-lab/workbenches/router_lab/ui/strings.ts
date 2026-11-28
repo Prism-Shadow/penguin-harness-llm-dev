@@ -5,6 +5,7 @@
 import type { JobKind, JobStatus } from "./types.js";
 
 export interface Strings {
+  lang: "zh" | "en";
   app: { title: string; settings: string; loading: string; loadFailed: string; retry: string };
   tabs: { data: string; train: string; evaluate: string; deploy: string };
   top: { run: string; noRun: string; model: string; modelPath: string; method: string; checkpoint: string; noCheckpoint: string; gpuFree: (gpu: number) => string; gpuBusy: (gpu: number, kind: string) => string };
@@ -44,7 +45,7 @@ export interface Strings {
     gateOk: string;
     gateFail: string;
     gateDetail: (miss: string, always: string) => string;
-    sourceTable: { source: string; n: string; flash: string; flash3: string; hy4: string; labels: string; spend: string };
+    sourceTable: { source: string; n: string; cheap: string; cheap3: string; strong: string; labels: string; spend: string };
     histogram: string;
     trainVal: string;
     bundledRun: string;
@@ -104,18 +105,18 @@ export interface Strings {
     savings: string;
     savingsDetail: (pct: string) => string;
     routedAcc: string;
-    routedAccDetail: (hy4: string, flash: string) => string;
-    hy4Share: string;
+    routedAccDetail: (strong: string, cheap: string) => string;
+    strongShare: string;
     auc: string;
     aucDetail: string;
     curve: string;
     curveCaptionX: string;
     curveCaptionY: string;
     sweep: string;
-    policies: Record<"all_flash" | "all_hy4" | "routed" | "oracle" | "random", string>;
-    policyTable: { policy: string; accuracy: string; cost: string; hy4Share: string };
+    policies: Record<"cheap" | "strong" | "routed" | "oracle" | "random", string>;
+    policyTable: { policy: string; accuracy: string; cost: string; strongShare: string };
     perSource: string;
-    col: { source: string; n: string; routed: string; hy4: string; flash: string; savings: string; share: string };
+    col: { source: string; n: string; routed: string; strong: string; cheap: string; savings: string; share: string };
     thresholdUsed: (t: string) => string;
     testNote: string;
     valNote: string;
@@ -128,6 +129,8 @@ export interface Strings {
     threshold: string;
     start: string;
     stop: string;
+    tiers: string;
+    tierPair: (cheap: string, strong: string) => string;
     notDeployed: string;
     api: string;
     gateway: string;
@@ -146,12 +149,15 @@ export interface Strings {
     model: string;
     latency: string;
     cost: string;
-    costIfHy4: string;
+    costIfStrong: string;
+    tier: string;
+    reasoningTokens: string;
+    tokensDetail: (prompt: string, completion: string) => string;
     answer: string;
     stats: string;
     requests: string;
     spend: string;
-    ifHy4: string;
+    ifStrong: string;
     saved: string;
     liveBudget: string;
     liveBudgetOf: (spent: string, budget: string) => string;
@@ -159,7 +165,7 @@ export interface Strings {
     replayN: string;
     replayStart: string;
     replayAcc: string;
-    recordedHy4: (acc: string) => string;
+    recordedStrong: (acc: string) => string;
     replaySavings: string;
     needDeploy: string;
   };
@@ -177,7 +183,6 @@ export interface Strings {
       | "serveGpu"
       | "baseModelPath"
       | "baseModelId"
-      | "keyFile"
       | "hfEndpoint"
       | "hfHome"
       | "downloadProxy"
@@ -189,7 +194,9 @@ export interface Strings {
       | "gatewayPort",
       string
     >;
-    hints: { keyFile: string; hfHome: string; packageDir: string; uvPath: string };
+    tierFields: { name: string; model: string; reasoning_effort: string; baseUrl: string; keyFile: string; prices: string };
+    tierTitles: { cheap: string; strong: string };
+    hints: { keyFile: string; hfHome: string; packageDir: string; uvPath: string; reasoning: string };
     groups: { storage: string; image: string; model: string; secrets: string; budgets: string; ports: string };
   };
   errors: { title: string; next: (next: string) => string };
@@ -202,7 +209,12 @@ export interface Strings {
   };
 }
 
+/** A reasoning mode as the Deploy tab names it. */
+const EFFORT_ZH: Record<string, string> = { none: "不推理", minimal: "极低推理强度", low: "低推理强度", medium: "中推理强度", high: "高推理强度", default: "默认推理强度" };
+const EFFORT_EN: Record<string, string> = { none: "no reasoning", minimal: "minimal effort", low: "low effort", medium: "medium effort", high: "high effort", default: "default effort" };
+
 const zh: Strings = {
+  lang: "zh",
   app: { title: "路由实验室", settings: "设置", loading: "加载中", loadFailed: "无法加载工作台", retry: "重试" },
   tabs: { data: "数据", train: "训练", evaluate: "评估", deploy: "部署与测试" },
   top: {
@@ -246,7 +258,7 @@ const zh: Strings = {
     bundled: "内置数据集 v1",
     bundledDesc: "随插件附带、已标注好的数据集，离线可用，不产生调用费用。",
     build: "构建新数据集",
-    buildDesc: "从 SuperGPQA、MMLU-Pro、MATH-500、AIME 2025、Big-Math 与 WebInstruct 收集题目，再由 hy4-flash 与 hy4 作答并标注。",
+    buildDesc: "从 SuperGPQA、MMLU-Pro、MATH-500、AIME 2025、Big-Math 与 WebInstruct 收集题目，每题以低推理强度作答三次、高推理强度作答一次，再标注。",
     useBundled: "使用内置数据集",
     bundledMissing: "这个插件包没有附带数据集。",
     runId: "数据集 ID",
@@ -272,8 +284,8 @@ const zh: Strings = {
     spendOf: (budget) => `预算 ${budget}`,
     gateOk: "数据分布满足门槛",
     gateFail: "数据分布过于偏斜",
-    gateDetail: (miss, always) => `flash 至少错一次而 hy4 答对：${miss}（需 ≥ 25%）；flash 三次全对：${always}（需 ≤ 65%）`,
-    sourceTable: { source: "来源", n: "题数", flash: "flash 首次准确率", flash3: "flash 三次全对", hy4: "hy4 准确率", labels: "标签分布 0 / .33 / .67 / 1", spend: "花费" },
+    gateDetail: (miss, always) => `低推理强度至少错一次而高推理强度答对：${miss}（需 ≥ 25%）；低推理强度三次全对：${always}（需 ≤ 65%）`,
+    sourceTable: { source: "来源", n: "题数", cheap: "低推理强度首次准确率", cheap3: "低推理强度三次全对", strong: "高推理强度准确率", labels: "标签分布 0 / .33 / .67 / 1", spend: "花费" },
     histogram: "标签分布",
     trainVal: "训练 + 验证",
     bundledRun: "内置",
@@ -330,21 +342,21 @@ const zh: Strings = {
     needPredictions: "先运行预测。",
     metricsFor: "评估结果",
     noMetrics: "评估完成后，这里会显示节省的成本与准确率。",
-    savings: "节省成本",
-    savingsDetail: (p) => `相对全部走 hy4 节省 ${p}`,
+    savings: "比始终高推理强度节省",
+    savingsDetail: (p) => `节省其成本的 ${p}`,
     routedAcc: "路由准确率",
-    routedAccDetail: (hy4, flash) => `全部 hy4 ${hy4} · 全部 flash ${flash}`,
-    hy4Share: "hy4 占比",
+    routedAccDetail: (strong, cheap) => `始终高推理强度 ${strong} · 始终低推理强度 ${cheap}`,
+    strongShare: "高推理强度占比",
     auc: "路由 AUC",
-    aucDetail: "区分 flash 会答错的题目",
+    aucDetail: "区分低推理强度会答错的题目",
     curve: "成本–准确率曲线",
     curveCaptionX: "测试集总成本（元）",
     curveCaptionY: "准确率",
     sweep: "阈值扫描",
-    policies: { all_flash: "全部 flash", all_hy4: "全部 hy4", routed: "路由", oracle: "理想路由", random: "同占比随机" },
-    policyTable: { policy: "策略", accuracy: "准确率", cost: "成本", hy4Share: "hy4 占比" },
+    policies: { cheap: "始终低推理强度", strong: "始终高推理强度", routed: "路由", oracle: "理想路由", random: "同占比随机" },
+    policyTable: { policy: "策略", accuracy: "准确率", cost: "成本", strongShare: "高推理强度占比" },
     perSource: "按来源",
-    col: { source: "来源", n: "题数", routed: "路由准确率", hy4: "hy4 准确率", flash: "flash 准确率", savings: "节省", share: "hy4 占比" },
+    col: { source: "来源", n: "题数", routed: "路由准确率", strong: "高推理强度准确率", cheap: "低推理强度准确率", savings: "节省", share: "高推理强度占比" },
     thresholdUsed: (t) => `阈值 ${t}`,
     testNote: "阈值只在验证集上调整；这些是测试集上的结果。",
     valNote: "这些是验证集上的结果，用来调整阈值和训练配置。",
@@ -357,7 +369,9 @@ const zh: Strings = {
     threshold: "阈值",
     start: "部署",
     stop: "停止",
-    notDeployed: "尚未部署。选择一个检查点后部署，路由模型运行在服务 GPU 上，网关在它前面转发到 hy4 或 hy4-flash。",
+    tiers: "两档",
+    tierPair: (cheap, strong) => `${cheap} / ${strong}`,
+    notDeployed: "尚未部署。选择一个检查点后部署：路由模型运行在服务 GPU 上，网关在它前面把每个问题转发到低推理强度或高推理强度。",
     api: "路由模型",
     gateway: "网关",
     healthy: "就绪",
@@ -375,12 +389,15 @@ const zh: Strings = {
     model: "选中的模型",
     latency: "延迟",
     cost: "成本",
-    costIfHy4: "若走 hy4 的成本",
+    costIfStrong: "若用高推理强度的成本",
+    tier: "选中的档位",
+    reasoningTokens: "推理 token",
+    tokensDetail: (prompt, completion) => `输入 ${prompt} · 输出 ${completion}`,
     answer: "回答",
     stats: "累计统计",
     requests: "请求数",
     spend: "实际花费",
-    ifHy4: "全部走 hy4 的花费",
+    ifStrong: "始终高推理强度的花费",
     saved: "节省",
     liveBudget: "实时测试预算",
     liveBudgetOf: (spent, budget) => `${spent} / ${budget}`,
@@ -388,7 +405,7 @@ const zh: Strings = {
     replayN: "题目数量",
     replayStart: "开始回放",
     replayAcc: "准确率",
-    recordedHy4: (acc) => `同一批题目记录的 hy4 准确率 ${acc}`,
+    recordedStrong: (acc) => `同一批题目记录的高推理强度准确率 ${acc}`,
     replaySavings: "节省",
     needDeploy: "部署后可用。",
   },
@@ -406,7 +423,6 @@ const zh: Strings = {
       serveGpu: "服务 GPU",
       baseModelPath: "基座模型路径",
       baseModelId: "基座模型 ID（路径不存在时下载）",
-      keyFile: "TokenDance 密钥文件",
       hfEndpoint: "Hugging Face 地址",
       hfHome: "Hugging Face 缓存目录",
       downloadProxy: "下载代理",
@@ -417,13 +433,16 @@ const zh: Strings = {
       apiPort: "路由模型端口",
       gatewayPort: "网关端口",
     },
+    tierFields: { name: "显示名称", model: "模型", reasoning_effort: "推理强度", baseUrl: "接口地址", keyFile: "密钥文件", prices: "价格（元 / 百万 token：未命中输入、命中输入、输出）" },
+    tierTitles: { cheap: "低档", strong: "高档" },
     hints: {
       keyFile: "只保存路径；密钥只由流水线读取，不会发往浏览器",
       hfHome: "留空使用工作台自己的缓存",
       packageDir: "留空自动从插件目录查找",
       uvPath: "留空从 PATH 查找",
+      reasoning: "default、none、minimal、low、medium 或 high；须与标注数据时一致",
     },
-    groups: { storage: "存储", image: "镜像与 GPU", model: "模型", secrets: "密钥与下载", budgets: "预算", ports: "端口" },
+    groups: { storage: "存储", image: "镜像与 GPU", model: "基座模型", secrets: "下载", budgets: "预算", ports: "端口" },
   },
   errors: { title: "操作失败", next: (next) => `下一步：${next}` },
   preflight: {
@@ -436,6 +455,7 @@ const zh: Strings = {
 };
 
 const en: Strings = {
+  lang: "en",
   app: { title: "Router Lab", settings: "Settings", loading: "Loading", loadFailed: "The workbench could not be loaded", retry: "Try again" },
   tabs: { data: "Data", train: "Train", evaluate: "Evaluate", deploy: "Deploy & Test" },
   top: {
@@ -479,7 +499,7 @@ const en: Strings = {
     bundled: "Bundled dataset v1",
     bundledDesc: "The labeled dataset this plugin ships with. Works offline and costs nothing.",
     build: "Build a new dataset",
-    buildDesc: "Collect questions from SuperGPQA, MMLU-Pro, MATH-500, AIME 2025, Big-Math and WebInstruct, have hy4-flash and hy4 answer them, then label.",
+    buildDesc: "Collect questions from SuperGPQA, MMLU-Pro, MATH-500, AIME 2025, Big-Math and WebInstruct, answer each three times at low effort and once at high effort, then label.",
     useBundled: "Use the bundled dataset",
     bundledMissing: "This plugin package carries no dataset.",
     runId: "Dataset id",
@@ -505,8 +525,8 @@ const en: Strings = {
     spendOf: (budget) => `of ${budget}`,
     gateOk: "The label mix passes the gates",
     gateFail: "The label mix is too skewed",
-    gateDetail: (miss, always) => `Flash wrong at least once while hy4 right: ${miss} (needs ≥ 25%); flash right all three times: ${always} (needs ≤ 65%)`,
-    sourceTable: { source: "Source", n: "Items", flash: "Flash, first sample", flash3: "Flash 3/3 right", hy4: "hy4 accuracy", labels: "Labels 0 / .33 / .67 / 1", spend: "Spend" },
+    gateDetail: (miss, always) => `Low effort wrong at least once while high effort right: ${miss} (needs ≥ 25%); low effort right all three times: ${always} (needs ≤ 65%)`,
+    sourceTable: { source: "Source", n: "Items", cheap: "Low effort, first sample", cheap3: "Low effort 3/3 right", strong: "High effort accuracy", labels: "Labels 0 / .33 / .67 / 1", spend: "Spend" },
     histogram: "Label histogram",
     trainVal: "Train + validation",
     bundledRun: "bundled",
@@ -563,21 +583,21 @@ const en: Strings = {
     needPredictions: "Run the prediction first.",
     metricsFor: "Results",
     noMetrics: "Savings and accuracy appear here once the checkpoint is evaluated.",
-    savings: "Savings",
-    savingsDetail: (p) => `${p} less than all-hy4`,
+    savings: "Savings vs. always high effort",
+    savingsDetail: (p) => `${p} of its cost`,
     routedAcc: "Routed accuracy",
-    routedAccDetail: (hy4, flash) => `all-hy4 ${hy4} · all-flash ${flash}`,
-    hy4Share: "hy4 share",
+    routedAccDetail: (strong, cheap) => `always high effort ${strong} · always low effort ${cheap}`,
+    strongShare: "High-effort share",
     auc: "Routing AUC",
-    aucDetail: "Separating the questions flash gets wrong",
+    aucDetail: "Separating the questions low effort gets wrong",
     curve: "Cost–accuracy curve",
     curveCaptionX: "Total test cost (CNY)",
     curveCaptionY: "Accuracy",
     sweep: "Threshold sweep",
-    policies: { all_flash: "All flash", all_hy4: "All hy4", routed: "Routed", oracle: "Oracle", random: "Random, same share" },
-    policyTable: { policy: "Policy", accuracy: "Accuracy", cost: "Cost", hy4Share: "hy4 share" },
+    policies: { cheap: "Always low effort", strong: "Always high effort", routed: "Routed", oracle: "Oracle", random: "Random, same share" },
+    policyTable: { policy: "Policy", accuracy: "Accuracy", cost: "Cost", strongShare: "High-effort share" },
     perSource: "By source",
-    col: { source: "Source", n: "Items", routed: "Routed", hy4: "hy4", flash: "Flash", savings: "Savings", share: "hy4 share" },
+    col: { source: "Source", n: "Items", routed: "Routed", strong: "High effort", cheap: "Low effort", savings: "Savings", share: "High-effort share" },
     thresholdUsed: (t) => `threshold ${t}`,
     testNote: "The threshold is tuned on validation only; these are the test-set results.",
     valNote: "These are validation results, the ones the threshold and the training config are tuned on.",
@@ -590,7 +610,9 @@ const en: Strings = {
     threshold: "Threshold",
     start: "Deploy",
     stop: "Stop",
-    notDeployed: "Not deployed. Pick a checkpoint and deploy it: the router model runs on the serve GPU, and the gateway in front of it forwards each question to hy4 or hy4-flash.",
+    tiers: "Tiers",
+    tierPair: (cheap, strong) => `${cheap} / ${strong}`,
+    notDeployed: "Not deployed. Pick a checkpoint and deploy it: the router model runs on the serve GPU, and the gateway in front of it forwards each question to low or high effort.",
     api: "Router model",
     gateway: "Gateway",
     healthy: "Ready",
@@ -608,12 +630,15 @@ const en: Strings = {
     model: "Chosen model",
     latency: "Latency",
     cost: "Cost",
-    costIfHy4: "Cost on hy4",
+    costIfStrong: "Cost at high effort",
+    tier: "Chosen tier",
+    reasoningTokens: "Reasoning tokens",
+    tokensDetail: (prompt, completion) => `input ${prompt} · output ${completion}`,
     answer: "Answer",
     stats: "Cumulative stats",
     requests: "Requests",
     spend: "Spent",
-    ifHy4: "All-hy4 spend",
+    ifStrong: "Always-high-effort spend",
     saved: "Saved",
     liveBudget: "Live-test budget",
     liveBudgetOf: (spent, budget) => `${spent} of ${budget}`,
@@ -621,7 +646,7 @@ const en: Strings = {
     replayN: "Questions",
     replayStart: "Replay",
     replayAcc: "Accuracy",
-    recordedHy4: (acc) => `recorded hy4 accuracy on the same questions: ${acc}`,
+    recordedStrong: (acc) => `recorded high-effort accuracy on the same questions: ${acc}`,
     replaySavings: "Savings",
     needDeploy: "Available once deployed.",
   },
@@ -639,7 +664,6 @@ const en: Strings = {
       serveGpu: "Serve GPU",
       baseModelPath: "Base model path",
       baseModelId: "Base model id (downloaded when the path is missing)",
-      keyFile: "TokenDance key file",
       hfEndpoint: "Hugging Face endpoint",
       hfHome: "Hugging Face cache",
       downloadProxy: "Download proxy",
@@ -650,13 +674,16 @@ const en: Strings = {
       apiPort: "Router model port",
       gatewayPort: "Gateway port",
     },
+    tierFields: { name: "Display name", model: "Model", reasoning_effort: "Reasoning effort", baseUrl: "Base URL", keyFile: "Key file", prices: "Prices (CNY per million tokens: input miss, input hit, output)" },
+    tierTitles: { cheap: "Low tier", strong: "High tier" },
     hints: {
       keyFile: "Only the path is kept; the pipeline alone reads the key, and it never reaches the browser",
       hfHome: "Empty for the workbench's own cache",
       packageDir: "Empty to find it in the plugin folder",
       uvPath: "Empty to find it on PATH",
+      reasoning: "default, none, minimal, low, medium or high; must match how the labels were made",
     },
-    groups: { storage: "Storage", image: "Image and GPUs", model: "Model", secrets: "Key and downloads", budgets: "Budgets", ports: "Ports" },
+    groups: { storage: "Storage", image: "Image and GPUs", model: "Base model", secrets: "Downloads", budgets: "Budgets", ports: "Ports" },
   },
   errors: { title: "That did not work", next: (next) => `Next: ${next}` },
   preflight: {
@@ -667,5 +694,11 @@ const en: Strings = {
     checks: { docker: "Docker", gpus: "GPUs", image: "Image", keyFile: "Key file", uv: "uv", package: "Plugin package" },
   },
 };
+
+/** A tier as the page names it: "DeepSeek V4.1 Flash · low effort". */
+export function tierLabel(lang: "zh" | "en", tier: { name: string; reasoning_effort: string }): string {
+  const effort = (lang === "zh" ? EFFORT_ZH : EFFORT_EN)[tier.reasoning_effort] ?? tier.reasoning_effort;
+  return `${tier.name} · ${effort}`;
+}
 
 export const DICTIONARIES: Record<"zh" | "en", Strings> = { zh, en };

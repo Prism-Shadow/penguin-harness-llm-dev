@@ -56,7 +56,6 @@ export interface Settings {
   serveGpu: number;
   baseModelPath: string;
   baseModelId: string;
-  keyFile: string;
   hfEndpoint: string;
   hfHome: string;
   downloadProxy: string;
@@ -66,6 +65,29 @@ export interface Settings {
   packageDir: string;
   apiPort: number;
   gatewayPort: number;
+  tiers: Tiers;
+}
+
+export interface TierPrices {
+  inputMiss: number;
+  inputHit: number;
+  output: number;
+  offPeak?: { inputMiss: number; inputHit: number; output: number };
+}
+
+export interface Tier {
+  name: string;
+  provider: string;
+  baseUrl: string;
+  model: string;
+  reasoning_effort: string;
+  keyFile: string;
+  prices: TierPrices;
+}
+
+export interface Tiers {
+  cheap: Tier;
+  strong: Tier;
 }
 
 export interface Run {
@@ -84,7 +106,7 @@ export interface Run {
 
 export interface LiveSpend {
   spentCny: number;
-  ifHy4Cny: number;
+  ifStrongCny: number;
   requests: number;
   budgetCny: number;
 }
@@ -112,12 +134,12 @@ export interface Overview {
 export interface SourceRow {
   source: string;
   n: number;
-  flashFirst: number | null;
-  flashMean: number | null;
-  hy4: number | null;
-  flash3of3: number | null;
-  flash0of3: number | null;
-  flashMixed: number | null;
+  cheapFirst: number | null;
+  cheapMean: number | null;
+  strong: number | null;
+  cheap3of3: number | null;
+  cheap0of3: number | null;
+  cheapMixed: number | null;
   labels: [number, number, number, number];
   spendCny: number | null;
 }
@@ -127,7 +149,7 @@ export interface DatasetStats {
   splits: { train: number; val: number; test: number; excluded: number };
   histogram: { trainVal: [number, number, number, number]; test: [number, number, number, number] };
   sources: SourceRow[];
-  gates: { flashMissHy4Hit: number | null; flashAlwaysRight: number | null; ok: boolean };
+  gates: { cheapMissStrongHit: number | null; cheapAlwaysRight: number | null; ok: boolean };
   spentCny: number | null;
   stats: Record<string, unknown> | null;
 }
@@ -160,11 +182,15 @@ export interface DeployStatus {
 export interface AskResult {
   answer: string;
   score: number | null;
+  tier: "cheap" | "strong" | null;
   model: string | null;
   threshold: number | null;
   latencyMs: number;
   costCny: number | null;
-  costIfHy4Cny: number | null;
+  costIfStrongCny: number | null;
+  promptTokens: number | null;
+  completionTokens: number | null;
+  reasoningTokens: number | null;
   live: LiveSpend;
 }
 

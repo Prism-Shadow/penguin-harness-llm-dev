@@ -54,8 +54,8 @@ function defaults(method: "full" | "lora"): Form {
   return {
     learningRate: method === "full" ? "1e-5" : "1e-4",
     epochs: "3",
-    batchSize: "16",
-    gradAccum: "1",
+    batchSize: "2",
+    gradAccum: "8",
     cutoffLen: "2048",
     warmupRatio: "0.1",
     scheduler: "cosine",
