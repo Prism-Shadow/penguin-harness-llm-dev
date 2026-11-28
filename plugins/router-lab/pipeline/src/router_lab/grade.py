@@ -204,9 +204,8 @@ def _gold_parsed(gold: str) -> tuple[Any, ...]:
     return tuple(_mv_parse(gold))
 
 
-def gold_number(gold: str) -> float | None:
-    """The value of a numeric gold answer, or None when math-verify does not read it as one number."""
-    parsed = _gold_parsed(gold)
+def _real_value(parsed: tuple[Any, ...] | list[Any]) -> float | None:
+    """The real value of a parsed expression that is one number (no symbols, tuples or sets)."""
     if not parsed:
         return None
     expr = parsed[0]
@@ -221,6 +220,11 @@ def gold_number(gold: str) -> float | None:
     return value.real
 
 
+def gold_number(gold: str) -> float | None:
+    """The value of a numeric gold answer, or None when math-verify does not read it as one number."""
+    return _real_value(_gold_parsed(gold))
+
+
 def numeric_grade(gold: str, answer: str, rel_tol: float | None = None) -> Grade:
     pred = _mv_parse(answer)
     plain = parse_number(answer)
@@ -229,18 +233,25 @@ def numeric_grade(gold: str, answer: str, rel_tol: float | None = None) -> Grade
     gold_parsed = list(_gold_parsed(gold))
     if _mv_verify(gold_parsed, pred):
         return Grade(True, OK)
+    if plain is not None and _mv_verify(gold_parsed, _mv_parse(plain.latex)):
+        return Grade(True, OK)
+    g = gold_number(gold)
+    if g is None:
+        return Grade(False, OK)
+    tol = rel_tol if rel_tol else 1e-9
+    values: list[float] = []
     if plain is not None:
-        if _mv_verify(gold_parsed, _mv_parse(plain.latex)):
-            return Grade(True, OK)
-        g = gold_number(gold)
-        if g is not None:
-            tol = rel_tol if rel_tol else 1e-9
-            # A percent gold (85.39\%) evaluates to 0.8539; "85.39" and "85.39%" both mean it.
-            values = [plain.value / 100] if plain.percent else [plain.value]
-            if "%" in gold and not plain.percent:
-                values.append(plain.value / 100)
-            if any(abs(v - g) <= tol * max(abs(g), 1e-12) for v in values):
-                return Grade(True, OK)
+        # A percent gold (85.39\%) evaluates to 0.8539; "85.39" and "85.39%" both mean it.
+        values.append(plain.value / 100 if plain.percent else plain.value)
+        if "%" in gold and not plain.percent:
+            values.append(plain.value / 100)
+    elif rel_tol:
+        # A rounded gold (7.08) against an exact answer (10^{17/20}): compare the value.
+        v = _real_value(pred)
+        if v is not None:
+            values.append(v)
+    if any(abs(v - g) <= tol * max(abs(g), 1e-12) for v in values):
+        return Grade(True, OK)
     return Grade(False, OK)
 
 

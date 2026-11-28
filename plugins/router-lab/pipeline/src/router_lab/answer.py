@@ -16,6 +16,7 @@ import fcntl
 import re
 import signal
 import time
+from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -52,6 +53,29 @@ class Job:
     candidate: dict[str, Any]
     model: str
     sample: int
+
+
+class RetryLog:
+    """Counts gateway retries by reason and reports them at most every 30 seconds."""
+
+    def __init__(self, events: Events, every_s: float = 30.0) -> None:
+        self.events = events
+        self.every_s = every_s
+        self.pending: Counter[str] = Counter()
+        self.total = 0
+        self.last = time.monotonic()
+
+    def record(self, reason: str, delay: float) -> None:
+        self.pending[reason] += 1
+        self.total += 1
+        if time.monotonic() - self.last >= self.every_s:
+            self.flush()
+
+    def flush(self) -> None:
+        if self.pending:
+            self.events.log(f"gateway retries: {dict(self.pending)}", retries=dict(self.pending), retries_total=self.total)
+            self.pending.clear()
+        self.last = time.monotonic()
 
 
 def raw_path(run: Path, model: str, cand_id: str, sample: int) -> Path:
@@ -150,10 +174,12 @@ def answer(
             key = read_key(resolve_key_file(key_file))
         except KeyFileError as e:
             raise CommandError(str(e)) from None
-        gateway = Gateway(key, base_url=base_url, transport=transport, **({"sleep": sleep} if sleep else {}))
+        retries = RetryLog(events)
+        gateway = Gateway(key, base_url=base_url, transport=transport, on_retry=retries.record, **({"sleep": sleep} if sleep else {}))
         state = asyncio.run(
             _run_jobs(run, jobs, gateway, budget, concurrency, max_tokens, events, answers_path, planned, len(recorded))
         )
+        retries.flush()
         recorded_now = read_jsonl(answers_path)
         summary = _summary(planned, recorded_now, state["new"], budget, candidates, plan, state["failed"], state["rejected"])
         if state["fatal"]:
@@ -298,6 +324,7 @@ async def _run_jobs(
                 "cost_cny": round(cost, 8),
                 "latency_ms": result.latency_ms,
                 "finish_reason": choice.get("finish_reason"),
+                "attempts": result.attempts,
             }
             log.append(row)
             state["new"].append(row)

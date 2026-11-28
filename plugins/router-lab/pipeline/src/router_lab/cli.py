@@ -73,6 +73,9 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--kind", choices=["zero", "one", "labels"], required=True)
     b.add_argument("--out", type=Path, required=True)
 
+    rg = sub.add_parser("regrade", help="rewrite answers.jsonl correctness with the current graders")
+    rg.add_argument("--run", type=Path, required=True)
+
     s = sub.add_parser("serve", help="OpenAI-compatible routing gateway")
     s.add_argument("--port", type=int, required=True)
     s.add_argument("--host", default="127.0.0.1")
@@ -106,6 +109,10 @@ def run_command(args: argparse.Namespace, events: Events) -> dict[str, Any]:
         from .baselines import baseline
 
         return baseline(args.run, args.kind, args.out, events)
+    if args.command == "regrade":
+        from .regrade import regrade
+
+        return regrade(args.run, events)
     if args.command == "serve":
         from .serve import serve
 

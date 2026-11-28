@@ -30,6 +30,28 @@ def completion(content: str, finish: str = "stop") -> dict[str, Any]:
     }
 
 
+def sse(data: dict[str, Any], cut: bool = False) -> bytes:
+    """The same completion as a chat-completions stream: reasoning, content in pieces, then usage."""
+    choice = data["choices"][0]
+    msg = choice["message"]
+    content = msg["content"]
+    events = [
+        {"id": "x", "model": "m", "choices": [{"index": 0, "delta": {"role": "assistant", "reasoning_content": msg["reasoning_content"]}}]},
+        {"choices": [{"index": 0, "delta": {"content": content[: len(content) // 2]}}]},
+        {"choices": [{"index": 0, "delta": {"content": content[len(content) // 2 :]}, "finish_reason": choice["finish_reason"]}]},
+        {"choices": [], "usage": data["usage"]},
+    ]
+    if cut:
+        events = events[:2]
+    body = "".join(f"data: {json.dumps(e)}\n\n" for e in events) + ("" if cut else "data: [DONE]\n\n")
+    return body.encode()
+
+
+def ok(body: dict[str, Any], content: str, finish: str = "stop") -> Any:
+    data = completion(content, finish)
+    return (200, sse(data), {}) if body.get("stream") else (200, data, {})
+
+
 def right_answer(body: dict[str, Any]) -> str:
     q = body["messages"][-1]["content"]
     return "4" if "2+2" in q else ("B" if "vowel" in q else "15")
@@ -54,7 +76,7 @@ def answer_cli(run: Path, key_file: Path, url: str, *extra: str) -> list[str]:
 
 
 def test_records_every_call_with_cost_from_usage_and_keeps_the_key_out(run: Path, key_file: Path, fake_http: Any, capsys: Any) -> None:
-    gw = fake_http(lambda path, body, h: (200, completion(f"Let me think.\nAnswer: {right_answer(body)}"), {}))
+    gw = fake_http(lambda path, body, h: ok(body, f"Let me think.\nAnswer: {right_answer(body)}"))
     code = main(answer_cli(run, key_file, gw.url, "--budget-cny", "1"))
     out, err = capsys.readouterr()
     assert code == 0
@@ -74,6 +96,7 @@ def test_records_every_call_with_cost_from_usage_and_keeps_the_key_out(run: Path
     sent = gw.requests[0]
     assert sent["headers"]["authorization"] == f"Bearer {KEY}"
     assert sent["body"]["temperature"] == 0.7 and sent["body"]["max_tokens"] == 4096
+    assert sent["body"]["stream"] is True and sent["body"]["stream_options"] == {"include_usage": True}
     assert "reasoning_effort" not in sent["body"] and "thinking" not in sent["body"]
     raw_files = list((run / "raw").rglob("*.json"))
     assert len(raw_files) == 12
@@ -82,7 +105,7 @@ def test_records_every_call_with_cost_from_usage_and_keeps_the_key_out(run: Path
 
 
 def test_rerun_skips_recorded_calls(run: Path, key_file: Path, fake_http: Any, capsys: Any) -> None:
-    gw = fake_http(lambda path, body, h: (200, completion(f"Answer: {right_answer(body)}"), {}))
+    gw = fake_http(lambda path, body, h: ok(body, f"Answer: {right_answer(body)}"))
     assert main(answer_cli(run, key_file, gw.url, "--budget-cny", "1", "--limit", "1")) == 0
     assert len(gw.requests) == 4
     assert main(answer_cli(run, key_file, gw.url, "--budget-cny", "1")) == 0
@@ -94,7 +117,7 @@ def test_rerun_skips_recorded_calls(run: Path, key_file: Path, fake_http: Any, c
 
 
 def test_stops_before_a_call_that_could_cross_the_budget(run: Path, key_file: Path, fake_http: Any, capsys: Any) -> None:
-    gw = fake_http(lambda path, body, h: (200, completion("Answer: 4"), {}))
+    gw = fake_http(lambda path, body, h: ok(body, "Answer: 4"))
     # A hy4-flash worst case at max_tokens 1000 is about CNY 0.001; allow roughly five of them.
     code = main(answer_cli(run, key_file, gw.url, "--budget-cny", "0.0052", "--max-tokens", "1000", "--plan", "hy4-flash:3", "--concurrency", "1"))
     final = events_of(capsys.readouterr().out)[-1]
@@ -104,6 +127,29 @@ def test_stops_before_a_call_that_could_cross_the_budget(run: Path, key_file: Pa
     assert final["spend_cny"] <= 0.0052
 
 
+def test_a_stream_cut_short_is_retried(run: Path, key_file: Path, fake_http: Any, capsys: Any) -> None:
+    calls = {"n": 0}
+
+    def handler(path: str, body: Any, h: dict[str, str]) -> Any:
+        calls["n"] += 1
+        data = completion(f"Answer: {right_answer(body)}")
+        return 200, sse(data, cut=calls["n"] == 1), {}
+
+    gw = fake_http(handler)
+    assert main(answer_cli(run, key_file, gw.url, "--budget-cny", "1", "--limit", "1", "--concurrency", "1")) == 0
+    rows = read_jsonl(run / "answers.jsonl")
+    assert len(rows) == 4 and len(gw.requests) == 5 and all(r["correct"] for r in rows)
+    raw = json.loads(next((run / "raw" / "hy4-flash").glob("*.s0.json")).read_text())
+    assert raw["response"]["choices"][0]["message"]["reasoning_content"] == "thinking..."
+    assert raw["response"]["usage"]["completion_tokens"] == 900
+
+
+def test_a_plain_json_reply_is_accepted(run: Path, key_file: Path, fake_http: Any, capsys: Any) -> None:
+    gw = fake_http(lambda path, body, h: (200, completion(f"Answer: {right_answer(body)}"), {}))
+    assert main(answer_cli(run, key_file, gw.url, "--budget-cny", "1", "--limit", "1")) == 0
+    assert all(r["correct"] for r in read_jsonl(run / "answers.jsonl"))
+
+
 def test_retries_rate_limits_and_records_one_line(run: Path, key_file: Path, fake_http: Any, capsys: Any) -> None:
     calls = {"n": 0}
 
@@ -111,19 +157,22 @@ def test_retries_rate_limits_and_records_one_line(run: Path, key_file: Path, fak
         calls["n"] += 1
         if calls["n"] <= 2:
             return 429, {"error": {"message": "slow down"}}, {"retry-after": "0"}
-        return 200, completion(f"Answer: {right_answer(body)}"), {}
+        return ok(body, f"Answer: {right_answer(body)}")
 
     gw = fake_http(handler)
     assert main(answer_cli(run, key_file, gw.url, "--budget-cny", "1", "--limit", "1", "--concurrency", "1")) == 0
-    assert len(read_jsonl(run / "answers.jsonl")) == 4
-    assert len(gw.requests) == 6
+    rows = read_jsonl(run / "answers.jsonl")
+    assert len(rows) == 4 and len(gw.requests) == 6
+    assert rows[0]["attempts"] == 3
+    logs = [e for e in events_of(capsys.readouterr().out) if e["event"] == "log" and "retries" in e]
+    assert logs and logs[-1]["retries_total"] == 2 and logs[-1]["retries"] == {"HTTP 429": 2}
 
 
 def test_a_refused_request_is_recorded_and_not_retried(run: Path, key_file: Path, fake_http: Any, capsys: Any) -> None:
     def handler(path: str, body: Any, h: dict[str, str]) -> Any:
         if "vowel" in body["messages"][-1]["content"]:
             return 400, {"error": {"message": "content rejected"}}, {}
-        return 200, completion(f"Answer: {right_answer(body)}"), {}
+        return ok(body, f"Answer: {right_answer(body)}")
 
     gw = fake_http(handler)
     assert main(answer_cli(run, key_file, gw.url, "--budget-cny", "1")) == 0
@@ -146,14 +195,14 @@ def test_bad_key_stops_the_run_without_recording(run: Path, key_file: Path, fake
 
 
 def test_truncated_and_answerless_replies_are_wrong(run: Path, key_file: Path, fake_http: Any, capsys: Any) -> None:
-    gw = fake_http(lambda path, body, h: (200, completion("I keep thinking and", finish="length"), {}))
+    gw = fake_http(lambda path, body, h: ok(body, "I keep thinking and", finish="length"))
     assert main(answer_cli(run, key_file, gw.url, "--budget-cny", "1", "--limit", "1")) == 0
     rows = read_jsonl(run / "answers.jsonl")
     assert all(r["final_answer"] is None and r["correct"] is False and r["finish_reason"] == "length" for r in rows)
 
 
 def test_a_torn_last_line_is_dropped_and_redone(run: Path, key_file: Path, fake_http: Any, capsys: Any) -> None:
-    gw = fake_http(lambda path, body, h: (200, completion(f"Answer: {right_answer(body)}"), {}))
+    gw = fake_http(lambda path, body, h: ok(body, f"Answer: {right_answer(body)}"))
     assert main(answer_cli(run, key_file, gw.url, "--budget-cny", "1", "--limit", "1")) == 0
     path = run / "answers.jsonl"
     lines = path.read_text().splitlines()

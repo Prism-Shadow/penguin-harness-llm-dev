@@ -91,6 +91,10 @@ class TestNumeric:
         assert grade(num("65.38", 0.01), extract_final_answer("Answer: 65.4")).correct
         assert not grade(num("65.38", 0.01), extract_final_answer("Answer: 70")).correct
 
+    def test_rel_tol_compares_an_exact_form_by_value(self) -> None:
+        assert grade(num("7.08", 0.01), extract_final_answer("Answer: 10^{17/20}")).correct
+        assert not grade(num("7.08"), extract_final_answer("Answer: 10^{17/20}")).correct
+
     def test_percent_gold_accepts_both_spellings(self) -> None:
         gold = num("85.39\\%", 0.01)
         for reply in ("Answer: 85.39", "Answer: 85.4%", "Answer: 0.8539"):
