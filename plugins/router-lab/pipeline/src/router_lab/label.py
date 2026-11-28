@@ -178,7 +178,8 @@ def label(run: Path, val_frac: float, test_size: int, seed: int, events: Events)
     write_jsonl(run / "outcomes_test.jsonl", (outcome_row(r) for r in by_split["test"]))
     write_jsonl(run / "outcomes_val.jsonl", (outcome_row(r) for r in by_split["val"]))
 
-    stats = build_stats(items, details["calls"], answers, candidates)
+    superseded = read_jsonl(run / "answers.superseded.jsonl")
+    stats = build_stats(items, details["calls"], answers, candidates, superseded)
     stats["args"] = {"val_frac": val_frac, "test_size": test_size, "seed": seed}
     stats["prices"] = {"source": PRICES_SOURCE, "read_on": PRICES_READ_ON}
     stats["gates"]["thresholds"] = {

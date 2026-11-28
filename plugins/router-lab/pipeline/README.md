@@ -20,7 +20,8 @@ skips finished work.
 | Command | What it does |
 | --- | --- |
 | `collect --run R --size 1500 --seed 0 [--mix JSON\|path]` | Samples `R/candidates.jsonl` from the Hugging Face Hub. Reads `HF_HOME` and `HF_ENDPOINT` from the environment. |
-| `answer --run R --key-file K --budget-cny 100 [--plan "hy4-flash:3,hy4:1"] [--concurrency 16] [--limit N] [--max-tokens 4096]` | Calls the gateway and appends `R/answers.jsonl`; raw responses go to `R/raw/`. The key file can also come from `TOKENDANCE_KEY_FILE`. |
+| `answer --run R --key-file K --budget-cny 100 [--plan "hy4-flash:3,hy4:1"] [--concurrency 8] [--limit N] [--max-tokens 4096] [--redo-truncated]` | Calls the gateway and appends `R/answers.jsonl`; raw responses go to `R/raw/`. The key file can also come from `TOKENDANCE_KEY_FILE`. `--redo-truncated` re-asks calls cut off at a smaller `--max-tokens` (a call that stopped on its own would not change under a larger cap). |
+| `regrade --run R` | Rewrites `correct` in `answers.jsonl` with the current graders; no calls. |
 | `label --run R [--val-frac 0.1] [--test-size 300] [--seed 0]` | Writes `labeled.jsonl`, `llamafactory/`, `outcomes_test.jsonl`, `outcomes_val.jsonl` and `stats.json`. |
 | `evaluate --run R --predictions P --out M [--threshold 0.5 \| --tune-on val] [--val-predictions V] [--max-acc-drop 0]` | Replays outcomes under each policy and writes metrics. |
 | `baseline --run R --kind zero\|one\|labels --out P` | Writes trivial predictions for val and test, to sanity-check `evaluate`. |
@@ -30,11 +31,13 @@ skips finished work.
 
 - `collect`: `candidates`, `by_source`, `by_answer_type`, `examined`, `dropped` (per source and
   reason), and `skipped: true` when the file already matched the arguments.
-- `answer`: `calls_planned`, `calls_new`, `calls_failed`, `calls_rejected`, `items_complete`,
-  `items_total`, `spend_cny`, `spend_new_cny`, `budget_cny`. Progress events carry `done`, `total`,
+- `answer`: `calls_planned`, `calls_new`, `calls_failed`, `calls_rejected`, `calls_superseded`,
+  `items_complete`, `items_total`, `spend_cny` (superseded calls included), `spend_new_cny`, `budget_cny`. Progress events carry `done`, `total`,
   `spend_cny`, `reserved_cny` and `budget_cny`. Errors use the same fields: `message` is `budget`
   when the next call could cross the budget, `aborted` on SIGTERM/SIGINT (calls in flight are still
   recorded), and `incomplete: ...` when calls failed after retries. A rerun resumes in every case.
+  Retries are reported at most every 30 s as `{"event":"log","retries":{reason: n},"retries_total":n}`.
+- `regrade`: `calls`, `changed_to_correct`, `changed_to_wrong`.
 - `label`: `splits`, `excluded`, `label_hist`, `gates`, `spend_cny`, `projected_total_cny`, `stats`.
 - `evaluate`: `out`, `threshold`, `threshold_from`, `n`, `auc`, `savings_cny`, `savings_pct`,
   `accuracy_delta_vs_hy4`, `hy4_share`, and `accuracy` / `cost_cny` per policy.
@@ -48,7 +51,8 @@ skips finished work.
 | --- | --- |
 | `candidates.jsonl` | `{id, source, subject, difficulty_hint?, question, choices?, answer, answer_type: "mc"\|"numeric"\|"short", license, rel_tol?}` |
 | `collect.json` | The collect arguments and summary (used to skip an identical rerun). |
-| `answers.jsonl` | One line per call: `{id, model, sample, final_answer, correct, usage: {prompt_tokens, completion_tokens, cached_tokens, reasoning_tokens}, cost_cny, latency_ms, finish_reason, error?}` |
+| `answers.jsonl` | One line per call: `{id, model, sample, final_answer, correct, usage: {prompt_tokens, completion_tokens, cached_tokens, reasoning_tokens}, cost_cny, latency_ms, finish_reason, attempts, max_tokens, error?}` |
+| `answers.superseded.jsonl` | Calls replaced by `--redo-truncated`; their spend still counts in the budget and in `stats.json`. |
 | `answer.json` | The sampling settings of the last `answer` run. |
 | `raw/<model>/<id>.s<sample>.json` | The full response, reasoning included. Not committed. |
 | `labeled.jsonl` | `{id, source, flash_correct, hy4_correct, difficulty, split, excluded_reason?}` |
@@ -73,6 +77,13 @@ skips finished work.
 - Evaluation uses the first `hy4-flash` sample as the all-flash outcome. Savings are
   `cost(all-hy4) - cost(policy)`. AUC treats "the first flash sample is wrong" as positive. The
   router's own inference cost is not counted. Tuning reads validation only.
+
+## The gateway
+
+Calls stream (`stream_options.include_usage`), so a request the gateway holds without answering is
+noticed after 120 s of silence and retried; 429 and 5xx replies back off exponentially (up to 60 s,
+8 attempts). TokenDance allows 10 concurrent requests per user, so keep `--concurrency` at 8 or
+below when anything else shares the key.
 
 ## Prices
 

@@ -7,12 +7,15 @@
   `max_tokens`); when that could cross `--budget-cny` nothing more is sent, the calls in flight
   finish, and the command ends with `error: budget`.
 - Both models run in their default mode (thinking on): no reasoning switch is sent.
+- `--redo-truncated` re-asks calls cut off at a smaller `max_tokens`; their old lines move to
+  `answers.superseded.jsonl` and their spend still counts against the budget.
 """
 
 from __future__ import annotations
 
 import asyncio
 import fcntl
+import json
 import re
 import signal
 import time
@@ -37,7 +40,7 @@ from .client import (
     resolve_key_file,
 )
 from .events import CommandError, Events
-from .files import AppendLog, read_jsonl, write_json
+from .files import AppendLog, read_jsonl, write_json, write_jsonl
 from .grade import extract_final_answer, grade
 from .plan import parse_plan
 from .prices import cost_cny, worst_case_cny
@@ -133,6 +136,7 @@ def answer(
     events: Events,
     base_url: str = DEFAULT_BASE_URL,
     max_tokens: int = DEFAULT_MAX_TOKENS,
+    redo_truncated: bool = False,
     transport: httpx.AsyncBaseTransport | None = None,
     sleep: Any = None,
 ) -> dict[str, Any]:
@@ -153,8 +157,11 @@ def answer(
 
     with run_lock(run):
         recorded = read_jsonl(answers_path)
+        if redo_truncated:
+            recorded = _supersede_truncated(run, recorded, {c["id"] for c in candidates}, max_tokens, events)
+        superseded = read_jsonl(superseded_path(run))
         done = {(r["id"], r["model"], r["sample"]) for r in recorded}
-        budget = Budget(budget_cny, sum(r.get("cost_cny", 0.0) for r in recorded))
+        budget = Budget(budget_cny, sum(r.get("cost_cny", 0.0) for r in [*recorded, *superseded]))
         jobs = [
             Job(c, e.model, s)
             for c in candidates
@@ -169,7 +176,7 @@ def answer(
         )
         if not jobs:
             events.log("every planned call is already recorded")
-            return _summary(planned, recorded, [], budget, candidates, plan, failed=0, rejected=0)
+            return _summary(planned, recorded, [], budget, candidates, plan, failed=0, rejected=0, superseded=len(superseded))
         try:
             key = read_key(resolve_key_file(key_file))
         except KeyFileError as e:
@@ -181,7 +188,7 @@ def answer(
         )
         retries.flush()
         recorded_now = read_jsonl(answers_path)
-        summary = _summary(planned, recorded_now, state["new"], budget, candidates, plan, state["failed"], state["rejected"])
+        summary = _summary(planned, recorded_now, state["new"], budget, candidates, plan, state["failed"], state["rejected"], len(superseded))
         if state["fatal"]:
             raise CommandError("gateway refused the run", status=state["fatal"].status, detail=state["fatal"].message, **summary)
         if state["budget_stop"]:
@@ -193,6 +200,36 @@ def answer(
         return summary
 
 
+def superseded_path(run: Path) -> Path:
+    return run / "answers.superseded.jsonl"
+
+
+def _supersede_truncated(
+    run: Path, recorded: list[dict[str, Any]], in_scope: set[str], max_tokens: int, events: Events
+) -> list[dict[str, Any]]:
+    """Move calls cut off at a smaller max_tokens out of answers.jsonl so they are asked again.
+
+    A call that stopped on its own would not change under a larger cap, so re-asking only the
+    truncated ones gives the same data as a run at the larger cap. Their spend still counts.
+    """
+
+    def stale(r: dict[str, Any]) -> bool:
+        return r.get("finish_reason") == "length" and r.get("max_tokens", DEFAULT_MAX_TOKENS) < max_tokens and r["id"] in in_scope
+
+    moving = [r for r in recorded if stale(r)]
+    if not moving:
+        return recorded
+    already = {json.dumps(r, sort_keys=True) for r in read_jsonl(superseded_path(run))}
+    with AppendLog(superseded_path(run)) as log:
+        for r in moving:
+            if json.dumps(r, sort_keys=True) not in already:
+                log.append(r)
+    keep = [r for r in recorded if not stale(r)]
+    write_jsonl(run / "answers.jsonl", keep)
+    events.log(f"re-asking {len(moving)} calls truncated below max_tokens {max_tokens}", superseded=len(moving))
+    return keep
+
+
 def _summary(
     planned: int,
     recorded: list[dict[str, Any]],
@@ -202,6 +239,7 @@ def _summary(
     plan: list[Any],
     failed: int,
     rejected: int,
+    superseded: int = 0,
 ) -> dict[str, Any]:
     have: dict[str, int] = {}
     wanted = {(e.model, s) for e in plan for s in range(e.samples)}
@@ -218,6 +256,7 @@ def _summary(
         "items_total": len(candidates),
         "spend_cny": round(budget.spent, 6),
         "spend_new_cny": round(sum(r["cost_cny"] for r in new), 6),
+        "calls_superseded": superseded,
         "budget_cny": budget.limit,
     }
 
@@ -325,6 +364,7 @@ async def _run_jobs(
                 "latency_ms": result.latency_ms,
                 "finish_reason": choice.get("finish_reason"),
                 "attempts": result.attempts,
+                "max_tokens": max_tokens,
             }
             log.append(row)
             state["new"].append(row)

@@ -210,3 +210,27 @@ def test_a_torn_last_line_is_dropped_and_redone(run: Path, key_file: Path, fake_
     assert main(answer_cli(run, key_file, gw.url, "--budget-cny", "1", "--limit", "1")) == 0
     rows = [json.loads(line) for line in path.read_text().splitlines()]
     assert len(rows) == 4 and len(gw.requests) == 5
+
+
+def test_redo_truncated_reasks_only_capped_calls_and_keeps_their_spend(run: Path, key_file: Path, fake_http: Any, capsys: Any) -> None:
+    def handler(path: str, body: Any, h: dict[str, str]) -> Any:
+        # hy4 needs more than 1000 tokens; hy4-flash finishes early under any cap.
+        if body["model"] == "hy4" and body["max_tokens"] < 2000:
+            return ok(body, "still thinking", finish="length")
+        return ok(body, f"Answer: {right_answer(body)}")
+
+    gw = fake_http(handler)
+    assert main(answer_cli(run, key_file, gw.url, "--budget-cny", "1", "--max-tokens", "1000")) == 0
+    first_spend = sum(r["cost_cny"] for r in read_jsonl(run / "answers.jsonl"))
+    assert main(answer_cli(run, key_file, gw.url, "--budget-cny", "1", "--max-tokens", "1000", "--redo-truncated")) == 0
+    assert len(gw.requests) == 12  # same cap: nothing to redo
+    assert main(answer_cli(run, key_file, gw.url, "--budget-cny", "1", "--max-tokens", "4000", "--redo-truncated")) == 0
+    final = events_of(capsys.readouterr().out)[-1]
+    assert len(gw.requests) == 15
+    rows = read_jsonl(run / "answers.jsonl")
+    old = read_jsonl(run / "answers.superseded.jsonl")
+    assert len(rows) == 12 and all(r["correct"] for r in rows)
+    assert {(r["model"], r["finish_reason"], r["max_tokens"]) for r in old} == {("hy4", "length", 1000)} and len(old) == 3
+    assert {r["max_tokens"] for r in rows if r["model"] == "hy4"} == {4000}
+    assert final["spend_cny"] == pytest.approx(first_spend + sum(r["cost_cny"] for r in rows if r["model"] == "hy4"), abs=1e-6)
+    assert final["calls_superseded"] == 3

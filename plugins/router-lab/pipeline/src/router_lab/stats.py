@@ -114,6 +114,7 @@ def build_stats(
     calls: list[dict[str, Any]],
     answers: list[dict[str, Any]],
     candidates: list[dict[str, Any]],
+    superseded: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     by_source_items: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in items:
@@ -124,9 +125,10 @@ def build_stats(
     order = list(dict.fromkeys(c["source"] for c in candidates))
     by_source = {s: source_block(by_source_items[s], by_source_calls[s]) for s in order}
     overall = source_block(items, calls)
-    spend = round(sum(a.get("cost_cny", 0.0) for a in answers), 6)
-    spend_by_model = Counter()
-    for a in answers:
+    superseded = superseded or []
+    spend = round(sum(a.get("cost_cny", 0.0) for a in [*answers, *superseded]), 6)
+    spend_by_model: Counter[str] = Counter()
+    for a in [*answers, *superseded]:
         spend_by_model[a["model"]] += a.get("cost_cny", 0.0)
     counts = {s: len(by_source_items[s]) for s in order}
     return {
@@ -134,6 +136,8 @@ def build_stats(
         "spend_cny": spend,
         "spend_by_model": {m: round(v, 6) for m, v in spend_by_model.items()},
         "calls_recorded": len(answers),
+        "calls_superseded": len(superseded),
+        "spend_superseded_cny": round(sum(a.get("cost_cny", 0.0) for a in superseded), 6),
         "candidates": len(candidates),
         "overall": overall,
         "by_source": by_source,

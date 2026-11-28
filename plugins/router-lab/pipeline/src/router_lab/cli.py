@@ -46,9 +46,10 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--key-file", default=None, help="file holding the TokenDance key (or TOKENDANCE_KEY_FILE)")
     a.add_argument("--budget-cny", type=float, required=True)
     a.add_argument("--plan", default=DEFAULT_PLAN)
-    a.add_argument("--concurrency", type=int, default=16)
+    a.add_argument("--concurrency", type=int, default=8, help="TokenDance allows 10 concurrent requests per user")
     a.add_argument("--limit", type=int, default=None, help="answer only the first N candidates (pilot)")
     a.add_argument("--max-tokens", type=int, default=4096)
+    a.add_argument("--redo-truncated", action="store_true", help="re-ask calls cut off at a smaller --max-tokens")
     a.add_argument("--base-url", default=DEFAULT_BASE_URL)
 
     lb = sub.add_parser("label", help="labels, splits, LlamaFactory files, outcomes and stats")
@@ -95,7 +96,10 @@ def run_command(args: argparse.Namespace, events: Events) -> dict[str, Any]:
     if args.command == "answer":
         from .answer import answer
 
-        return answer(args.run, args.key_file, args.budget_cny, args.plan, args.concurrency, args.limit, events, args.base_url, args.max_tokens)
+        return answer(
+            args.run, args.key_file, args.budget_cny, args.plan, args.concurrency, args.limit, events,
+            args.base_url, args.max_tokens, args.redo_truncated,
+        )  # fmt: skip
     if args.command == "label":
         from .label import label
 
