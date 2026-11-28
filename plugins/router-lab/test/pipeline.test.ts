@@ -25,7 +25,7 @@ const ready = fs.existsSync(pipeline) && uv !== undefined;
 
 const SOURCES = ["supergpqa", "math500"];
 
-/** 40 multiple-choice items; flash gets item i right `i % 4` times of 3, hy4 all but every 6th. */
+/** 40 multiple-choice items; low effort gets item i right `i % 4` times of 3, high effort all but every 6th. */
 function writeRun(dir: string): void {
   const candidates: string[] = [];
   const answers: string[] = [];
@@ -34,21 +34,28 @@ function writeRun(dir: string): void {
     candidates.push(
       JSON.stringify({ id, source: SOURCES[i % 2], subject: "test", question: `Question ${i}?`, choices: ["one", "two", "three", "four"], answer: "B", answer_type: "mc", license: "test" }),
     );
-    const call = (model: string, sample: number, right: boolean) =>
+    // The pipeline's answer rows: one model at two reasoning efforts, the cheap tier first.
+    const call = (mode: "low" | "high", sample: number, right: boolean) =>
       JSON.stringify({
         id,
-        model,
+        provider: "deepseek",
+        model: "deepseek-flash",
+        mode,
         sample,
+        tariff: "peak",
         final_answer: right ? "B" : "C",
         correct: right,
-        usage: { prompt_tokens: 100, completion_tokens: 50, cached_tokens: 0 },
-        cost_cny: model === "hy4" ? 0.00075 : 0.000075,
+        usage: { prompt_tokens: 100, completion_tokens: mode === "high" ? 400 : 50, cached_tokens: 0, reasoning_tokens: mode === "high" ? 380 : 30 },
+        cost_cny: mode === "high" ? 0.0034 : 0.0006,
+        cost_paid_cny: mode === "high" ? 0.0034 : 0.0006,
         latency_ms: 10,
         finish_reason: "stop",
+        attempts: 1,
+        max_tokens: 32768,
       });
-    const flashRight = Math.min(3, i % 4);
-    for (let s = 0; s < 3; s++) answers.push(call("hy4-flash", s, s < flashRight));
-    answers.push(call("hy4", 0, i % 6 !== 0));
+    const cheapRight = Math.min(3, i % 4);
+    for (let s = 0; s < 3; s++) answers.push(call("low", s, s < cheapRight));
+    answers.push(call("high", 0, i % 6 !== 0));
   }
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "candidates.jsonl"), candidates.join("\n") + "\n");
@@ -104,7 +111,6 @@ describe.skipIf(!ready)("the workbench over the real pipeline", () => {
     const testMetrics = testRead.metrics;
     expect(testMetrics.n).toBe(10);
     expect(testMetrics.threshold).toBe(valMetrics.threshold);
-    expect(Object.keys(testMetrics.policies).sort()).toEqual(["all_flash", "all_hy4", "oracle", "random", "routed"]);
     // The summary names every policy by tier, whatever the pipeline called them.
     expect(Object.keys(testRead.summary.policies).sort()).toEqual(["cheap", "oracle", "random", "routed", "strong"]);
     expect(testRead.summary.policies.oracle.costCny).toBeLessThanOrEqual(testRead.summary.policies.strong.costCny);
