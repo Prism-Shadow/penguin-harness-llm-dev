@@ -1,0 +1,220 @@
+/**
+ * Evaluate: predict the validation and test splits with the chosen checkpoint, evaluate (the
+ * threshold tuned on validation, or fixed), then the cards — savings against all-hy4, routed
+ * accuracy against all-hy4 and all-flash, hy4 share, AUC — the cost–accuracy curve from the
+ * threshold sweep with the policies marked, and the per-source table.
+ */
+import { useState } from "react";
+import {
+  Button,
+  EmptyState,
+  Input,
+  RuledSection,
+  Segmented,
+  StatTile,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@prismshadow/penguin-ui";
+import type { TabProps } from "./app.js";
+import { ApiFailure, get, post } from "./api.js";
+import { cny, DASH, fixed, int, pct, signedPct } from "./format.js";
+import { usePoll, useWidth } from "./hooks.js";
+import { ErrorNotice, JobLine } from "./job-line.js";
+import { CostCurve } from "./cost-curve.js";
+import type { MetricsView } from "./metrics.js";
+import { POLICIES, readMetrics } from "./metrics.js";
+import type { Job } from "./types.js";
+
+export function EvalTab({ s, overview, selection, checkpoints, refresh }: TabProps) {
+  const run = overview.runs.find((r) => r.id === selection.run);
+  const ckpt = checkpoints.find((c) => c.name === selection.checkpoint);
+  const [mode, setMode] = useState<"tune" | "fixed">("tune");
+  const [split, setSplit] = useState<"val" | "test">("test");
+  const [threshold, setThreshold] = useState("0.5");
+  const [busy, setBusy] = useState<"predict" | "evaluate" | null>(null);
+  const [error, setError] = useState<{ message: string; next?: string } | null>(null);
+
+  const jobsOf = (kind: Job["kind"]) => overview.jobs.filter((j) => j.kind === kind && j.run === run?.id && (j.args as { checkpoint?: string }).checkpoint === ckpt?.name);
+  const predictJob = jobsOf("predict").at(-1);
+  const evalJob = jobsOf("evaluate").at(-1);
+  // The metrics file names: `<checkpoint>[.t<threshold>][.val]` (lib/steps.ts metricsName).
+  const fixedPart = mode === "fixed" && Number.isFinite(Number(threshold)) ? `.t${Number(threshold).toFixed(2)}` : "";
+  const metricsName = ckpt ? `${ckpt.name}${fixedPart}${split === "val" ? ".val" : ""}` : null;
+  const shown = metricsName !== null && ckpt?.metrics.includes(metricsName) ? metricsName : null;
+
+  const [metrics] = usePoll(
+    () => (run && shown ? get<{ metrics: Record<string, unknown> }>(`/runs/${run.id}/metrics/${shown}`).then((b) => readMetrics(b.metrics)) : Promise.resolve(null)),
+    0,
+    [run?.id, shown, evalJob?.status],
+  );
+
+  if (!run) return <EmptyState title={s.train.needRun} dashed />;
+  if (!ckpt) return <EmptyState title={s.evaluate.needCheckpoint} dashed />;
+
+  const act = async (what: "predict" | "evaluate") => {
+    setBusy(what);
+    setError(null);
+    try {
+      if (what === "predict") await post(`/runs/${run.id}/steps/predict`, { checkpoint: ckpt.name });
+      else
+        await post(
+          `/runs/${run.id}/steps/evaluate`,
+          mode === "tune" ? { checkpoint: ckpt.name, split, tuneOnVal: true } : { checkpoint: ckpt.name, split, threshold: Number(threshold) },
+        );
+      refresh();
+    } catch (e) {
+      setError(e instanceof ApiFailure ? { message: e.message, next: e.next } : { message: String(e) });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const view = metrics.state === "ready" ? metrics.value : null;
+  return (
+    <div className="rl-stack">
+      <RuledSection title={s.evaluate.pickTitle}>
+        <div className="rl-grid rl-grid-4">
+          <Input size="sm" label={s.top.checkpoint} value={ckpt.name} readOnly />
+          <div className="rl-field-like">
+            <span className="rl-label">{s.evaluate.split}</span>
+            <Segmented
+              cols={2}
+              value={split}
+              onChange={setSplit}
+              options={[
+                { value: "val", label: s.evaluate.splitVal },
+                { value: "test", label: s.evaluate.splitTest },
+              ]}
+            />
+          </div>
+          <div className="rl-field-like">
+            <span className="rl-label">{s.evaluate.threshold}</span>
+            <Segmented
+              cols={2}
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: "tune", label: s.evaluate.tune },
+                { value: "fixed", label: s.evaluate.fixed },
+              ]}
+            />
+          </div>
+          {mode === "fixed" ? (
+            <Input size="sm" label={s.evaluate.threshold} value={threshold} inputMode="decimal" onChange={(e) => setThreshold(e.target.value)} />
+          ) : null}
+        </div>
+        <div className="rl-actions">
+          <Button size="sm" variant="secondary" onClick={() => void act("predict")} loading={busy === "predict"} disabled={predictJob?.status === "running"}>
+            {s.evaluate.predict}
+          </Button>
+          <Button size="sm" variant="primary" onClick={() => void act("evaluate")} loading={busy === "evaluate"} disabled={!ckpt.predictions || evalJob?.status === "running"}>
+            {s.evaluate.evaluate}
+          </Button>
+        </div>
+        {predictJob ? <JobLine s={s} job={predictJob} onChange={refresh} /> : null}
+        {evalJob ? <JobLine s={s} job={evalJob} onChange={refresh} /> : null}
+        <ErrorNotice s={s} error={error} />
+      </RuledSection>
+
+      <RuledSection title={s.evaluate.metricsFor} actions={view?.threshold != null ? <span className="rl-muted rl-num">{s.evaluate.thresholdUsed(fixed(view.threshold, 2))}</span> : undefined}>
+        {view ? <Results s={s} view={view} /> : <EmptyState title={ckpt.predictions ? s.evaluate.noMetrics : s.evaluate.needPredictions} dashed />}
+      </RuledSection>
+    </div>
+  );
+}
+
+function Results({ s, view }: { s: TabProps["s"]; view: MetricsView }) {
+  const p = view.policies;
+  const [ref, width] = useWidth<HTMLDivElement>();
+  return (
+    <div className="rl-stack">
+      <p className="rl-muted">{view.split === "val" ? s.evaluate.valNote : s.evaluate.testNote}</p>
+      <div className="rl-tiles">
+        <StatTile
+          label={s.evaluate.savings}
+          value={cny(view.savingsCny, 3)}
+          detail={s.evaluate.savingsDetail(pct(view.savingsPct))}
+          {...(view.savingsCny !== null && view.savingsCny > 0 ? { tone: "success" as const } : {})}
+        />
+        <StatTile
+          label={s.evaluate.routedAcc}
+          value={`${pct(p.routed?.accuracy)} (${signedPct(view.accuracyDelta)})`}
+          detail={s.evaluate.routedAccDetail(pct(p.all_hy4?.accuracy), pct(p.all_flash?.accuracy))}
+          {...(view.accuracyDelta !== null && view.accuracyDelta < 0 ? { tone: "attention" as const } : {})}
+        />
+        <StatTile label={s.evaluate.hy4Share} value={pct(view.hy4Share)} />
+        <StatTile label={s.evaluate.auc} value={fixed(view.auc, 3)} detail={s.evaluate.aucDetail} />
+      </div>
+      <div className="rl-two">
+        <div className="rl-cell">
+          <h3 className="rl-h3">{s.evaluate.curve}</h3>
+          <div ref={ref} className="rl-chart">
+            {width > 0 ? (
+              <CostCurve
+                view={view}
+                width={width}
+                labels={s.evaluate.policies}
+                captions={{ x: s.evaluate.curveCaptionX, y: s.evaluate.curveCaptionY, sweep: s.evaluate.sweep }}
+              />
+            ) : null}
+          </div>
+        </div>
+        <div className="rl-cell rl-scroll-x">
+          <Table size="sm">
+            <TableHead>
+              <TableHeaderCell>{s.evaluate.policyTable.policy}</TableHeaderCell>
+              <TableHeaderCell align="right">{s.evaluate.policyTable.accuracy}</TableHeaderCell>
+              <TableHeaderCell align="right">{s.evaluate.policyTable.cost}</TableHeaderCell>
+              <TableHeaderCell align="right">{s.evaluate.policyTable.hy4Share}</TableHeaderCell>
+            </TableHead>
+            <TableBody>
+              {POLICIES.map((name) => (
+                <TableRow key={name}>
+                  <TableCell nowrap>{s.evaluate.policies[name]}</TableCell>
+                  <TableCell numeric>{pct(p[name]?.accuracy)}</TableCell>
+                  <TableCell numeric>{cny(p[name]?.costCny, 3)}</TableCell>
+                  <TableCell numeric>{p[name]?.hy4Share != null ? pct(p[name]?.hy4Share) : DASH}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+      {view.sources.length > 0 ? (
+        <>
+          <h3 className="rl-h3">{s.evaluate.perSource}</h3>
+          <div className="rl-scroll-x">
+            <Table size="sm">
+              <TableHead>
+                <TableHeaderCell>{s.evaluate.col.source}</TableHeaderCell>
+                <TableHeaderCell align="right">{s.evaluate.col.n}</TableHeaderCell>
+                <TableHeaderCell align="right">{s.evaluate.col.routed}</TableHeaderCell>
+                <TableHeaderCell align="right">{s.evaluate.col.hy4}</TableHeaderCell>
+                <TableHeaderCell align="right">{s.evaluate.col.flash}</TableHeaderCell>
+                <TableHeaderCell align="right">{s.evaluate.col.share}</TableHeaderCell>
+                <TableHeaderCell align="right">{s.evaluate.col.savings}</TableHeaderCell>
+              </TableHead>
+              <TableBody>
+                {view.sources.map((row) => (
+                  <TableRow key={row.source}>
+                    <TableCell nowrap>{row.source}</TableCell>
+                    <TableCell numeric>{int(row.n)}</TableCell>
+                    <TableCell numeric>{pct(row.routedAccuracy)}</TableCell>
+                    <TableCell numeric>{pct(row.hy4Accuracy)}</TableCell>
+                    <TableCell numeric>{pct(row.flashAccuracy)}</TableCell>
+                    <TableCell numeric>{pct(row.hy4Share)}</TableCell>
+                    <TableCell numeric>{pct(row.savingsPct)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}

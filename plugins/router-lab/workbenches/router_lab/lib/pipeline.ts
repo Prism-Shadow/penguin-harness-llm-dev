@@ -1,0 +1,168 @@
+/**
+ * The pipeline CLI (`router-lab <command>`, the Python package in the plugin's `pipeline/`):
+ * the argument lists the jobs run it with, and the JSON-lines events it writes to stdout —
+ * `progress` while working, `log` as needed, then exactly one `done` or `error`.
+ */
+import fs from "node:fs";
+import { isFile } from "./files.js";
+
+export interface PipelineEvent {
+  event: "progress" | "log" | "done" | "error" | string;
+  message?: string;
+  [key: string]: unknown;
+}
+
+export interface EventSummary {
+  /** The last progress event, as written. */
+  progress: PipelineEvent | null;
+  /** The last few log messages. */
+  logs: string[];
+  /** The final event, when there is one. */
+  done: PipelineEvent | null;
+  error: PipelineEvent | null;
+  /** The latest spend any event reported (`spent_cny`, `spend_cny` or `cost_cny`). */
+  spentCny: number | null;
+}
+
+const SPEND_KEYS = ["spent_cny", "spend_cny", "spent", "cost_cny", "total_cost_cny"] as const;
+
+function spendOf(event: PipelineEvent): number | null {
+  for (const key of SPEND_KEYS) {
+    const value = event[key];
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+  }
+  return null;
+}
+
+/** Folds an events file into what a status needs. Lines that are not JSON are ignored. */
+export function summarizeEvents(text: string): EventSummary {
+  const summary: EventSummary = { progress: null, logs: [], done: null, error: null, spentCny: null };
+  for (const line of text.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("{")) continue;
+    let event: PipelineEvent;
+    try {
+      event = JSON.parse(trimmed) as PipelineEvent;
+    } catch {
+      continue;
+    }
+    if (typeof event !== "object" || event === null || typeof event.event !== "string") continue;
+    const spent = spendOf(event);
+    if (spent !== null) summary.spentCny = spent;
+    if (event.event === "progress") summary.progress = event;
+    else if (event.event === "log" && typeof event.message === "string") {
+      summary.logs.push(event.message);
+      if (summary.logs.length > 20) summary.logs.shift();
+    } else if (event.event === "done") summary.done = event;
+    else if (event.event === "error") summary.error = event;
+  }
+  return summary;
+}
+
+/** Summaries cached by file and size, so a page polling a long `answer` run rereads nothing. */
+const cache = new Map<string, { size: number; summary: EventSummary }>();
+
+export function readEvents(file: string): EventSummary {
+  if (!isFile(file)) return summarizeEvents("");
+  const size = fs.statSync(file).size;
+  const hit = cache.get(file);
+  if (hit && hit.size === size) return hit.summary;
+  const summary = summarizeEvents(fs.readFileSync(file, "utf8"));
+  cache.set(file, { size, summary });
+  return summary;
+}
+
+export interface CollectArgs {
+  size: number;
+  seed: number;
+  mix?: Record<string, number>;
+}
+
+export interface AnswerArgs {
+  budgetCny: number;
+  plan: string;
+  concurrency: number;
+  limit?: number;
+}
+
+export interface LabelArgs {
+  valFrac: number;
+  testSize: number;
+  seed: number;
+}
+
+export interface EvaluateArgs {
+  predictions: string;
+  out: string;
+  threshold?: number;
+  tuneOnVal: boolean;
+}
+
+export interface ServeArgs {
+  port: number;
+  routerUrl: string;
+  keyFile: string;
+  threshold: number;
+}
+
+/** `router-lab collect …` */
+export function collectArgv(run: string, a: CollectArgs): string[] {
+  const argv = ["collect", "--run", run, "--size", String(a.size), "--seed", String(a.seed)];
+  if (a.mix && Object.keys(a.mix).length > 0) argv.push("--mix", JSON.stringify(a.mix));
+  return argv;
+}
+
+/** `router-lab answer …` — the key goes by its file's path, never by value. */
+export function answerArgv(run: string, keyFile: string, a: AnswerArgs): string[] {
+  const argv = [
+    "answer",
+    "--run",
+    run,
+    "--key-file",
+    keyFile,
+    "--budget-cny",
+    String(a.budgetCny),
+    "--plan",
+    a.plan,
+    "--concurrency",
+    String(a.concurrency),
+  ];
+  if (a.limit !== undefined) argv.push("--limit", String(a.limit));
+  return argv;
+}
+
+export function labelArgv(run: string, a: LabelArgs): string[] {
+  return [
+    "label",
+    "--run",
+    run,
+    "--val-frac",
+    String(a.valFrac),
+    "--test-size",
+    String(a.testSize),
+    "--seed",
+    String(a.seed),
+  ];
+}
+
+export function evaluateArgv(run: string, a: EvaluateArgs): string[] {
+  const argv = ["evaluate", "--run", run, "--predictions", a.predictions];
+  if (a.tuneOnVal) argv.push("--tune-on", "val");
+  else argv.push("--threshold", String(a.threshold ?? 0.5));
+  argv.push("--out", a.out);
+  return argv;
+}
+
+export function serveArgv(a: ServeArgs): string[] {
+  return [
+    "serve",
+    "--port",
+    String(a.port),
+    "--router-url",
+    a.routerUrl,
+    "--key-file",
+    a.keyFile,
+    "--threshold",
+    String(a.threshold),
+  ];
+}

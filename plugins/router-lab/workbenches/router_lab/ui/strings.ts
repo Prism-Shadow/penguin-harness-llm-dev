@@ -1,0 +1,671 @@
+/**
+ * Every word the page shows, in both languages. `Strings` is the shape: a key added to one
+ * dictionary and not the other is a type error.
+ */
+import type { JobKind, JobStatus } from "./types.js";
+
+export interface Strings {
+  app: { title: string; settings: string; loading: string; loadFailed: string; retry: string };
+  tabs: { data: string; train: string; evaluate: string; deploy: string };
+  top: { run: string; noRun: string; model: string; modelPath: string; method: string; checkpoint: string; noCheckpoint: string; gpuFree: (gpu: number) => string; gpuBusy: (gpu: number, kind: string) => string };
+  methods: { full: string; lora: string };
+  status: Record<JobStatus, string>;
+  kinds: Record<JobKind, string>;
+  job: { elapsed: string; spent: string; abort: string; log: string; noLog: string; progress: string; next: string; showLog: string; hideLog: string };
+  data: {
+    sourceTitle: string;
+    bundled: string;
+    bundledDesc: string;
+    build: string;
+    buildDesc: string;
+    useBundled: string;
+    bundledMissing: string;
+    runId: string;
+    size: string;
+    seed: string;
+    mix: string;
+    mixHint: string;
+    budget: string;
+    createRun: string;
+    stepsTitle: string;
+    collect: string;
+    pilot: string;
+    full: string;
+    label: string;
+    stepIdle: string;
+    statsTitle: string;
+    statsEmpty: string;
+    train: string;
+    val: string;
+    test: string;
+    excluded: string;
+    spend: string;
+    spendOf: (budget: string) => string;
+    gateOk: string;
+    gateFail: string;
+    gateDetail: (miss: string, always: string) => string;
+    sourceTable: { source: string; n: string; flash: string; flash3: string; hy4: string; labels: string; spend: string };
+    histogram: string;
+    trainVal: string;
+    bundledRun: string;
+  };
+  train: {
+    paramsTitle: string;
+    method: string;
+    lr: string;
+    epochs: string;
+    batch: string;
+    accum: string;
+    cutoff: string;
+    warmup: string;
+    scheduler: string;
+    name: string;
+    namePlaceholder: string;
+    advanced: string;
+    loraRank: string;
+    loraAlpha: string;
+    loraDropout: string;
+    weightDecay: string;
+    gradNorm: string;
+    loggingSteps: string;
+    seed: string;
+    evalOnVal: string;
+    template: string;
+    preview: string;
+    start: string;
+    abort: string;
+    output: string;
+    loss: string;
+    evalLoss: string;
+    lossEmpty: string;
+    step: string;
+    log: string;
+    checkpoints: string;
+    checkpointsEmpty: string;
+    col: { name: string; method: string; lr: string; epochs: string; loss: string; status: string; predicted: string; evaluated: string };
+    yes: string;
+    no: string;
+    needRun: string;
+    needDataset: string;
+    previewTitle: string;
+    close: string;
+  };
+  evaluate: {
+    pickTitle: string;
+    predict: string;
+    evaluate: string;
+    tune: string;
+    fixed: string;
+    threshold: string;
+    needCheckpoint: string;
+    needPredictions: string;
+    metricsFor: string;
+    noMetrics: string;
+    savings: string;
+    savingsDetail: (pct: string) => string;
+    routedAcc: string;
+    routedAccDetail: (hy4: string, flash: string) => string;
+    hy4Share: string;
+    auc: string;
+    aucDetail: string;
+    curve: string;
+    curveCaptionX: string;
+    curveCaptionY: string;
+    sweep: string;
+    policies: Record<"all_flash" | "all_hy4" | "routed" | "oracle" | "random", string>;
+    policyTable: { policy: string; accuracy: string; cost: string; hy4Share: string };
+    perSource: string;
+    col: { source: string; n: string; routed: string; hy4: string; flash: string; savings: string; share: string };
+    thresholdUsed: (t: string) => string;
+    testNote: string;
+    valNote: string;
+    split: string;
+    splitVal: string;
+    splitTest: string;
+  };
+  deploy: {
+    title: string;
+    threshold: string;
+    start: string;
+    stop: string;
+    notDeployed: string;
+    api: string;
+    gateway: string;
+    healthy: string;
+    starting: string;
+    url: string;
+    snippets: string;
+    copyCurl: string;
+    copyPython: string;
+    playground: string;
+    question: string;
+    questionPlaceholder: string;
+    ask: string;
+    asking: string;
+    score: string;
+    model: string;
+    latency: string;
+    cost: string;
+    costIfHy4: string;
+    answer: string;
+    stats: string;
+    requests: string;
+    spend: string;
+    ifHy4: string;
+    saved: string;
+    liveBudget: string;
+    liveBudgetOf: (spent: string, budget: string) => string;
+    replay: string;
+    replayN: string;
+    replayStart: string;
+    replayAcc: string;
+    recordedHy4: (acc: string) => string;
+    replaySavings: string;
+    needDeploy: string;
+  };
+  settings: {
+    title: string;
+    save: string;
+    cancel: string;
+    saved: string;
+    reset: string;
+    fields: Record<
+      | "runRoot"
+      | "image"
+      | "imageDigest"
+      | "trainGpu"
+      | "serveGpu"
+      | "baseModelPath"
+      | "baseModelId"
+      | "keyFile"
+      | "hfEndpoint"
+      | "hfHome"
+      | "downloadProxy"
+      | "labelBudgetCny"
+      | "liveBudgetCny"
+      | "uvPath"
+      | "packageDir"
+      | "apiPort"
+      | "gatewayPort",
+      string
+    >;
+    hints: { keyFile: string; hfHome: string; packageDir: string; uvPath: string };
+    groups: { storage: string; image: string; model: string; secrets: string; budgets: string; ports: string };
+  };
+  errors: { title: string; next: (next: string) => string };
+  preflight: {
+    title: string;
+    build: string;
+    imageBlackwell: string;
+    imageMissing: string;
+    checks: { docker: string; gpus: string; image: string; keyFile: string; uv: string; package: string };
+  };
+}
+
+const zh: Strings = {
+  app: { title: "路由实验室", settings: "设置", loading: "加载中", loadFailed: "无法加载工作台", retry: "重试" },
+  tabs: { data: "数据", train: "训练", evaluate: "评估", deploy: "部署与测试" },
+  top: {
+    run: "数据集",
+    noRun: "还没有数据集",
+    model: "模型",
+    modelPath: "模型路径",
+    method: "微调方法",
+    checkpoint: "检查点",
+    noCheckpoint: "还没有检查点",
+    gpuFree: (gpu) => `GPU ${gpu} 空闲`,
+    gpuBusy: (gpu, kind) => `GPU ${gpu}：${kind}`,
+  },
+  methods: { full: "全参数", lora: "LoRA" },
+  status: { running: "运行中", succeeded: "已完成", failed: "失败", aborted: "已中止", lost: "已丢失" },
+  kinds: {
+    collect: "收集",
+    answer: "作答",
+    label: "标注",
+    train: "训练",
+    predict: "预测",
+    evaluate: "评估",
+    api: "路由模型服务",
+    serve: "网关",
+    replay: "实时回放",
+    image: "构建镜像",
+  },
+  job: {
+    elapsed: "用时",
+    spent: "花费",
+    abort: "中止",
+    log: "日志",
+    noLog: "暂无输出",
+    progress: "进度",
+    next: "下一步",
+    showLog: "显示日志",
+    hideLog: "隐藏日志",
+  },
+  data: {
+    sourceTitle: "数据来源",
+    bundled: "内置数据集 v1",
+    bundledDesc: "随插件附带、已标注好的数据集，离线可用，不产生调用费用。",
+    build: "构建新数据集",
+    buildDesc: "从 SuperGPQA、MMLU-Pro、MATH-500、AIME 2025、Big-Math 与 WebInstruct 收集题目，再由 hy4-flash 与 hy4 作答并标注。",
+    useBundled: "使用内置数据集",
+    bundledMissing: "这个插件包没有附带数据集。",
+    runId: "数据集 ID",
+    size: "候选题数量",
+    seed: "随机种子",
+    mix: "来源配比",
+    mixHint: "JSON 对象，例如 {\"supergpqa\": 2, \"math500\": 1}；留空使用默认配比",
+    budget: "标注预算（元）",
+    createRun: "创建数据集",
+    stepsTitle: "构建步骤",
+    collect: "收集",
+    pilot: "试点作答",
+    full: "完整作答",
+    label: "标注",
+    stepIdle: "尚未运行",
+    statsTitle: "数据统计",
+    statsEmpty: "标注完成后，这里会显示各来源的统计。",
+    train: "训练集",
+    val: "验证集",
+    test: "测试集",
+    excluded: "排除",
+    spend: "标注花费",
+    spendOf: (budget) => `预算 ${budget}`,
+    gateOk: "数据分布满足门槛",
+    gateFail: "数据分布过于偏斜",
+    gateDetail: (miss, always) => `flash 至少错一次而 hy4 答对：${miss}（需 ≥ 25%）；flash 三次全对：${always}（需 ≤ 65%）`,
+    sourceTable: { source: "来源", n: "题数", flash: "flash 首次准确率", flash3: "flash 三次全对", hy4: "hy4 准确率", labels: "标签分布 0 / .33 / .67 / 1", spend: "花费" },
+    histogram: "标签分布",
+    trainVal: "训练 + 验证",
+    bundledRun: "内置",
+  },
+  train: {
+    paramsTitle: "训练参数",
+    method: "微调方法",
+    lr: "学习率",
+    epochs: "训练轮数",
+    batch: "批大小",
+    accum: "梯度累积",
+    cutoff: "截断长度",
+    warmup: "预热比例",
+    scheduler: "学习率调度",
+    name: "输出名称",
+    namePlaceholder: "留空自动命名",
+    advanced: "高级设置",
+    loraRank: "LoRA 秩",
+    loraAlpha: "LoRA alpha",
+    loraDropout: "LoRA dropout",
+    weightDecay: "权重衰减",
+    gradNorm: "最大梯度范数",
+    loggingSteps: "日志间隔步数",
+    seed: "随机种子",
+    evalOnVal: "每轮在验证集上计算损失",
+    template: "对话模板",
+    preview: "预览命令",
+    start: "开始训练",
+    abort: "中止",
+    output: "输出",
+    loss: "损失曲线",
+    evalLoss: "验证损失",
+    lossEmpty: "训练开始记录日志后显示损失曲线。",
+    step: "步数",
+    log: "训练日志",
+    checkpoints: "检查点",
+    checkpointsEmpty: "训练完成后，检查点会列在这里。",
+    col: { name: "名称", method: "方法", lr: "学习率", epochs: "轮数", loss: "最终损失", status: "状态", predicted: "已预测", evaluated: "已评估" },
+    yes: "是",
+    no: "否",
+    needRun: "先在「数据」页选择或创建一个数据集。",
+    needDataset: "这个数据集还没有标注完成。",
+    previewTitle: "预览命令",
+    close: "关闭",
+  },
+  evaluate: {
+    pickTitle: "预测与评估",
+    predict: "在验证集与测试集上预测",
+    evaluate: "评估",
+    tune: "验证集调优",
+    fixed: "固定值",
+    threshold: "阈值",
+    needCheckpoint: "先在顶部选择一个检查点。",
+    needPredictions: "先运行预测。",
+    metricsFor: "评估结果",
+    noMetrics: "评估完成后，这里会显示节省的成本与准确率。",
+    savings: "节省成本",
+    savingsDetail: (p) => `相对全部走 hy4 节省 ${p}`,
+    routedAcc: "路由准确率",
+    routedAccDetail: (hy4, flash) => `全部 hy4 ${hy4} · 全部 flash ${flash}`,
+    hy4Share: "hy4 占比",
+    auc: "路由 AUC",
+    aucDetail: "区分 flash 会答错的题目",
+    curve: "成本–准确率曲线",
+    curveCaptionX: "测试集总成本（元）",
+    curveCaptionY: "准确率",
+    sweep: "阈值扫描",
+    policies: { all_flash: "全部 flash", all_hy4: "全部 hy4", routed: "路由", oracle: "理想路由", random: "同占比随机" },
+    policyTable: { policy: "策略", accuracy: "准确率", cost: "成本", hy4Share: "hy4 占比" },
+    perSource: "按来源",
+    col: { source: "来源", n: "题数", routed: "路由准确率", hy4: "hy4 准确率", flash: "flash 准确率", savings: "节省", share: "hy4 占比" },
+    thresholdUsed: (t) => `阈值 ${t}`,
+    testNote: "阈值只在验证集上调整；这些是测试集上的结果。",
+    valNote: "这些是验证集上的结果，用来调整阈值和训练配置。",
+    split: "评估数据",
+    splitVal: "验证集",
+    splitTest: "测试集",
+  },
+  deploy: {
+    title: "部署",
+    threshold: "阈值",
+    start: "部署",
+    stop: "停止",
+    notDeployed: "尚未部署。选择一个检查点后部署，路由模型运行在服务 GPU 上，网关在它前面转发到 hy4 或 hy4-flash。",
+    api: "路由模型",
+    gateway: "网关",
+    healthy: "就绪",
+    starting: "启动中",
+    url: "网关地址",
+    snippets: "调用示例",
+    copyCurl: "复制 curl",
+    copyPython: "复制 Python",
+    playground: "试一试",
+    question: "问题",
+    questionPlaceholder: "输入一个问题，看路由器把它发往哪个模型",
+    ask: "提问",
+    asking: "等待回答",
+    score: "难度分",
+    model: "选中的模型",
+    latency: "延迟",
+    cost: "成本",
+    costIfHy4: "若走 hy4 的成本",
+    answer: "回答",
+    stats: "累计统计",
+    requests: "请求数",
+    spend: "实际花费",
+    ifHy4: "全部走 hy4 的花费",
+    saved: "节省",
+    liveBudget: "实时测试预算",
+    liveBudgetOf: (spent, budget) => `${spent} / ${budget}`,
+    replay: "回放测试题",
+    replayN: "题目数量",
+    replayStart: "开始回放",
+    replayAcc: "准确率",
+    recordedHy4: (acc) => `同一批题目记录的 hy4 准确率 ${acc}`,
+    replaySavings: "节省",
+    needDeploy: "部署后可用。",
+  },
+  settings: {
+    title: "设置",
+    save: "保存",
+    cancel: "取消",
+    saved: "已保存",
+    reset: "恢复默认",
+    fields: {
+      runRoot: "数据集目录",
+      image: "LlamaFactory 镜像",
+      imageDigest: "镜像摘要",
+      trainGpu: "训练 / 预测 GPU",
+      serveGpu: "服务 GPU",
+      baseModelPath: "基座模型路径",
+      baseModelId: "基座模型 ID（路径不存在时下载）",
+      keyFile: "TokenDance 密钥文件",
+      hfEndpoint: "Hugging Face 地址",
+      hfHome: "Hugging Face 缓存目录",
+      downloadProxy: "下载代理",
+      labelBudgetCny: "标注预算（元）",
+      liveBudgetCny: "实时测试预算（元）",
+      uvPath: "uv 路径",
+      packageDir: "插件包目录",
+      apiPort: "路由模型端口",
+      gatewayPort: "网关端口",
+    },
+    hints: {
+      keyFile: "只保存路径；密钥只由流水线读取，不会发往浏览器",
+      hfHome: "留空使用工作台自己的缓存",
+      packageDir: "留空自动从插件目录查找",
+      uvPath: "留空从 PATH 查找",
+    },
+    groups: { storage: "存储", image: "镜像与 GPU", model: "模型", secrets: "密钥与下载", budgets: "预算", ports: "端口" },
+  },
+  errors: { title: "操作失败", next: (next) => `下一步：${next}` },
+  preflight: {
+    title: "运行环境还没准备好",
+    build: "构建镜像",
+    imageBlackwell: "这台机器的 GPU 是 Blackwell 架构（RTX 50 系列），官方 LlamaFactory 镜像早于它发布，其中的 torch 只支持到 sm_90。构建会在官方镜像上换装面向 CUDA 12.8 的 torch 2.10，约需 4 分钟。",
+    imageMissing: "本机没有设置中的 LlamaFactory 镜像。可以从插件附带的 Dockerfile 构建，或在设置中换成已有的镜像。",
+    checks: { docker: "Docker", gpus: "GPU", image: "镜像", keyFile: "密钥文件", uv: "uv", package: "插件包" },
+  },
+};
+
+const en: Strings = {
+  app: { title: "Router Lab", settings: "Settings", loading: "Loading", loadFailed: "The workbench could not be loaded", retry: "Try again" },
+  tabs: { data: "Data", train: "Train", evaluate: "Evaluate", deploy: "Deploy & Test" },
+  top: {
+    run: "Dataset",
+    noRun: "No dataset yet",
+    model: "Model",
+    modelPath: "Model path",
+    method: "Finetuning method",
+    checkpoint: "Checkpoint",
+    noCheckpoint: "No checkpoint yet",
+    gpuFree: (gpu) => `GPU ${gpu} free`,
+    gpuBusy: (gpu, kind) => `GPU ${gpu}: ${kind}`,
+  },
+  methods: { full: "Full", lora: "LoRA" },
+  status: { running: "Running", succeeded: "Done", failed: "Failed", aborted: "Aborted", lost: "Lost" },
+  kinds: {
+    collect: "Collect",
+    answer: "Answer",
+    label: "Label",
+    train: "Train",
+    predict: "Predict",
+    evaluate: "Evaluate",
+    api: "Router model",
+    serve: "Gateway",
+    replay: "Live replay",
+    image: "Image build",
+  },
+  job: {
+    elapsed: "Elapsed",
+    spent: "Spent",
+    abort: "Abort",
+    log: "Log",
+    noLog: "No output yet",
+    progress: "Progress",
+    next: "Next",
+    showLog: "Show log",
+    hideLog: "Hide log",
+  },
+  data: {
+    sourceTitle: "Data source",
+    bundled: "Bundled dataset v1",
+    bundledDesc: "The labeled dataset this plugin ships with. Works offline and costs nothing.",
+    build: "Build a new dataset",
+    buildDesc: "Collect questions from SuperGPQA, MMLU-Pro, MATH-500, AIME 2025, Big-Math and WebInstruct, have hy4-flash and hy4 answer them, then label.",
+    useBundled: "Use the bundled dataset",
+    bundledMissing: "This plugin package carries no dataset.",
+    runId: "Dataset id",
+    size: "Candidate questions",
+    seed: "Seed",
+    mix: "Source mix",
+    mixHint: "A JSON object such as {\"supergpqa\": 2, \"math500\": 1}; empty for the default mix",
+    budget: "Labeling budget (CNY)",
+    createRun: "Create dataset",
+    stepsTitle: "Steps",
+    collect: "Collect",
+    pilot: "Pilot answer",
+    full: "Full answer",
+    label: "Label",
+    stepIdle: "Not run yet",
+    statsTitle: "Statistics",
+    statsEmpty: "Per-source statistics appear here once the dataset is labeled.",
+    train: "Train",
+    val: "Validation",
+    test: "Test",
+    excluded: "Excluded",
+    spend: "Labeling spend",
+    spendOf: (budget) => `of ${budget}`,
+    gateOk: "The label mix passes the gates",
+    gateFail: "The label mix is too skewed",
+    gateDetail: (miss, always) => `Flash wrong at least once while hy4 right: ${miss} (needs ≥ 25%); flash right all three times: ${always} (needs ≤ 65%)`,
+    sourceTable: { source: "Source", n: "Items", flash: "Flash, first sample", flash3: "Flash 3/3 right", hy4: "hy4 accuracy", labels: "Labels 0 / .33 / .67 / 1", spend: "Spend" },
+    histogram: "Label histogram",
+    trainVal: "Train + validation",
+    bundledRun: "bundled",
+  },
+  train: {
+    paramsTitle: "Hyperparameters",
+    method: "Finetuning method",
+    lr: "Learning rate",
+    epochs: "Epochs",
+    batch: "Batch size",
+    accum: "Gradient accumulation",
+    cutoff: "Cutoff length",
+    warmup: "Warmup ratio",
+    scheduler: "LR scheduler",
+    name: "Output name",
+    namePlaceholder: "Empty for an automatic name",
+    advanced: "Advanced",
+    loraRank: "LoRA rank",
+    loraAlpha: "LoRA alpha",
+    loraDropout: "LoRA dropout",
+    weightDecay: "Weight decay",
+    gradNorm: "Max gradient norm",
+    loggingSteps: "Logging steps",
+    seed: "Seed",
+    evalOnVal: "Validation loss every epoch",
+    template: "Template",
+    preview: "Preview command",
+    start: "Start",
+    abort: "Abort",
+    output: "Output",
+    loss: "Loss",
+    evalLoss: "Validation loss",
+    lossEmpty: "The loss curve appears once training logs its first steps.",
+    step: "Step",
+    log: "Training log",
+    checkpoints: "Checkpoints",
+    checkpointsEmpty: "Checkpoints are listed here once training finishes.",
+    col: { name: "Name", method: "Method", lr: "LR", epochs: "Epochs", loss: "Final loss", status: "Status", predicted: "Predicted", evaluated: "Evaluated" },
+    yes: "Yes",
+    no: "No",
+    needRun: "Pick or create a dataset on the Data tab first.",
+    needDataset: "This dataset is not labeled yet.",
+    previewTitle: "Preview command",
+    close: "Close",
+  },
+  evaluate: {
+    pickTitle: "Predict and evaluate",
+    predict: "Predict validation + test",
+    evaluate: "Evaluate",
+    tune: "Tuned on validation",
+    fixed: "Fixed",
+    threshold: "Threshold",
+    needCheckpoint: "Pick a checkpoint at the top first.",
+    needPredictions: "Run the prediction first.",
+    metricsFor: "Results",
+    noMetrics: "Savings and accuracy appear here once the checkpoint is evaluated.",
+    savings: "Savings",
+    savingsDetail: (p) => `${p} less than all-hy4`,
+    routedAcc: "Routed accuracy",
+    routedAccDetail: (hy4, flash) => `all-hy4 ${hy4} · all-flash ${flash}`,
+    hy4Share: "hy4 share",
+    auc: "Routing AUC",
+    aucDetail: "Separating the questions flash gets wrong",
+    curve: "Cost–accuracy curve",
+    curveCaptionX: "Total test cost (CNY)",
+    curveCaptionY: "Accuracy",
+    sweep: "Threshold sweep",
+    policies: { all_flash: "All flash", all_hy4: "All hy4", routed: "Routed", oracle: "Oracle", random: "Random, same share" },
+    policyTable: { policy: "Policy", accuracy: "Accuracy", cost: "Cost", hy4Share: "hy4 share" },
+    perSource: "By source",
+    col: { source: "Source", n: "Items", routed: "Routed", hy4: "hy4", flash: "Flash", savings: "Savings", share: "hy4 share" },
+    thresholdUsed: (t) => `threshold ${t}`,
+    testNote: "The threshold is tuned on validation only; these are the test-set results.",
+    valNote: "These are validation results, the ones the threshold and the training config are tuned on.",
+    split: "Split",
+    splitVal: "Validation",
+    splitTest: "Test",
+  },
+  deploy: {
+    title: "Deployment",
+    threshold: "Threshold",
+    start: "Deploy",
+    stop: "Stop",
+    notDeployed: "Not deployed. Pick a checkpoint and deploy it: the router model runs on the serve GPU, and the gateway in front of it forwards each question to hy4 or hy4-flash.",
+    api: "Router model",
+    gateway: "Gateway",
+    healthy: "Ready",
+    starting: "Starting",
+    url: "Gateway URL",
+    snippets: "Call it",
+    copyCurl: "Copy curl",
+    copyPython: "Copy Python",
+    playground: "Playground",
+    question: "Question",
+    questionPlaceholder: "Ask something and see which model the router sends it to",
+    ask: "Ask",
+    asking: "Waiting for the answer",
+    score: "Difficulty score",
+    model: "Chosen model",
+    latency: "Latency",
+    cost: "Cost",
+    costIfHy4: "Cost on hy4",
+    answer: "Answer",
+    stats: "Cumulative stats",
+    requests: "Requests",
+    spend: "Spent",
+    ifHy4: "All-hy4 spend",
+    saved: "Saved",
+    liveBudget: "Live-test budget",
+    liveBudgetOf: (spent, budget) => `${spent} of ${budget}`,
+    replay: "Replay test questions",
+    replayN: "Questions",
+    replayStart: "Replay",
+    replayAcc: "Accuracy",
+    recordedHy4: (acc) => `recorded hy4 accuracy on the same questions: ${acc}`,
+    replaySavings: "Savings",
+    needDeploy: "Available once deployed.",
+  },
+  settings: {
+    title: "Settings",
+    save: "Save",
+    cancel: "Cancel",
+    saved: "Saved",
+    reset: "Reset to default",
+    fields: {
+      runRoot: "Dataset folder",
+      image: "LlamaFactory image",
+      imageDigest: "Image digest",
+      trainGpu: "Train / predict GPU",
+      serveGpu: "Serve GPU",
+      baseModelPath: "Base model path",
+      baseModelId: "Base model id (downloaded when the path is missing)",
+      keyFile: "TokenDance key file",
+      hfEndpoint: "Hugging Face endpoint",
+      hfHome: "Hugging Face cache",
+      downloadProxy: "Download proxy",
+      labelBudgetCny: "Labeling budget (CNY)",
+      liveBudgetCny: "Live-test budget (CNY)",
+      uvPath: "uv path",
+      packageDir: "Plugin package folder",
+      apiPort: "Router model port",
+      gatewayPort: "Gateway port",
+    },
+    hints: {
+      keyFile: "Only the path is kept; the pipeline alone reads the key, and it never reaches the browser",
+      hfHome: "Empty for the workbench's own cache",
+      packageDir: "Empty to find it in the plugin folder",
+      uvPath: "Empty to find it on PATH",
+    },
+    groups: { storage: "Storage", image: "Image and GPUs", model: "Model", secrets: "Key and downloads", budgets: "Budgets", ports: "Ports" },
+  },
+  errors: { title: "That did not work", next: (next) => `Next: ${next}` },
+  preflight: {
+    title: "The environment is not ready yet",
+    build: "Build image",
+    imageBlackwell: "This machine's GPUs are Blackwell (RTX 50 series), which the official LlamaFactory image predates: its torch stops at sm_90. The build puts torch 2.10 for CUDA 12.8 on top of the official image, in about 4 minutes.",
+    imageMissing: "The LlamaFactory image named in the settings is not on this machine. Build it from the plugin's Dockerfile, or set another image in the settings.",
+    checks: { docker: "Docker", gpus: "GPUs", image: "Image", keyFile: "Key file", uv: "uv", package: "Plugin package" },
+  },
+};
+
+export const DICTIONARIES: Record<"zh" | "en", Strings> = { zh, en };

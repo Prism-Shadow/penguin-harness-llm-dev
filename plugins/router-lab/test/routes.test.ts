@@ -1,0 +1,277 @@
+/**
+ * The API beside the jobs: runs, settings, previews, metrics, deploy and the playground.
+ *
+ * - The bundled dataset becomes a run in one call, and asking again keeps it; a bundled run is
+ *   never relabeled.
+ * - Every refusal names a code, the reason and the next step; bad input is refused before
+ *   anything runs.
+ * - A preview shows the exact command and YAML a step would run and starts nothing.
+ * - Tuning reads validation only: a validation evaluation runs on a copy of the run whose "test"
+ *   outcomes are the validation outcomes, and `?split=val` never answers a test number.
+ * - The Data tab's numbers come from the run's own files.
+ * - The playground forwards through the gateway, counts every call against the live budget and
+ *   refuses once it is spent.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import type { Fetch } from "../workbenches/router_lab/lib/deploy.js";
+import { lab, settle } from "./helpers.js";
+
+async function bundled(l: ReturnType<typeof lab>) {
+  await l.call("PUT", "/settings", { packageDir: l.packageDir, baseModelPath: l.root });
+  return (await l.call("POST", "/runs", { from: "bundled" })).body.run;
+}
+
+/** A detached process writes its file a moment after it starts. */
+async function readWhenThere(file: string): Promise<string> {
+  for (let i = 0; i < 100 && !fs.existsSync(file); i++) await new Promise((resolve) => setTimeout(resolve, 20));
+  return fs.readFileSync(file, "utf8");
+}
+
+function checkpoint(dir: string, name: string) {
+  const ckpt = path.join(dir, "checkpoints", name);
+  fs.mkdirSync(ckpt, { recursive: true });
+  fs.writeFileSync(path.join(ckpt, "model.safetensors"), "");
+}
+
+describe("runs", () => {
+  it("makes the bundled dataset a run once, and keeps it on a second call", async () => {
+    const l = lab();
+    const first = await bundled(l);
+    expect(first).toMatchObject({ id: "bundled-v1", source: "bundled", ready: { dataset: true, outcomes: true } });
+    fs.writeFileSync(path.join(first.dir, "marker"), "");
+    const again = await l.call("POST", "/runs", { from: "bundled" });
+    expect(again.status).toBe(201);
+    expect(fs.existsSync(path.join(first.dir, "marker"))).toBe(true);
+    expect((await l.call("GET", "/runs")).body.runs).toHaveLength(1);
+  });
+
+  it("refuses to relabel the bundled dataset", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    const res = await l.call("POST", `/runs/${run.id}/steps/answer`, {});
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatchObject({ code: "bundled_run" });
+  });
+
+  it("reads the Data tab's numbers from the run's files", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    const stats = (await l.call("GET", `/runs/${run.id}/stats`)).body;
+    expect(stats.splits).toEqual({ train: 3, val: 2, test: 3, excluded: 0 });
+    expect(stats.histogram.test).toEqual([1, 1, 1, 0]);
+    expect(stats.gates).toEqual({ flashMissHy4Hit: 0.5, flashAlwaysRight: 0.3, ok: true });
+    expect(stats.spentCny).toBe(12.5);
+    expect(stats.sources[0]).toMatchObject({ source: "math500", n: 5, flashFirst: 0.6, hy4: 1, labels: [0.2, 0.6, 0.2, 0] });
+  });
+
+  it("answers an unknown run with the call that creates it", async () => {
+    const l = lab();
+    const res = await l.call("GET", "/runs/nope/stats");
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe("no_run");
+    expect(res.body.error.next).toContain("POST /runs");
+  });
+});
+
+describe("input", () => {
+  it("is refused with a code, a reason and a next step", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    const cases: [string, string, unknown, string][] = [
+      ["POST", `/runs/${run.id}/steps/train`, { learningRate: 5 }, "invalid_number"],
+      ["POST", `/runs/${run.id}/steps/train`, { method: "qlora" }, "invalid_choice"],
+      ["POST", `/runs/${run.id}/steps/train`, { name: "Bad Name" }, "invalid_name"],
+      ["POST", `/runs/${run.id}/steps/predict`, { checkpoint: "missing" }, "no_checkpoint"],
+      ["POST", "/runs", { from: "new", id: "../escape" }, "invalid_name"],
+      ["PUT", "/settings", { trainGpu: -1 }, "invalid_number"],
+      ["PUT", "/settings", { keyFile: "relative/path" }, "invalid_path"],
+      ["PUT", "/settings", { apiPort: 18600 }, "port_clash"],
+      ["PUT", "/settings", { secret: "x" }, "unknown_setting"],
+      ["POST", "/playground/ask", { question: "" }, "invalid_text"],
+    ];
+    for (const [method, route, body, code] of cases) {
+      const res = await l.call(method, route, body);
+      expect([400, 404, 409], `${method} ${route}`).toContain(res.status);
+      expect(res.body.error.code, `${method} ${route} ${JSON.stringify(body)}`).toBe(code);
+      expect(res.body.error.message.length).toBeGreaterThan(0);
+      expect(res.body.error.next.length).toBeGreaterThan(0);
+    }
+    expect(l.docker.calls.filter((c) => c[0] === "run")).toHaveLength(0);
+  });
+
+  it("answers an unknown route and a wrong method apart", async () => {
+    const l = lab();
+    expect((await l.call("GET", "/nope")).status).toBe(404);
+    expect((await l.call("DELETE", "/settings")).status).toBe(405);
+  });
+
+  it("saves settings and goes back to a default on null", async () => {
+    const l = lab();
+    const saved = await l.call("PUT", "/settings", { trainGpu: 1, serveGpu: 0, liveBudgetCny: 2 });
+    expect(saved.body.settings).toMatchObject({ trainGpu: 1, serveGpu: 0, liveBudgetCny: 2 });
+    const reset = await l.call("PUT", "/settings", { liveBudgetCny: null });
+    expect(reset.body.settings.liveBudgetCny).toBe(5);
+    expect((await l.reload().call("GET", "/settings")).body.settings.trainGpu).toBe(1);
+  });
+});
+
+describe("a preview", () => {
+  it("shows the docker line and the YAML, and starts nothing", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    const res = await l.call("POST", `/runs/${run.id}/steps/train/preview`, { learningRate: 2e-5, epochs: 5 });
+    expect(res.status).toBe(200);
+    expect(res.body.command).toMatch(/^docker run -d --name 'router-lab-train-bundled-v1-<job>' --gpus device=0 /);
+    expect(res.body.files["train.yaml"]).toContain("learning_rate: 2.0e-5");
+    expect(res.body.files["train.yaml"]).toContain("num_train_epochs: 5");
+    expect(res.body.files["train.yaml"]).toContain("dataset: router_train");
+    expect(res.body.files["train.yaml"]).toContain("eval_dataset: router_val");
+    expect(l.docker.calls.filter((c) => c[0] === "run")).toHaveLength(0);
+  });
+});
+
+describe("evaluation", () => {
+  it("tunes on validation alone: a validation run never sees a test outcome", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    await l.setUv(`
+run=""; out=""; prev=""
+for a in "$@"; do [ "$prev" = "--run" ] && run="$a"; [ "$prev" = "--out" ] && out="$a"; prev="$a"; done
+mkdir -p "$(dirname "$out")"
+n=$(wc -l < "$run/outcomes_test.jsonl" | tr -d ' ')
+printf '{"name":"full-1","split":"test","n":%s,"threshold":0.4,"auc":0.8,"savings_pct":40,"policies":{}}\n' "$n" > "$out"
+echo '{"event":"done","command":"evaluate","n":'"$n"'}'
+`);
+    checkpoint(run.dir, "full-1");
+    fs.mkdirSync(path.join(run.dir, "predictions"), { recursive: true });
+    fs.writeFileSync(path.join(run.dir, "predictions", "full-1.jsonl"), '{"id":"v1","score":0.5}\n');
+
+    const val = await settle(l, (await l.call("POST", `/runs/${run.id}/steps/evaluate`, { checkpoint: "full-1", tuneOnVal: true })).body.job.id);
+    expect(val.status).toBe("succeeded");
+    expect(val.args).toMatchObject({ split: "val", metrics: "full-1.val" });
+    expect(val.result.n).toBe(2);
+
+    const read = await l.call("GET", `/runs/${run.id}/metrics/full-1`, null, { split: "val" });
+    expect(read.body).toMatchObject({ name: "full-1.val", split: "val", metrics: { n: 2, split: "val" } });
+    const test = await l.call("GET", `/runs/${run.id}/metrics/full-1`, null, { split: "test" });
+    expect(test.status).toBe(404);
+
+    const final = await settle(l, (await l.call("POST", `/runs/${run.id}/steps/evaluate`, { checkpoint: "full-1", split: "test", tuneOnVal: true })).body.job.id);
+    expect(final.result.n).toBe(3);
+    const argv = fs.readFileSync(path.join(l.root, "argv.log"), "utf8").trim().split("\n");
+    expect(argv[0]).toContain("--tune-on val");
+    expect(argv[0]).not.toContain(` --run ${run.dir} `);
+    expect(argv[1]).toContain(` --run ${run.dir} `);
+    expect((await l.call("GET", `/runs/${run.id}/metrics`)).body.metrics).toEqual(["full-1", "full-1.val"]);
+  });
+
+  it("needs predictions before it evaluates", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    await l.setUv("exit 0");
+    checkpoint(run.dir, "full-1");
+    const res = await l.call("POST", `/runs/${run.id}/steps/evaluate`, { checkpoint: "full-1" });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatchObject({ code: "missing_predictions" });
+    expect(res.body.error.next).toContain("steps/predict");
+  });
+});
+
+describe("the environment", () => {
+  it("explains a missing image on a Blackwell GPU and builds it from the package's Dockerfile", async () => {
+    const l = lab();
+    l.docker.imagePresent = false;
+    fs.mkdirSync(path.join(l.packageDir, "docker"), { recursive: true });
+    fs.writeFileSync(path.join(l.packageDir, "docker", "Dockerfile"), "FROM hiyouga/llamafactory:latest\n");
+    await l.setUv("exit 0");
+    const res = await l.call("GET", "/doctor");
+    expect(res.body.ok).toBe(false);
+    expect(res.body.checks.image).toMatchObject({ ok: false, ref: "llamafactory:router-lab" });
+    expect(res.body.checks.image.fix).toContain("POST /image/build");
+
+    await l.call("PUT", "/settings", { downloadProxy: "http://127.0.0.1:7890" });
+    const build = await l.call("POST", "/image/build");
+    expect(build.status).toBe(202);
+    expect(build.body.job).toMatchObject({ kind: "image", runtime: "process" });
+    expect((await settle(l, build.body.job.id)).status).toBe("succeeded");
+    const argv = fs.readFileSync(path.join(l.root, "docker-argv.log"), "utf8");
+    expect(argv).toContain("build -t llamafactory:router-lab --build-arg BASE_IMAGE=hiyouga/llamafactory:latest --network host --build-arg HTTPS_PROXY=http://127.0.0.1:7890");
+    expect(argv.trim().endsWith(path.join(l.packageDir, "docker"))).toBe(true);
+  });
+});
+
+describe("deploy and the playground", () => {
+  function gateway(costs: { cost: number; ifHy4: number }) {
+    const seen: string[] = [];
+    const fetcher: Fetch = async (url, init) => {
+      seen.push(url);
+      const ok = (body: unknown) => ({ ok: true, status: 200, headers: { get: () => null }, text: async () => JSON.stringify(body) });
+      if (url.includes(":18601/v1/chat/completions")) return ok({ choices: [{ message: { content: "0" } }] });
+      if (url.endsWith("/v1/chat/completions"))
+        return ok({
+          choices: [{ message: { content: `echo: ${JSON.parse(init?.body ?? "{}").messages[0].content}` } }],
+          router: { score: 0.8, model: "hy4", threshold: 0.5, cost_cny: costs.cost, cost_if_hy4_cny: costs.ifHy4 },
+        });
+      if (url.endsWith("/v1/router/stats")) return ok({ requests: 1, spend_cny: costs.cost, spend_if_all_hy4_cny: costs.ifHy4 });
+      return ok({ ok: true });
+    };
+    return { fetcher, seen };
+  }
+
+  it("starts the router's API on the serve GPU and the gateway, and stops both", async () => {
+    const { fetcher, seen } = gateway({ cost: 0.01, ifHy4: 0.01 });
+    const l = lab({ fetch: fetcher });
+    const run = await bundled(l);
+    const keyFile = path.join(l.root, "key");
+    fs.writeFileSync(keyFile, "k", { mode: 0o600 });
+    await l.setUv("sleep 30");
+    await l.call("PUT", "/settings", { keyFile, serveGpu: 1 });
+    checkpoint(run.dir, "full-1");
+
+    const res = await l.call("POST", "/deploy", { run: run.id, checkpoint: "full-1", threshold: 0.4 });
+    expect(res.status).toBe(202);
+    expect(res.body).toMatchObject({ ready: true, url: "http://127.0.0.1:18600", deploy: { checkpoint: "full-1", threshold: 0.4 } });
+    // Ready only after the router model answered one warm-up request in the router's prompt shape.
+    expect(res.body.deploy.warmedAt).toEqual(expect.any(String));
+    expect(seen).toContain("http://127.0.0.1:18601/v1/chat/completions");
+    const api = l.docker.only("router-lab-api");
+    expect(api.argv).toEqual(expect.arrayContaining(["--gpus", "device=1", "-p", "127.0.0.1:18601:8000"]));
+    expect(fs.readFileSync(path.join(api.jobDir, "api.yaml"), "utf8")).toContain("model_name_or_path: /work/run/checkpoints/full-1");
+    const argv = await readWhenThere(path.join(l.root, "argv.log"));
+    expect(argv).toContain(`router-lab serve --port 18600 --router-url http://127.0.0.1:18601/v1 --key-file ${keyFile} --threshold 0.4`);
+
+    expect((await l.call("POST", "/deploy", { run: run.id, checkpoint: "full-1" })).body.error.code).toBe("deployed");
+    const stopped = await l.call("POST", "/deploy/stop");
+    expect(stopped.body.deploy).toBeNull();
+    expect(l.docker.containers.size).toBe(0);
+  });
+
+  it("answers a question with the router's facts and refuses once the live budget is spent", async () => {
+    const { fetcher } = gateway({ cost: 0.6, ifHy4: 0.9 });
+    const l = lab({ fetch: fetcher });
+    const run = await bundled(l);
+    const keyFile = path.join(l.root, "key");
+    fs.writeFileSync(keyFile, "k", { mode: 0o600 });
+    await l.setUv("sleep 30");
+    await l.call("PUT", "/settings", { keyFile, liveBudgetCny: 1 });
+    checkpoint(run.dir, "full-1");
+    await l.call("POST", "/deploy", { run: run.id, checkpoint: "full-1" });
+
+    const first = await l.call("POST", "/playground/ask", { question: "What is 2 + 2?" });
+    expect(first.body).toMatchObject({ answer: "echo: What is 2 + 2?", score: 0.8, model: "hy4", costCny: 0.6, costIfHy4Cny: 0.9 });
+    expect(first.body.live).toMatchObject({ spentCny: 0.6, requests: 1, budgetCny: 1 });
+    await l.call("POST", "/playground/ask", { question: "Again?" });
+    const third = await l.call("POST", "/playground/ask", { question: "And again?" });
+    expect(third.status).toBe(409);
+    expect(third.body.error.code).toBe("live_budget");
+    await l.call("POST", "/deploy/stop");
+  });
+
+  it("refuses a question before anything is deployed", async () => {
+    const l = lab();
+    const res = await l.call("POST", "/playground/ask", { question: "hi" });
+    expect(res.body.error.code).toBe("not_deployed");
+  });
+});

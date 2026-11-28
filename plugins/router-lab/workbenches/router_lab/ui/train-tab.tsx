@@ -1,0 +1,281 @@
+/**
+ * Train, after LlamaBoard's Train tab: grouped hyperparameters with their defaults and an
+ * advanced fold, Preview command, Start and Abort, then the live log beside the live loss
+ * curve, and the run's checkpoints.
+ */
+import { useEffect, useMemo, useState } from "react";
+import {
+  Badge,
+  Button,
+  CodeBlock,
+  CollapsibleSection,
+  EmptyState,
+  Input,
+  LineChart,
+  Modal,
+  RuledSection,
+  Select,
+  Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@prismshadow/penguin-ui";
+import type { TabProps } from "./app.js";
+import { ApiFailure, get, post } from "./api.js";
+import { DASH, fixed, sci, since } from "./format.js";
+import { usePoll, useWidth } from "./hooks.js";
+import { ErrorNotice, JobLine, LiveLog, TONE } from "./job-line.js";
+import type { Job } from "./types.js";
+
+type Form = Record<
+  | "learningRate"
+  | "epochs"
+  | "batchSize"
+  | "gradAccum"
+  | "cutoffLen"
+  | "warmupRatio"
+  | "scheduler"
+  | "name"
+  | "loraRank"
+  | "loraAlpha"
+  | "loraDropout"
+  | "weightDecay"
+  | "maxGradNorm"
+  | "loggingSteps"
+  | "seed",
+  string
+> & { evalOnVal: boolean };
+
+/** The handler's defaults (lib/recipes.ts trainDefaults), shown as the starting values. */
+function defaults(method: "full" | "lora"): Form {
+  return {
+    learningRate: method === "full" ? "1e-5" : "1e-4",
+    epochs: "3",
+    batchSize: "16",
+    gradAccum: "1",
+    cutoffLen: "1024",
+    warmupRatio: "0.1",
+    scheduler: "cosine",
+    name: "",
+    loraRank: "16",
+    loraAlpha: "32",
+    loraDropout: "0.05",
+    weightDecay: "0",
+    maxGradNorm: "1",
+    loggingSteps: "5",
+    seed: "42",
+    evalOnVal: true,
+  };
+}
+
+function body(method: "full" | "lora", form: Form): Record<string, unknown> {
+  const out: Record<string, unknown> = { method, scheduler: form.scheduler, evalOnVal: form.evalOnVal };
+  for (const key of ["learningRate", "epochs", "batchSize", "gradAccum", "cutoffLen", "warmupRatio", "weightDecay", "maxGradNorm", "loggingSteps", "seed"] as const)
+    out[key] = Number(form[key]);
+  if (method === "lora") for (const key of ["loraRank", "loraAlpha", "loraDropout"] as const) out[key] = Number(form[key]);
+  if (form.name.trim() !== "") out.name = form.name.trim();
+  return out;
+}
+
+export function TrainTab({ s, overview, selection, checkpoints, refresh }: TabProps) {
+  const method = selection.method;
+  const [form, setForm] = useState<Form>(() => defaults(method));
+  useEffect(() => {
+    // The method decides the learning rate's default; keep the rest of what was typed.
+    setForm((f) => ({ ...f, learningRate: defaults(method).learningRate }));
+  }, [method]);
+  const [error, setError] = useState<{ message: string; next?: string } | null>(null);
+  const [busy, setBusy] = useState<"preview" | "start" | null>(null);
+  const [preview, setPreview] = useState<{ command: string; files: Record<string, string> } | null>(null);
+  const run = overview.runs.find((r) => r.id === selection.run);
+
+  const trainJobs = useMemo(() => overview.jobs.filter((j) => j.kind === "train" && j.run === run?.id), [overview.jobs, run?.id]);
+  const current: Job | undefined = trainJobs[trainJobs.length - 1];
+
+  if (!run) return <EmptyState title={s.train.needRun} dashed />;
+  if (!run.ready.dataset) return <EmptyState title={s.train.needDataset} dashed />;
+
+  const set = (key: keyof Form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const field = (key: Exclude<keyof Form, "evalOnVal" | "scheduler">, label: string, numeric = true) => (
+    <Input size="sm" label={label} value={form[key]} onChange={set(key)} inputMode={numeric ? "decimal" : undefined} spellCheck={false} />
+  );
+
+  const call = async (what: "preview" | "start") => {
+    setBusy(what);
+    setError(null);
+    try {
+      if (what === "preview") setPreview(await post(`/runs/${run.id}/steps/train/preview`, body(method, form)));
+      else {
+        await post(`/runs/${run.id}/steps/train`, body(method, form));
+        refresh();
+      }
+    } catch (e) {
+      setError(e instanceof ApiFailure ? { message: e.message, next: e.next } : { message: String(e) });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="rl-stack">
+      <RuledSection title={s.train.paramsTitle}>
+        <div className="rl-grid rl-grid-5">
+          <Input size="sm" label={s.train.method} value={s.methods[method]} readOnly />
+          {field("learningRate", s.train.lr)}
+          {field("epochs", s.train.epochs)}
+          {field("batchSize", s.train.batch)}
+          {field("gradAccum", s.train.accum)}
+          {field("cutoffLen", s.train.cutoff)}
+          {field("warmupRatio", s.train.warmup)}
+          <Select size="sm" label={s.train.scheduler} value={form.scheduler} onChange={set("scheduler")}>
+            <option value="cosine">cosine</option>
+            <option value="linear">linear</option>
+            <option value="constant_with_warmup">constant_with_warmup</option>
+            <option value="cosine_with_restarts">cosine_with_restarts</option>
+          </Select>
+          <Input size="sm" label={s.train.template} value="qwen3_5 · enable_thinking: false" readOnly />
+          <Input size="sm" label={s.train.name} value={form.name} placeholder={s.train.namePlaceholder} onChange={set("name")} spellCheck={false} />
+        </div>
+        <CollapsibleSection title={s.train.advanced} defaultOpen={false}>
+          <div className="rl-grid rl-grid-5">
+            {method === "lora" ? (
+              <>
+                {field("loraRank", s.train.loraRank)}
+                {field("loraAlpha", s.train.loraAlpha)}
+                {field("loraDropout", s.train.loraDropout)}
+              </>
+            ) : null}
+            {field("weightDecay", s.train.weightDecay)}
+            {field("maxGradNorm", s.train.gradNorm)}
+            {field("loggingSteps", s.train.loggingSteps)}
+            {field("seed", s.train.seed)}
+            <label className="rl-switch">
+              <Switch checked={form.evalOnVal} onChange={(v) => setForm((f) => ({ ...f, evalOnVal: v }))} aria-label={s.train.evalOnVal} />
+              <span>{s.train.evalOnVal}</span>
+            </label>
+          </div>
+        </CollapsibleSection>
+        <div className="rl-actions">
+          <Button size="sm" variant="secondary" onClick={() => void call("preview")} loading={busy === "preview"}>
+            {s.train.preview}
+          </Button>
+          <Button size="sm" variant="primary" onClick={() => void call("start")} loading={busy === "start"} disabled={current?.status === "running"}>
+            {s.train.start}
+          </Button>
+        </div>
+        <ErrorNotice s={s} error={error} />
+      </RuledSection>
+
+      <RuledSection title={s.train.output}>
+        {current ? (
+          <>
+            <JobLine s={s} job={current} onChange={refresh} showLog={false} />
+            <TrainOutput s={s} job={current} />
+          </>
+        ) : (
+          <EmptyState title={s.train.lossEmpty} dashed />
+        )}
+      </RuledSection>
+
+      <RuledSection title={s.train.checkpoints} count={checkpoints.length}>
+        {checkpoints.length === 0 ? (
+          <EmptyState title={s.train.checkpointsEmpty} dashed />
+        ) : (
+          <div className="rl-scroll-x">
+            <Table size="sm">
+              <TableHead>
+                <TableHeaderCell>{s.train.col.name}</TableHeaderCell>
+                <TableHeaderCell>{s.train.col.method}</TableHeaderCell>
+                <TableHeaderCell align="right">{s.train.col.lr}</TableHeaderCell>
+                <TableHeaderCell align="right">{s.train.col.epochs}</TableHeaderCell>
+                <TableHeaderCell align="right">{s.train.col.loss}</TableHeaderCell>
+                <TableHeaderCell>{s.train.col.status}</TableHeaderCell>
+                <TableHeaderCell>{s.train.col.predicted}</TableHeaderCell>
+                <TableHeaderCell>{s.train.col.evaluated}</TableHeaderCell>
+              </TableHead>
+              <TableBody>
+                {checkpoints.map((c) => (
+                  <TableRow key={c.name}>
+                    <TableCell nowrap>{c.name}</TableCell>
+                    <TableCell>{c.method ? s.methods[c.method] : DASH}</TableCell>
+                    <TableCell numeric>{sci(c.args.learningRate)}</TableCell>
+                    <TableCell numeric>{typeof c.args.epochs === "number" ? String(c.args.epochs) : DASH}</TableCell>
+                    <TableCell numeric>{fixed(c.finalLoss, 4)}</TableCell>
+                    <TableCell>{c.status === "unknown" ? DASH : <Badge tone={TONE[c.status]}>{s.status[c.status]}</Badge>}</TableCell>
+                    <TableCell>{c.predictions ? s.train.yes : s.train.no}</TableCell>
+                    <TableCell>{c.metrics.length > 0 ? s.train.yes : s.train.no}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </RuledSection>
+
+      <Modal open={preview !== null} title={s.train.previewTitle} onClose={() => setPreview(null)} closeLabel={s.train.close}>
+        {preview ? (
+          <div className="rl-preview">
+            <CodeBlock language="bash" code={preview.command} />
+            {Object.entries(preview.files).map(([file, content]) => (
+              <div key={file}>
+                <div className="rl-muted rl-mono">{file}</div>
+                <CodeBlock language="yaml" code={content} />
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </Modal>
+    </div>
+  );
+}
+
+function TrainOutput({ s, job }: { s: TabProps["s"]; job: Job }) {
+  const running = job.status === "running";
+  const [loss] = usePoll(() => get<{ points: { step: number; loss: number | null; evalLoss: number | null }[]; percentage: number | null; remaining: string | null }>(`/jobs/${job.id}/loss`), running ? 3000 : 0, [job.id, job.status]);
+  const [ref, width] = useWidth<HTMLDivElement>();
+  const points = loss.state === "ready" ? loss.value.points.filter((p) => p.loss !== null) : [];
+  const evalPoints = loss.state === "ready" ? loss.value.points : [];
+  const hasEval = evalPoints.some((p) => p.evalLoss !== null);
+  return (
+    <div className="rl-two">
+      <div className="rl-cell">
+        <h3 className="rl-h3">{s.train.log}</h3>
+        <LiveLog jobId={job.id} running={running} label={s.train.log} />
+      </div>
+      <div className="rl-cell">
+        <h3 className="rl-h3">
+          {s.train.loss}
+          {running && loss.state === "ready" && loss.value.percentage !== null ? (
+            <span className="rl-muted rl-num">
+              {" "}
+              · {loss.value.percentage.toFixed(0)}%{loss.value.remaining ? ` · ${loss.value.remaining}` : ""}
+            </span>
+          ) : null}
+          <span className="rl-muted rl-num"> · {since(job.startedAt, job.endedAt)}</span>
+        </h3>
+        <div ref={ref} className="rl-chart">
+          {points.length > 1 && width > 0 ? (
+            <LineChart
+              width={width}
+              height={220}
+              categories={points.map((p) => String(p.step))}
+              series={[
+                { label: s.train.loss, values: points.map((p) => p.loss) },
+                ...(hasEval ? [{ label: s.train.evalLoss, values: points.map((p) => evalPoints.find((e) => e.step === p.step)?.evalLoss ?? null) }] : []),
+              ]}
+              fmtValue={(v) => v.toFixed(3)}
+              label={s.train.loss}
+              captions={{ x: s.train.step }}
+              legend={hasEval}
+            />
+          ) : (
+            <EmptyState title={s.train.lossEmpty} dashed />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

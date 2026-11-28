@@ -1,0 +1,56 @@
+{
+  "name": "@penguinharness/router-lab",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Router Lab: a LlamaBoard-style workbench whose Agent trains Qwen3.5-0.8B with LlamaFactory into a difficulty router that sends each question to hy4 or hy4-flash, then evaluates, deploys and tests it.",
+  "keywords": [
+    "penguin-plugin",
+    "penguinharness",
+    "workbench",
+    "llamafactory",
+    "router",
+    "post-training"
+  ],
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Prism-Shadow",
+    "url": "https://github.com/Prism-Shadow"
+  },
+  "homepage": "https://github.com/Prism-Shadow/penguin-harness-llm-dev/tree/main/plugins/router-lab#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Prism-Shadow/penguin-harness-llm-dev.git",
+    "directory": "plugins/router-lab"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "files": [
+    "icon.svg",
+    "ifaces.json",
+    "skills",
+    "workbenches",
+    "pipeline/pyproject.toml",
+    "pipeline/uv.lock",
+    "pipeline/README.md",
+    "pipeline/src",
+    "docker",
+    "tools/*.py",
+    "data",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "penguin-gen-ifaces --project tsconfig.json --sources src --out ifaces.json",
+    "pack-data": "node scripts/pack-data.mjs",
+    "prepack": "node scripts/pack-data.mjs && penguin-gen-ifaces --project tsconfig.json --sources src --out ifaces.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.workbench.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@prismshadow/penguin-core": "0.2.20",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.6.0",
+    "vitest": "^4.1.12"
+  }
+}

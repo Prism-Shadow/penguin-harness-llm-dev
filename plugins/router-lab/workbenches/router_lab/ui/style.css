@@ -1,0 +1,266 @@
+/* Router Lab's own elements only; the components bring their own styles. Every colour is a token. */
+.rl-page {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 0.75rem 1rem 2.5rem;
+  color: var(--ui-fg);
+}
+.rl-center {
+  display: flex;
+  min-height: 60vh;
+  align-items: center;
+  justify-content: center;
+}
+.rl-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+.rl-top-fields {
+  display: grid;
+  flex: 1 1 40rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.rl-top-side {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.rl-gpu {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  color: var(--ui-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.rl-gpu-busy {
+  color: var(--ui-tone-success-fg);
+}
+.rl-main {
+  padding-top: 1rem;
+}
+.rl-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.rl-stack > section + section {
+  margin-top: 0.5rem;
+}
+.rl-grid {
+  display: grid;
+  gap: 0.5rem 0.75rem;
+  align-items: end;
+}
+.rl-grid-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.rl-grid-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.rl-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.rl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.rl-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.rl-step {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+}
+.rl-step > button {
+  justify-self: stretch;
+}
+.rl-job {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+.rl-job-row {
+  display: flex;
+  min-height: 1.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+  font-size: 0.8125rem;
+}
+.rl-job-kind {
+  font-weight: 600;
+}
+.rl-spacer {
+  flex: 1 1 auto;
+}
+.rl-muted {
+  color: var(--ui-fg-muted);
+  font-size: 0.8125rem;
+}
+p.rl-muted {
+  margin: 0;
+}
+.rl-num {
+  font-variant-numeric: tabular-nums;
+}
+.rl-mono {
+  font-family: var(--ui-font-mono);
+}
+.rl-next {
+  display: block;
+  margin-top: 0.125rem;
+}
+.rl-log {
+  margin: 0;
+}
+.rl-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.5rem;
+}
+.rl-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.rl-cell {
+  min-width: 0;
+}
+.rl-half {
+  max-width: 36rem;
+}
+.rl-curve-grid {
+  stroke: var(--ui-line);
+  stroke-width: 1;
+}
+.rl-curve-tick {
+  fill: var(--ui-fg-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.rl-curve-caption {
+  fill: var(--ui-fg-muted);
+  font-size: 12px;
+}
+.rl-curve-label {
+  font-size: 12px;
+  font-weight: 600;
+}
+.rl-chart {
+  width: 100%;
+  min-height: 12rem;
+}
+.rl-scroll-x {
+  overflow-x: auto;
+}
+.rl-h3 {
+  margin: 0 0 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.rl-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  padding-bottom: 0.375rem;
+}
+.rl-field-like {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.rl-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.rl-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.rl-answer {
+  margin: 0;
+  max-height: 24rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 0.75rem;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  font-family: var(--ui-font-mono);
+  font-size: 0.8125rem;
+}
+.rl-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.rl-settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rl-settings-legend {
+  padding: 0;
+  margin-bottom: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ui-fg-muted);
+}
+.rl-preflight {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.rl-checks {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+}
+.rl-check-name {
+  font-weight: 600;
+  margin-right: 0.5rem;
+}
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 52rem) {
+  .rl-top-fields,
+  .rl-grid-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rl-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rl-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rl-step {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
