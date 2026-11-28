@@ -146,7 +146,7 @@ export interface SourceRow {
 
 export interface DatasetStats {
   total: number;
-  splits: { train: number; val: number; test: number; excluded: number };
+  splits: { train: number; val: number; test: number; excluded: number; unanswered: number };
   histogram: { trainVal: [number, number, number, number]; test: [number, number, number, number] };
   sources: SourceRow[];
   gates: { cheapMissStrongHit: number | null; cheapAlwaysRight: number | null; ok: boolean };

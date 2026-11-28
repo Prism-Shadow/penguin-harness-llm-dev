@@ -59,7 +59,7 @@ describe("runs", () => {
     const l = lab();
     const run = await bundled(l);
     const stats = (await l.call("GET", `/runs/${run.id}/stats`)).body;
-    expect(stats.splits).toEqual({ train: 3, val: 2, test: 3, excluded: 0 });
+    expect(stats.splits).toEqual({ train: 3, val: 2, test: 3, excluded: 0, unanswered: 0 });
     expect(stats.histogram.test).toEqual([1, 1, 1, 0]);
     expect(stats.gates).toEqual({ cheapMissStrongHit: 0.5, cheapAlwaysRight: 0.3, ok: true });
     expect(stats.spentCny).toBe(12.5);

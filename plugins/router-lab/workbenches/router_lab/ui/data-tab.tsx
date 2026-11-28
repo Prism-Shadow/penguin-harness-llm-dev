@@ -180,7 +180,7 @@ function Stats({ s, run, budget, jobs }: { s: TabProps["s"]; run: Run; budget: n
         <StatTile label={s.data.train} value={int(st.splits.train)} />
         <StatTile label={s.data.val} value={int(st.splits.val)} />
         <StatTile label={s.data.test} value={int(st.splits.test)} />
-        <StatTile label={s.data.excluded} value={int(st.splits.excluded)} />
+        <StatTile label={s.data.excluded} value={int(st.splits.excluded)} {...(st.splits.unanswered > 0 ? { detail: s.data.unanswered(int(st.splits.unanswered)) } : {})} />
         <StatTile label={s.data.spend} value={cny(st.spentCny)} detail={s.data.spendOf(cny(budget, 0))} {...(st.spentCny !== null && st.spentCny > budget ? { tone: "danger" as const } : {})} />
       </div>
       <Notice tone={st.gates.ok ? "success" : "attention"} variant="inline" title={st.gates.ok ? s.data.gateOk : s.data.gateFail}>

@@ -144,7 +144,8 @@ export interface Gates {
 
 export interface DatasetStats {
   total: number;
-  splits: { train: number; val: number; test: number; excluded: number };
+  /** `excluded`: kept out of training (both tiers wrong, a failed call); `unanswered`: not labeled yet. */
+  splits: { train: number; val: number; test: number; excluded: number; unanswered: number };
   /** Label counts in train+val and in test, for 0, 0.33, 0.67 and 1. */
   histogram: { trainVal: [number, number, number, number]; test: [number, number, number, number] };
   sources: SourceRow[];
@@ -186,7 +187,7 @@ export function datasetStats(dir: string): DatasetStats | null {
   const labeled = readJsonl<Labeled>(path.join(dir, "labeled.jsonl"));
   const stats = readJson<Record<string, unknown>>(path.join(dir, "stats.json"));
   if (labeled.length === 0 && stats === null) return null;
-  const splits = { train: 0, val: 0, test: 0, excluded: 0 };
+  const splits = { train: 0, val: 0, test: 0, excluded: 0, unanswered: 0 };
   const zero = (): [number, number, number, number] => [0, 0, 0, 0];
   const histogram = { trainVal: zero(), test: zero() };
   for (const row of labeled) {
@@ -194,6 +195,7 @@ export function datasetStats(dir: string): DatasetStats | null {
     if (row.split === "test") splits.test++;
     else if (row.split === "val") splits.val++;
     else if (row.split === "train") splits.train++;
+    else if (row.excluded_reason === "unanswered") splits.unanswered++;
     else splits.excluded++;
     if (k === null) continue;
     if (row.split === "test") histogram.test[bucket(k)]++;

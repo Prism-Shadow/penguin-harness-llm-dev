@@ -40,6 +40,7 @@ export interface Strings {
     val: string;
     test: string;
     excluded: string;
+    unanswered: (n: string) => string;
     spend: string;
     spendOf: (budget: string) => string;
     gateOk: string;
@@ -280,6 +281,7 @@ const zh: Strings = {
     val: "验证集",
     test: "测试集",
     excluded: "排除",
+    unanswered: (n) => `另有 ${n} 题尚未作答`,
     spend: "标注花费",
     spendOf: (budget) => `预算 ${budget}`,
     gateOk: "数据分布满足门槛",
@@ -521,6 +523,7 @@ const en: Strings = {
     val: "Validation",
     test: "Test",
     excluded: "Excluded",
+    unanswered: (n) => `${n} more not answered yet`,
     spend: "Labeling spend",
     spendOf: (budget) => `of ${budget}`,
     gateOk: "The label mix passes the gates",
