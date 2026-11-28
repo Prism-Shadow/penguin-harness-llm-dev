@@ -1,78 +1,121 @@
-# Router Lab dataset: candidates and pilot findings
+# Router Lab dataset v1: when hy4-flash without thinking is enough
 
-**Status:** no labeled dataset yet. Both pilots failed the data gates, so the full labeling run has
-not been made. This directory holds the 1,500-question candidate pool and both pilots' recorded
-answers and statistics. The pilots are the evidence for the next choice of tiers.
+Difficulty labels for routing questions between two TokenDance tiers:
+- **cheap:** `hy4-flash` with thinking off, `reasoning_effort: "none"`;
+- **strong:** `hy4` in its default mode, which thinks.
 
-The router is trained to predict how often a **cheap** tier fails a question, so that hard questions
-go to a **strong** tier. It only pays off when the strong tier gets right a good share of what the
-cheap tier gets wrong. The plan sets two gates on a 150-question pilot:
+Every question has a verifiable answer and is graded by rule, with no LLM judge. A router fine-tuned
+on these labels (`Qwen/Qwen3.5-0.8B` with LlamaFactory) predicts, from the question alone, how
+likely the cheap tier is to get it wrong. Questions above a threshold go to hy4; the rest go to
+hy4-flash.
 
-- **cheap wrong at least once (of 3 samples) and strong right:** at least 25%;
-- **cheap always right:** at most 65%.
+- **Label:** `difficulty = (hy4-flash samples wrong, of 3) / 3`, so `0.00`, `0.33`, `0.67` or `1.00`.
+- **Excluded from training:** items both tiers fail (hy4 wrong and hy4-flash 0/3) carry no routing
+  signal. They are kept in test, so test accuracy and cost stay honest.
+- **Benefit:** savings = cost(all → hy4) − cost(routed), each tier at its own TokenDance billed
+  price, measured on the test outcomes recorded here. The router must not lower accuracy against
+  all-hy4.
+
+## Headline (test split, 300 items, recorded outcomes)
+
+| Policy | Accuracy | Cost (CNY) | Savings vs all-hy4 | Accuracy vs all-hy4 |
+| --- | --- | --- | --- | --- |
+| all hy4-flash (no thinking) | 60.7% | 0.04 | 99.7% | −11.7 pt |
+| **all hy4** (the baseline) | **72.3%** | **14.76** | – | – |
+| oracle: hy4-flash when its first sample is right, else hy4 | 81.0% | 8.47 | 42.6% | +8.7 pt |
+| the labels as scores, threshold 0.7 tuned on val | 75.3% | 6.91 | **53.2%** | +3.0 pt |
+| random at the same hy4 share (31%) | 64.2% | 4.61 | 68.7% | −8.1 pt |
+
+The labels predictor uses the true difficulty labels, so it is a ceiling for what a router trained
+on them can reach. It sends 31% of the questions to hy4, pays 47% of the all-hy4 cost and is more
+accurate, because on 8% of all questions hy4 is wrong where hy4-flash is right. The gap between the two
+tiers is real:
+- an hy4 call costs 376 times a no-think hy4-flash call (5,439 vs 83 completion tokens, at 9 vs
+  1 CNY per million);
+- yet hy4-flash alone is right on 61% of the questions.
 
 ## Files
 
 | Path | Content |
 | --- | --- |
-| `candidates.jsonl` | 1,500 candidates from `router-lab collect --size 1500 --seed 0` (default mix). The pilots used the first 150 (25 per source). |
-| `pilots/tokendance-hy4-flash-vs-hy4/` | TokenDance `hy4-flash` ×3 vs `hy4` ×1, both in their default (thinking) mode, at `max_tokens` 16384: `answers.jsonl`, `answers.superseded.jsonl` (first attempts cut off at 4096), `stats.json`. |
-| `pilots/deepseek-flash-low-vs-high/` | DeepSeek `deepseek-flash` with `reasoning_effort: "low"` ×3 vs `"high"` ×1, at `max_tokens` 32768: `answers.jsonl`, `answer.json` (the settings), `stats.json`. |
+| `candidates.jsonl` | 1,500 questions: `{id, source, subject, difficulty_hint?, question, choices?, answer, answer_type, license, rel_tol?}`. |
+| `answers.jsonl` | 6,000 calls (hy4-flash@none ×3 and hy4 ×1 per question): final answer, correctness, usage, cost, tariff, finish reason, latency. 150 hy4 rows come from the first pilot and are marked `restored_from`. Reasoning text is not committed. |
+| `answers.superseded.jsonl` | 33 pilot calls cut off at 4,096 tokens and asked again at 16,384. |
+| `answers.archived.jsonl` | The rejected tiers' calls, kept as evidence: hy4-flash with thinking (450) and DeepSeek low/high (600). |
+| `labeled.jsonl` | `{id, source, cheap_correct, strong_correct, difficulty, split, excluded_reason?}`. |
+| `llamafactory/` | `dataset_info.json` and `router_train.json` / `router_val.json` / `router_test.json` (alpaca: `instruction`, `input`, `output`, plus `id`). |
+| `outcomes_test.jsonl`, `outcomes_val.jsonl` | `{id, source, cheap: {correct, cost_cny}, strong: {correct, cost_cny}}`, which `evaluate` replays. |
+| `stats.json` | Per-source and per-tier statistics, label histogram, splits, gates, spend. |
+| `predictions/`, `metrics/` | The trivial predictors (`zero`, `one`, `labels`) and their evaluations. |
+| `answer.json`, `collect.json` | The answering and sampling settings. |
+| `pilots/*/stats.json` | The three 150-question pilots behind the choice of tiers (below). |
 
-The answer files hold final answers, usage and cost; the full reasoning text is not committed.
+`router-lab label --run data/router-lab` reproduces `labeled.jsonl`, the LlamaFactory files, the
+outcomes and `stats.json` exactly.
 
-## Pilot 1: TokenDance hy4-flash vs hy4, both thinking
+## Why these tiers: three pilots on the same 150 questions
 
-| Source | hy4-flash 1st-sample acc. | flash 3/3 | flash 0/3 | flash mixed | hy4 acc. | flash wrong & hy4 right | hy4 wrong & flash right | flash / hy4 completion tokens | hy4 truncated | CNY per item |
+| Pilot | cheap wrong at least once & strong right (needs ≥ 25%) | cheap always right (needs ≤ 65%) | cheap / strong accuracy |
+| --- | --- | --- | --- |
+| hy4-flash vs hy4, **both thinking** | 3.3% | 85% | 88% / 81% |
+| `deepseek-flash` at reasoning effort **low vs high** | 4.0% | 83% | 85% / 84% |
+| **hy4-flash without thinking vs hy4 thinking** (this dataset) | 30.0% | 54% | 64% / 81% |
+
+A router pays off only when the strong tier is clearly stronger.
+- **Both thinking:** hy4-flash matched or beat hy4. hy4 thought 2.4 times as long and ran out of
+  tokens more often.
+- **Two efforts of one model** barely differ. They agreed on the final answer for 123 of 150
+  questions, and a high-effort call cost only 1.19 times a low-effort one.
+- **A non-thinking cheap tier** opens the gap the router exploits.
+
+The full dataset passes the same gates: 25.3% and 53.3%.
+
+## Per-source statistics
+
+| Source | Items | hy4-flash first-sample acc. | flash 3/3 | flash mixed | flash 0/3 | hy4 acc. | flash wrong, hy4 right | hy4 wrong, flash right | both wrong | CNY per item |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| supergpqa | 72% | 64% | 28% | 8% | 56% | 8% | 20% | 3112 / 8016 | 32% | 0.083 |
-| mmlu_pro | 92% | 92% | 4% | 4% | 96% | 4% | 0% | 724 / 2260 | 0% | 0.023 |
-| math500 | 100% | 100% | 0% | 0% | 100% | 0% | 0% | 887 / 2210 | 0% | 0.023 |
-| aime2025 | 100% | 100% | 0% | 0% | 80% | 0% | 20% | 4168 / 7730 | 20% | 0.083 |
-| bigmath | 88% | 88% | 8% | 4% | 88% | 0% | 0% | 1654 / 3895 | 4% | 0.041 |
-| webinstruct | 76% | 68% | 24% | 8% | 64% | 8% | 12% | 2162 / 6232 | 12% | 0.063 |
-| **all (150)** | **88%** | **85%** | 11% | 4% | **81%** | **3%** | 9% | 2118 / 5057 | 11% | 0.053 |
+| supergpqa | 450 | 48.9% | 39.6% | 18.2% | 42.2% | 61.3% | 32.0% | 14.7% | 20.7% | 0.0703 |
+| mmlu_pro | 225 | 78.7% | 72.4% | 14.2% | 13.3% | 88.0% | 20.0% | 6.2% | 4.4% | 0.0349 |
+| math500 | 150 | 79.3% | 73.3% | 16.0% | 10.7% | 100.0% | 26.7% | 0.0% | 0.0% | 0.0198 |
+| aime2025 | 30 | 20.0% | 20.0% | 3.3% | 76.7% | 80.0% | 60.0% | 0.0% | 20.0% | 0.0735 |
+| bigmath | 300 | 73.7% | 68.3% | 11.0% | 20.7% | 83.7% | 18.0% | 3.0% | 12.0% | 0.0297 |
+| webinstruct | 345 | 47.0% | 39.7% | 15.7% | 44.6% | 55.9% | 22.6% | 9.6% | 30.4% | 0.0623 |
+| **all** | 1500 | 60.3% | 53.3% | 15.1% | 31.7% | 72.8% | 25.3% | 8.1% | 16.7% | 0.0501 |
 
-Gates: 3.3% (needs ≥ 25%) and 85% (needs ≤ 65%). **Both fail.** With thinking on, hy4-flash matched or
-beat hy4: hy4 thought about 2.4 times as long and still ran out of its 16,384-token budget on 11% of
-calls. At 4,096 tokens, 37% of hy4 calls had been cut off. Spend: CNY 8.63, plus up to CNY 0.47 for
-16 requests killed in flight and never recorded.
+| Tier | Calls | Accuracy | Mean prompt tokens | Mean completion tokens (reasoning) | Truncated | Missing / unreadable `Answer:` | Spend (CNY) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| cheap (`hy4-flash@none`) | 4500 | 60.8% | 243 | 83 (0) | 0 | 8 / 45 | 0.60 |
+| strong (`hy4`) | 1500 | 72.8% | 240 | 5,439 (5,392) | 183 (12.2%) | 183 / 15 | 74.50 |
 
-## Pilot 2: DeepSeek deepseek-flash, reasoning effort low vs high
+hy4 is cut off at 16,384 tokens on 12.2% of questions: SuperGPQA 21%, AIME 20%, WebInstruct 14%,
+MMLU-Pro 8%, Big-Math 6%, MATH 0%. A cut-off answer has no `Answer:` line and counts as wrong. A
+larger cap was not affordable within the budget, so these items become both-wrong (test only) or
+hy4-flash-right. hy4-flash without thinking sometimes answers with option text instead of a letter;
+that is counted as unreadable and wrong.
 
-| Source | low 1st-sample acc. | low 3/3 | low 0/3 | low mixed | high acc. | low wrong & high right | high wrong & low right | low / high reasoning tokens | high truncated | CNY per item (list / paid) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| supergpqa | 56% | 52% | 20% | 28% | 60% | 12% | 8% | 2862 / 4024 | 4% | 0.103 / 0.052 |
-| mmlu_pro | 96% | 96% | 4% | 0% | 92% | 0% | 4% | 272 / 282 | 0% | 0.011 / 0.006 |
-| math500 | 100% | 96% | 0% | 4% | 100% | 4% | 0% | 525 / 626 | 0% | 0.021 / 0.010 |
-| aime2025 | 96% | 92% | 0% | 8% | 100% | 8% | 0% | 4243 / 4291 | 0% | 0.141 / 0.070 |
-| bigmath | 88% | 88% | 12% | 0% | 88% | 0% | 0% | 1405 / 1490 | 0% | 0.048 / 0.024 |
-| webinstruct | 76% | 72% | 20% | 8% | 64% | 0% | 12% | 1508 / 2157 | 0% | 0.056 / 0.028 |
-| **all (150)** | **85%** | **83%** | 9% | 8% | **84%** | **4%** | 4% | 1803 / 2145 | 1% | 0.064 / 0.032 |
+## Labels and splits
 
-Gates: 4.0% (needs ≥ 25%) and 83% (needs ≤ 65%). **Both fail.** Low and high effort behave almost
-the same on these questions:
-- they spend almost the same reasoning (a high call costs 1.19 times a low call);
-- they agree on the final answer for 123 of the 150 items;
-- high fixes 6 items that low gets wrong, but misses 12 that low gets right.
+| Difficulty | 0.00 | 0.33 | 0.67 | 1.00 |
+| --- | --- | --- | --- | --- |
+| Items | 799 | 113 | 113 | 475 |
 
-No slice clears the first gate: AIME 2/25, MATH level 5 1/8, Big-Math with a Llama-8B solve rate
-under 0.2 0/11, SuperGPQA hard 0/6. Low fails at least once on only 17% of items, so even a perfect
-strong tier would stay below 25%. Spend: CNY 4.76 paid (every call was off-peak), CNY 9.52 at list
-price.
+- **Test:** 300, stratified by (source, hy4-flash correct count, hy4 correct), drawn from all 1,500.
+- **Validation:** 100, 10% of the rest, stratified by (source, hy4-flash correct count).
+- **Train:** 900.
+- **Excluded:** 250 both-wrong items. 200 of them are outside every split, and 50 are in test.
 
-## What the pilots show
+| Source | Train | Val | Test | Unused (both wrong) |
+| --- | --- | --- | --- | --- |
+| supergpqa | 257 | 29 | 90 | 74 |
+| mmlu_pro | 154 | 17 | 46 | 8 |
+| math500 | 109 | 12 | 29 | 0 |
+| aime2025 | 17 | 3 | 5 | 5 |
+| bigmath | 191 | 20 | 60 | 29 |
+| webinstruct | 172 | 19 | 70 | 84 |
 
-A router between two tiers that both reason pays off only when the strong tier is clearly stronger.
-Here it was not. hy4-flash with thinking is as accurate as hy4. Effort tiers of one model barely
-differ: `deepseek-flash` at low effort is as accurate as at high effort. In both cases "cheap wrong,
-strong right" stays at 3–4%. The gap a router can exploit appears against a cheap tier that does
-**not** think.
-
-The chosen tiers are therefore **hy4-flash with thinking off** (`reasoning_effort: "none"`) as the
-cheap tier against **hy4 in its default thinking mode** as the strong tier. That pilot reuses these
-candidates and the 150 hy4 answers from pilot 1 (same model, mode, prompt and `max_tokens`); only
-the no-think hy4-flash calls are new.
+The router prompt (`instruction`) is `Rate how likely a small fast model is to answer this question
+wrong. Reply with one number between 0 and 1.`. The `input` is the question exactly as the tiers saw
+it, and the `output` is the difficulty.
 
 ## Sources
 
@@ -91,9 +134,10 @@ the no-think hy4-flash calls are new.
 
 Every licence allows redistribution, so question text is committed, and each candidate carries its
 `license`. Hand checks found wrong gold answers in both WebInstruct and Big-Math. One example: an
-annuity-due payment whose gold is the ordinary-annuity value.
+annuity-due payment whose gold is the ordinary-annuity value. WebInstruct's high both-wrong share
+(30%) partly reflects that.
 
-## Sampling
+## Sampling (`router-lab collect --size 1500 --seed 0`)
 
 - **Mix:** SuperGPQA 30%, MMLU-Pro 15%, MATH-500 10%, AIME 2025 2% (all 30), Big-Math 20%,
   WebInstruct 23%. Four of the six sources, about 85% of the items, are 2025 releases. No source
@@ -114,52 +158,47 @@ annuity-due payment whose gold is the ordinary-annuity value.
   - WebInstruct yes/no.
 
   Free text, expressions, lists, matrices, image questions, questions over 6,000 characters and
-  duplicates are dropped and counted.
-- **Order:** sources interleave round-robin, so any prefix of `candidates.jsonl` is a stratified
-  sample.
+  duplicates are dropped and counted in `collect.json`.
 
-## Prompt and grading
+## Answering and grading
 
-Every model gets the same system prompt:
+- **Calls:** `router-lab answer --plan "tokendance/hy4-flash@none:3,tokendance/hy4:1"` through
+  `https://tokendance.space/gateway/v1`, streamed, at temperature 0.7, `max_tokens` 16384 and
+  concurrency 8 (TokenDance allows 10 per user). `reasoning_effort: "none"` was checked to give zero
+  reasoning tokens on hy4-flash. hy4 gets no reasoning switch.
+- **System prompt,** the same for both tiers:
 
-```text
-Think the question through, then give your final answer on its own last line in the form `Answer: <answer>`.
-- Multiple choice: the answer is the letter of the correct option only.
-- Numeric: give just the number, without units or thousands separators; use an exact form such as a fraction or a radical when the question calls for one.
-- Yes/no and other short answers: give the shortest exact answer.
-Write nothing after the Answer line.
-```
+  ```text
+  Think the question through, then give your final answer on its own last line in the form `Answer: <answer>`.
+  - Multiple choice: the answer is the letter of the correct option only.
+  - Numeric: give just the number, without units or thousands separators; use an exact form such as a fraction or a radical when the question calls for one.
+  - Yes/no and other short answers: give the shortest exact answer.
+  Write nothing after the Answer line.
+  ```
 
-The user message is the question, with any choices below it as `A. …`. Grading uses no LLM judge:
-- the last `Answer:` line is read;
-- multiple choice is a letter match;
-- numbers use `math-verify`; WebInstruct floats, percentages and non-mathematics integers also match
-  within 1%;
-- yes/no treats true and false as yes and no;
-- a missing or unreadable answer line, including a truncated reply, is wrong.
+  The user message is the question, with any choices below it as `A. …`.
+- **Grading:** the last `Answer:` line is read.
+  - Multiple choice is a letter match.
+  - Numbers use `math-verify`; WebInstruct floats, percentages and non-mathematics integers also
+    match within 1%.
+  - Yes/no treats true and false as yes and no.
+  - A missing or unreadable answer line is wrong.
 
-All calls use temperature 0.7.
+## Prices and spend
 
-## Prices and the tariff convention
+TokenDance billed rates (`pricing.items` of `https://tokendance.space/portal/api/models/<id>`, read
+2026-11-28), CNY per million tokens, flat: hy4 3 input / 0.15 cached / 9 output; hy4-flash
+0.25 / 0.01 / 1. Every cost comes from the recorded `usage`.
 
-CNY per million tokens; every cost comes from the recorded `usage`.
+| Spend | CNY |
+| --- | --- |
+| hy4 (thinking), including first attempts cut off at 4,096 tokens | 75.17 |
+| hy4-flash without thinking | 0.60 |
+| hy4-flash with thinking (first pilot, archived, including its cut-off first attempts) | 1.04 |
+| **TokenDance total** | **76.80** |
+| DeepSeek `deepseek-flash` low/high pilot (off-peak) | 4.76 |
+| probes of both gateways | about 0.01 |
+| **Total recorded** | **81.57** |
 
-| Model | Input | Cached input | Output | Source (read 2026-11-28) |
-| --- | --- | --- | --- | --- |
-| `deepseek-flash`, peak | 2 | 0.04 | 8 | `https://api-docs.deepseek.com/zh-cn/quick_start/pricing` |
-| `deepseek-flash`, off-peak | 1 | 0.02 | 4 | same |
-| `hy4` | 3 | 0.15 | 9 | `https://tokendance.space/portal/api/models/hy4`, `pricing.items` |
-| `hy4-flash` | 0.25 | 0.01 | 1 | `https://tokendance.space/portal/api/models/hy4-flash`, `pricing.items` |
-
-DeepSeek's peak is Beijing time, Monday to Friday, 9:00–12:00 and 14:00–18:00 outside public
-holidays. Each answer records the `tariff` in force when it was sent and `cost_paid_cny` at that
-tariff, which is what the budget counts. `cost_cny` is the list (peak) price, and every reported cost
-and saving uses it. Off-peak halves both sides of a comparison and leaves percentages unchanged.
-
-## Spend
-
-| Provider | Paid (CNY) | At list price (CNY) |
-| --- | --- | --- |
-| TokenDance (probes and pilot 1, including first attempts cut off at 4096) | 8.64 (+ up to 0.47 unrecorded) | 8.64 |
-| DeepSeek (probes and pilot 2) | 4.76 | 9.52 |
-| **Total** | **13.40** (+ up to 0.47) | 18.16 |
+Up to CNY 0.47 more may have been billed for 16 TokenDance requests killed in flight during the
+first pilot and never recorded. The project cap was CNY 100.
