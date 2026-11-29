@@ -58,7 +58,7 @@ function placeOf(tab: TabKey, sel: Selection): string {
   const params = new URLSearchParams();
   if (sel.run) params.set("run", sel.run);
   if (sel.checkpoint) params.set("ckpt", sel.checkpoint);
-  if (sel.method !== "full") params.set("method", sel.method);
+  if (sel.method !== "lora") params.set("method", sel.method);
   const q = params.toString();
   return `/${tab}${q ? `?${q}` : ""}`;
 }
@@ -68,7 +68,7 @@ function App() {
   const s = DICTIONARIES[lang];
   const initial = useMemo(() => parsePlace(location.hash), []);
   const [tab, setTab] = useState<TabKey>(initial.tab);
-  const [selection, setSelection] = useState<Selection>({ run: null, checkpoint: null, method: "full", ...initial.selection });
+  const [selection, setSelection] = useState<Selection>({ run: null, checkpoint: null, method: "lora", ...initial.selection });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const select = useCallback((next: Partial<Selection>) => setSelection((prev) => ({ ...prev, ...next })), []);
 

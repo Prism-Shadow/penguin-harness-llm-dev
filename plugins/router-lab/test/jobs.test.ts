@@ -190,7 +190,7 @@ describe("a GPU job", () => {
     expect(yaml).toContain("freeze_vision_tower: true");
     expect(yaml).toContain("template: qwen3_5");
     expect(yaml).toContain("enable_thinking: false");
-    expect(yaml).toContain("learning_rate: 1.0e-4");
+    expect(yaml).toContain("learning_rate: 5.0e-5");
     expect(yaml).toContain(`output_dir: /work/run/checkpoints/${job.args.name}`);
   });
 
@@ -218,7 +218,7 @@ describe("a GPU job", () => {
     const run = await bundled(l);
     const rows = Array.from({ length: 100 }, (_, i) => ({ id: `t${i}`, instruction: "Rate…", input: `q${i}`, output: "0.00" }));
     fs.writeFileSync(path.join(run.dir, "llamafactory", "router_train.json"), JSON.stringify(rows));
-    const job = (await l.call("POST", `/runs/${run.id}/steps/train`, {})).body.job;
+    const job = (await l.call("POST", `/runs/${run.id}/steps/train`, { method: "full", target: "strings" })).body.job;
     const c = l.docker.only("router-lab-train");
     const yaml = fs.readFileSync(path.join(c.jobDir, "train.yaml"), "utf8");
     // 100 rows at an effective batch of 16 is 7 steps an epoch: evaluated and saved every 4, all 6 kept over 3 epochs.
@@ -298,6 +298,16 @@ describe("a GPU job", () => {
     expect((await l.call("GET", `/jobs/${job.id}`)).body.job.status).toBe("succeeded");
     const rows = fs.readFileSync(path.join(run.dir, "predictions", "count-2.gen.jsonl"), "utf8").trim().split("\n").map((r) => JSON.parse(r));
     expect(rows.map((r) => Number(r.score.toFixed(4)))).toEqual([0, 1, 0.3333, 0.6667, 0]);
+  });
+
+  it("trains the sweep's best configuration when asked for nothing", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    const job = (await l.call("POST", `/runs/${run.id}/steps/train`, {})).body.job;
+    expect(job.args).toMatchObject({ name: "lora-1", method: "lora", loraRank: 64, loraAlpha: 128, learningRate: 5e-5, epochs: 5, target: "binary", binaryCut: 1, balance: "none" });
+    const yaml = fs.readFileSync(path.join(l.docker.only("router-lab-train").jobDir, "train.yaml"), "utf8");
+    for (const line of ["finetuning_type: lora", "lora_rank: 64", "lora_alpha: 128", "learning_rate: 5.0e-5", "num_train_epochs: 5", "dataset: router_train_binary1"])
+      expect(yaml).toMatch(new RegExp(`^${line}$`, "m"));
   });
 
   it("selects LoRA checkpoints on their base model", async () => {

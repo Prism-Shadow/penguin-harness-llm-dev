@@ -53,12 +53,20 @@ export interface TrainArgs {
   binaryCut: 1 | 2;
 }
 
-/** The defaults the Train tab opens with and a POST without a field takes. */
+/** The method a POST without one trains with: LoRA, the best on validation in the v1.1 sweep. */
+export const DEFAULT_METHOD: Method = "lora";
+
+/**
+ * The defaults the Train tab opens with and a POST without a field takes. The baseline — LoRA at
+ * rank 64, learning rate 5e-5, 5 epochs, the binary target at a cut of 1 — had the best
+ * validation AUC in a sweep over the target, method, LoRA rank, learning rate, epochs and label
+ * balancing on dataset v1.1; a full fine-tune keeps learning rate 1e-5 and 3 epochs.
+ */
 export function trainDefaults(method: Method): Omit<TrainArgs, "name"> {
   return {
     method,
-    learningRate: method === "full" ? 1e-5 : 1e-4,
-    epochs: 3,
+    learningRate: method === "full" ? 1e-5 : 5e-5,
+    epochs: method === "full" ? 3 : 5,
     // Qwen3.5's 248k-token vocabulary makes the logits the memory peak: 2 × 8 is an effective
     // batch of 16 with room on a 32 GB card at a 2048 cutoff; a batch of 16 runs out of memory
     // and one of 4 reaches the card's limit.
@@ -67,8 +75,8 @@ export function trainDefaults(method: Method): Omit<TrainArgs, "name"> {
     cutoffLen: 2048,
     warmupRatio: 0.1,
     scheduler: "cosine",
-    loraRank: 16,
-    loraAlpha: 32,
+    loraRank: 64,
+    loraAlpha: 128,
     loraDropout: 0.05,
     weightDecay: 0,
     maxGradNorm: 1,
@@ -77,7 +85,7 @@ export function trainDefaults(method: Method): Omit<TrainArgs, "name"> {
     evalOnVal: true,
     balance: "none",
     balanceRatio: 1,
-    target: "strings",
+    target: "binary",
     binaryCut: 1,
   };
 }

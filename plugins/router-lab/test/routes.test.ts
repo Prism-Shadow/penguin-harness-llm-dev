@@ -161,13 +161,15 @@ describe("label balancing", () => {
   }
   const files = (dir: string) => fs.readdirSync(path.join(dir, "llamafactory")).sort();
 
-  it("is off unless asked: the baseline trains on the run's own training split", async () => {
+  it("is off unless asked: the baseline only rewrites the answers for its binary target", async () => {
     const l = lab();
     const run = await bundled(l);
     skew(run.dir);
     const yaml = (await l.call("POST", `/runs/${run.id}/steps/train/preview`, {})).body.files["train.yaml"];
-    expect(yaml).toMatch(/^dataset: router_train$/m);
+    expect(yaml).toMatch(/^dataset: router_train_binary1$/m);
     expect(yaml).not.toContain("oversample");
+    const strings = (await l.call("POST", `/runs/${run.id}/steps/train/preview`, { target: "strings" })).body.files["train.yaml"];
+    expect(strings).toMatch(/^dataset: router_train$/m);
   });
 
   it("previews how many rows each label gets repeated, and writes nothing", async () => {
@@ -175,7 +177,7 @@ describe("label balancing", () => {
     const run = await bundled(l);
     skew(run.dir);
     const before = files(run.dir);
-    const res = await l.call("POST", `/runs/${run.id}/steps/train/preview`, { balance: "oversample" });
+    const res = await l.call("POST", `/runs/${run.id}/steps/train/preview`, { balance: "oversample", target: "strings" });
     expect(res.status).toBe(200);
     const yaml: string = res.body.files["train.yaml"];
     expect(yaml).toMatch(/^dataset: router_train_oversample_r100$/m);
@@ -194,7 +196,7 @@ describe("label balancing", () => {
     const lf = path.join(run.dir, "llamafactory");
     const val = fs.readFileSync(path.join(lf, "router_val.json"), "utf8");
     const test = fs.readFileSync(path.join(lf, "router_test.json"), "utf8");
-    const res = await l.call("POST", `/runs/${run.id}/steps/train`, { balance: "oversample", balanceRatio: 0.5 });
+    const res = await l.call("POST", `/runs/${run.id}/steps/train`, { balance: "oversample", balanceRatio: 0.5, target: "strings" });
     expect(res.status).toBe(202);
     expect(res.body.job.args).toMatchObject({ balance: "oversample", balanceRatio: 0.5, dataset: "router_train_oversample_r50", rows: 8, repeated: { "0.00": 0, "0.33": 1, "1.00": 1 } });
     const info = JSON.parse(fs.readFileSync(path.join(lf, "dataset_info.json"), "utf8"));

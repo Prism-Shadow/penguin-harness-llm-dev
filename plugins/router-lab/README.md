@@ -9,10 +9,13 @@ table; the other preset is DeepSeek V4.1 Flash at `reasoning_effort` low and hig
 measures what routing saves against always using the strong tier, on questions with verifiable
 answers, and checks that accuracy does not drop.
 
-The score is the expected value over the four label strings `0.00`, `0.33`, `0.67` and `1.00`:
-each label is appended to the question as the router's answer, up to and including its
-end-of-turn token, and the fine-tuned model's probability of that whole sequence (renormalised
-over the four) weights the label's value. It is deterministic and continuous, and the same in
+The router answers one of three targets (`target`): the label strings `0.00`, `0.33`, `0.67` and
+`1.00`; the count of the cheap tier's three samples that were wrong (one token, `0`–`3`); or
+`binary`, `1` when at least one (`binaryCut` 1) or two were wrong (one token). The score is the
+expected value over the target's answers: a label string's probability is that of the whole
+sequence up to and including its end-of-turn token; a single-token answer's is read from the first
+answer token. Renormalised over the answers, these weight their values (`k/3` for the count, 0 or
+1 for binary). The default is `binary` at a cut of 1. It is deterministic and continuous, and the same in
 prediction and in the deployed router. Greedy generation of the answer is kept as a second
 readout, for comparison only (`predict {"mode":"generate"}`, evaluated with
 `{"readout":"generate"}`).
@@ -81,7 +84,8 @@ Ask the Agent, in a new chat:
 > on test, deploy it, and report the cost savings.
 
 The `router-lab` Skill has it check the environment (`GET /doctor`), start from the bundled
-dataset, train a full fine-tune baseline, predict validation and test, and evaluate on
+dataset, train the baseline (LoRA at rank 64 on the binary target, the best configuration on
+validation in a sweep on dataset v1.1), predict validation and test, and evaluate on
 validation. It then changes one thing at a time — epochs, learning rate, full or LoRA, label
 balancing, the threshold — for at most three rounds, reading the loss curve as well as the
 routing numbers and keeping a log of each round's validation numbers. The test

@@ -12,7 +12,7 @@ import type { DockerSpec, ProcessSpec } from "./jobs.js";
 import { shQuote } from "./jobs.js";
 import { answerArgv, collectArgv, evaluateArgv, labelArgv, serveArgv } from "./pipeline.js";
 import type { DatasetNames, Method, Scheduler, TrainArgs } from "./recipes.js";
-import { API_PORT_IN, datasetNames, dockerRunArgv, IN, predictYaml, scoreConfig, selectConfig, trainDefaults, trainYaml } from "./recipes.js";
+import { API_PORT_IN, datasetNames, DEFAULT_METHOD, dockerRunArgv, IN, predictYaml, scoreConfig, selectConfig, trainDefaults, trainYaml } from "./recipes.js";
 import type { ModelRef } from "./recipes.js";
 import type { RunMeta, Settings } from "./types.js";
 import { balanceComment, trainingDataset } from "./balance.js";
@@ -231,7 +231,7 @@ function dockerCommon(env: Env, dir: string, needsBase: boolean) {
 
 export function parseTrainArgs(body: unknown, existing: readonly string[]): TrainArgs {
   const b = object(body);
-  const method = choice(b.method, "method", ["full", "lora"] as const, "full") as Method;
+  const method = choice(b.method, "method", ["full", "lora"] as const, DEFAULT_METHOD) as Method;
   const d = trainDefaults(method);
   let next = 1;
   while (existing.includes(`${method}-${next}`)) next++;

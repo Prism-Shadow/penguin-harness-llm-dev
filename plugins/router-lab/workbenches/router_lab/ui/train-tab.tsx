@@ -53,16 +53,16 @@ type Form = Record<
 /** The handler's defaults (lib/recipes.ts trainDefaults), shown as the starting values. */
 function defaults(method: "full" | "lora"): Form {
   return {
-    learningRate: method === "full" ? "1e-5" : "1e-4",
-    epochs: "3",
+    learningRate: method === "full" ? "1e-5" : "5e-5",
+    epochs: method === "full" ? "3" : "5",
     batchSize: "2",
     gradAccum: "8",
     cutoffLen: "2048",
     warmupRatio: "0.1",
     scheduler: "cosine",
     name: "",
-    loraRank: "16",
-    loraAlpha: "32",
+    loraRank: "64",
+    loraAlpha: "128",
     loraDropout: "0.05",
     weightDecay: "0",
     maxGradNorm: "1",
@@ -71,7 +71,7 @@ function defaults(method: "full" | "lora"): Form {
     evalOnVal: true,
     balance: "none",
     balanceRatio: "1",
-    target: "strings",
+    target: "binary",
     binaryCut: "1",
   };
 }
@@ -92,8 +92,8 @@ export function TrainTab({ s, overview, selection, checkpoints, refresh }: TabPr
   const method = selection.method;
   const [form, setForm] = useState<Form>(() => defaults(method));
   useEffect(() => {
-    // The method decides the learning rate's default; keep the rest of what was typed.
-    setForm((f) => ({ ...f, learningRate: defaults(method).learningRate }));
+    // The method decides the learning rate's and the epochs' defaults; keep the rest of what was typed.
+    setForm((f) => ({ ...f, learningRate: defaults(method).learningRate, epochs: defaults(method).epochs }));
   }, [method]);
   const [error, setError] = useState<{ message: string; next?: string } | null>(null);
   const [busy, setBusy] = useState<"preview" | "start" | null>(null);
