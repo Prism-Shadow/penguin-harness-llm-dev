@@ -191,3 +191,15 @@ def test_the_tiers_default_to_the_runs_answer_settings(tmp_path: Path, capsys: A
     assert main(["label", "--run", str(run), "--test-size", "8"]) == 0
     stats = json.loads((run / "stats.json").read_text())
     assert stats["tiers"]["cheap"]["spec"] == "deepseek/deepseek-flash@low" and stats["overall"]["complete"] == 40
+
+
+def test_a_larger_validation_share_leaves_the_test_split_untouched(tmp_path: Path, capsys: Any) -> None:
+    run = make_run(tmp_path, per_source=40)
+    assert main(["label", "--run", str(run), "--test-size", "20", "--val-frac", "0.1", "--plan", PLAN]) == 0
+    test_before = (run / "outcomes_test.jsonl").read_bytes(), (run / "llamafactory" / "router_test.json").read_bytes()
+    assert main(["label", "--run", str(run), "--test-size", "20", "--val-frac", "0.25", "--plan", PLAN]) == 0
+    assert ((run / "outcomes_test.jsonl").read_bytes(), (run / "llamafactory" / "router_test.json").read_bytes()) == test_before
+    stats = json.loads((run / "stats.json").read_text())
+    eligible = stats["splits"]["train"] + stats["splits"]["val"]
+    assert stats["splits"]["val"] == round(0.25 * eligible)
+    assert sum(stats["label_hist_by_split"]["val"].values()) == stats["splits"]["val"]
