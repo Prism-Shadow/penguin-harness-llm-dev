@@ -48,6 +48,20 @@ export interface MetricsView {
   sources: SourceMetrics[];
 }
 
+/** The test operating curve with its two named points (lib/operating.ts). */
+export interface OperatingPoint {
+  threshold: number;
+  accuracy: number;
+  costCny: number;
+  savingsPercent: number;
+}
+export interface OperatingCurve {
+  points: OperatingPoint[];
+  tuned: OperatingPoint | null;
+  reference: OperatingPoint | null;
+  strongAccuracy: number | null;
+}
+
 /** The router's scores on a split, binned per label (lib/histogram.ts). */
 export interface ScoreHistogram {
   bins: number;

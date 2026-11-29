@@ -474,25 +474,29 @@ export interface TrainProgress {
   percentage: number | null;
   elapsed: string | null;
   remaining: string | null;
-  /**
-   * The step whose checkpoint is kept, the one with the lowest validation loss: from the
-   * trainer's state once training has ended, else the lowest validation loss logged so far. Null
-   * without a validation loss, or when the trainer kept the last checkpoint rather than the best.
-   */
-  best: { step: number; evalLoss: number | null } | null;
+  /** Each half-epoch checkpoint scored on validation after training (`selection.json`), by step. */
+  checkpoints: SelectedCheckpoint[];
+  /** The checkpoint kept: the best validation AUC, ties by validation loss; null until selected. */
+  best: SelectedCheckpoint | null;
 }
 
-/**
- * The best checkpoint's step as the trainer recorded it (`trainer_state.json`, written when
- * training ends): undefined before that, null when it kept the last checkpoint, not the best.
- */
-function recordedBest(dir: string): { step: number; evalLoss: number | null } | null | undefined {
-  const state = readJson<Record<string, unknown>>(path.join(dir, "trainer_state.json"));
-  if (!state) return undefined;
-  const metric = typeof state.best_metric === "number" ? state.best_metric : null;
-  if (typeof state.best_global_step === "number") return { step: state.best_global_step, evalLoss: metric };
-  const m = typeof state.best_model_checkpoint === "string" ? /checkpoint-(\d+)\/?$/.exec(state.best_model_checkpoint) : null;
-  return m ? { step: Number(m[1]), evalLoss: metric } : null;
+export interface SelectedCheckpoint {
+  step: number;
+  valAuc: number | null;
+  evalLoss: number | null;
+}
+
+/** The checkpoint selection a training run ends with (`score.py select`), if it has run. */
+function readSelection(dir: string): { checkpoints: SelectedCheckpoint[]; best: SelectedCheckpoint | null } {
+  const record = readJson<{ kept?: unknown; checkpoints?: unknown }>(path.join(dir, "selection.json"));
+  const one = (raw: unknown): SelectedCheckpoint | null => {
+    if (typeof raw !== "object" || raw === null) return null;
+    const r = raw as Record<string, unknown>;
+    if (typeof r.step !== "number") return null;
+    return { step: r.step, valAuc: typeof r.val_auc === "number" ? r.val_auc : null, evalLoss: typeof r.eval_loss === "number" ? r.eval_loss : null };
+  };
+  const checkpoints = Array.isArray(record?.checkpoints) ? record.checkpoints.map(one).filter((c): c is SelectedCheckpoint => c !== null) : [];
+  return { checkpoints: checkpoints.sort((a, b) => a.step - b.step), best: one(record?.kept) };
 }
 
 export function readTrainerLog(file: string): TrainProgress {
@@ -506,15 +510,9 @@ export function readTrainerLog(file: string): TrainProgress {
     last = row;
     points.push({ step, loss: num(row.loss), evalLoss: num(row.eval_loss), lr: num(row.lr), epoch: num(row.epoch) });
   }
-  const evals = points.filter((p) => p.evalLoss !== null);
-  const lowest = evals.reduce<LossPoint | null>((min, p) => (min === null || p.evalLoss! < min.evalLoss! ? p : min), null);
   return {
     points,
-    best: (() => {
-      const recorded = recordedBest(path.dirname(file));
-      if (recorded !== undefined) return recorded;
-      return lowest ? { step: lowest.step, evalLoss: lowest.evalLoss } : null;
-    })(),
+    ...readSelection(path.dirname(file)),
     totalSteps: last ? num(last.total_steps) : null,
     percentage: last ? num(last.percentage) : null,
     elapsed: last && typeof last.elapsed_time === "string" ? last.elapsed_time : null,

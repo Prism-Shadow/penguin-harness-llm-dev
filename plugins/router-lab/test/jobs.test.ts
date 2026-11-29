@@ -12,7 +12,8 @@
  *   output is joined back to the question ids or the job fails.
  * - A prediction scores by expected value over the labels with the scorer in the image; greedy
  *   generation is a separate readout kept for comparison.
- * - A training run with a validation split keeps its best checkpoint by validation loss.
+ * - A training run with a validation split keeps every half-epoch checkpoint, then the one with
+ *   the best validation AUC.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -212,33 +213,54 @@ describe("a GPU job", () => {
     expect((await l.call("POST", `/runs/${run.id}/steps/predict`, { checkpoint: "done-1" })).status).toBe(202);
   });
 
-  it("keeps the best checkpoint by validation loss, evaluating every half epoch", async () => {
+  it("keeps every half-epoch checkpoint, then the one with the best validation AUC", async () => {
     const l = lab();
     const run = await bundled(l);
     const rows = Array.from({ length: 100 }, (_, i) => ({ id: `t${i}`, instruction: "Rate…", input: `q${i}`, output: "0.00" }));
     fs.writeFileSync(path.join(run.dir, "llamafactory", "router_train.json"), JSON.stringify(rows));
     const job = (await l.call("POST", `/runs/${run.id}/steps/train`, {})).body.job;
-    const yaml = fs.readFileSync(path.join(l.docker.only("router-lab-train").jobDir, "train.yaml"), "utf8");
-    // 100 rows at an effective batch of 16 is 7 steps an epoch: evaluated and saved every 4.
-    for (const line of ["eval_dataset: router_val", "eval_strategy: steps", "eval_steps: 4", "save_strategy: steps", "save_steps: 4", "load_best_model_at_end: true", "metric_for_best_model: eval_loss", "greater_is_better: false"])
+    const c = l.docker.only("router-lab-train");
+    const yaml = fs.readFileSync(path.join(c.jobDir, "train.yaml"), "utf8");
+    // 100 rows at an effective batch of 16 is 7 steps an epoch: evaluated and saved every 4, all 6 kept over 3 epochs.
+    for (const line of ["eval_dataset: router_val", "eval_strategy: steps", "eval_steps: 4", "save_strategy: steps", "save_steps: 4", "save_total_limit: 6"])
       expect(yaml).toMatch(new RegExp(`^${line}$`, "m"));
+    expect(yaml).not.toContain("load_best_model_at_end");
+    // After training, the scorer picks the checkpoint by validation AUC in the same container.
+    expect(c.argv.join(" ")).toContain("llamafactory-cli train /work/job/train.yaml && python /work/job/score.py select --config /work/job/select.json");
+    expect(JSON.parse(fs.readFileSync(path.join(c.jobDir, "select.json"), "utf8"))).toMatchObject({
+      model: { model_name_or_path: `/work/run/checkpoints/${job.args.name}`, finetuning_type: "full" },
+      output_dir: `/work/run/checkpoints/${job.args.name}`,
+      val: "/work/run/llamafactory/router_val.json",
+      outcomes: "/work/run/outcomes_val.jsonl",
+    });
 
-    // While it trains, the best is the lowest validation loss so far; once it ends, the trainer's own record.
+    // Until the selection has run there is no kept checkpoint; then its comparison and the kept one.
     const ckptDir = path.join(run.dir, "checkpoints", job.args.name);
     fs.mkdirSync(ckptDir, { recursive: true });
-    const log = [
-      { current_steps: 4, total_steps: 21, loss: 0.9 },
-      { current_steps: 4, total_steps: 21, eval_loss: 0.31 },
-      { current_steps: 8, total_steps: 21, eval_loss: 0.27 },
-      { current_steps: 12, total_steps: 21, eval_loss: 0.4 },
-    ];
-    fs.writeFileSync(path.join(ckptDir, "trainer_log.jsonl"), log.map((r) => JSON.stringify(r)).join("\n") + "\n");
-    expect((await l.call("GET", `/jobs/${job.id}/loss`)).body.best).toEqual({ step: 8, evalLoss: 0.27 });
-    fs.writeFileSync(path.join(ckptDir, "trainer_state.json"), JSON.stringify({ best_metric: 0.265, best_model_checkpoint: `/work/run/checkpoints/${job.args.name}/checkpoint-8` }));
-    expect((await l.call("GET", `/jobs/${job.id}/loss`)).body.best).toEqual({ step: 8, evalLoss: 0.265 });
-    // A run that kept its last checkpoint (no validation) names no best.
-    fs.writeFileSync(path.join(ckptDir, "trainer_state.json"), JSON.stringify({ best_metric: null, best_model_checkpoint: null }));
-    expect((await l.call("GET", `/jobs/${job.id}/loss`)).body.best).toBeNull();
+    fs.writeFileSync(path.join(ckptDir, "trainer_log.jsonl"), [{ current_steps: 4, total_steps: 21, loss: 0.9 }, { current_steps: 4, total_steps: 21, eval_loss: 0.31 }].map((r) => JSON.stringify(r)).join("\n") + "\n");
+    expect((await l.call("GET", `/jobs/${job.id}/loss`)).body).toMatchObject({ best: null, checkpoints: [] });
+    fs.writeFileSync(
+      path.join(ckptDir, "selection.json"),
+      JSON.stringify({
+        metric: "val_auc",
+        kept: { step: 8, val_auc: 0.71, eval_loss: 0.27 },
+        checkpoints: [
+          { step: 8, val_auc: 0.71, eval_loss: 0.27 },
+          { step: 4, val_auc: 0.64, eval_loss: 0.31 },
+        ],
+      }),
+    );
+    const loss = (await l.call("GET", `/jobs/${job.id}/loss`)).body;
+    expect(loss.best).toEqual({ step: 8, valAuc: 0.71, evalLoss: 0.27 });
+    expect(loss.checkpoints.map((x: { step: number }) => x.step)).toEqual([4, 8]);
+  });
+
+  it("selects LoRA checkpoints on their base model", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    await l.call("POST", `/runs/${run.id}/steps/train`, { method: "lora", name: "lora-a" });
+    const config = JSON.parse(fs.readFileSync(path.join(l.docker.only("router-lab-train").jobDir, "select.json"), "utf8"));
+    expect(config.model).toEqual({ model_name_or_path: "/models/base", adapter_name_or_path: "/work/run/checkpoints/lora-a", finetuning_type: "lora" });
   });
 
   it("keeps the last checkpoint of a run trained without validation", async () => {
@@ -247,8 +269,8 @@ describe("a GPU job", () => {
     await l.call("POST", `/runs/${run.id}/steps/train`, { evalOnVal: false });
     const yaml = fs.readFileSync(path.join(l.docker.only("router-lab-train").jobDir, "train.yaml"), "utf8");
     expect(yaml).toMatch(/^save_strategy: epoch$/m);
-    expect(yaml).not.toContain("load_best_model_at_end");
     expect(yaml).not.toContain("eval_dataset");
+    expect(l.docker.only("router-lab-train").argv.join(" ")).not.toContain("score.py select");
   });
 
   it("says a CUDA out-of-memory failure is one, with what to change", async () => {

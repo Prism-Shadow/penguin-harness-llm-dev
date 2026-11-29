@@ -131,10 +131,16 @@ export function evalSteps(trainRows: number, a: Pick<TrainArgs, "batchSize" | "g
   return Math.max(1, Math.ceil(perEpoch / 2));
 }
 
+/** How many half-epoch checkpoints a run saves: every one, up to a dozen. */
+export function savedCheckpoints(trainRows: number, a: Pick<TrainArgs, "batchSize" | "gradAccum" | "epochs">): number {
+  const total = Math.ceil(Math.max(1, Math.ceil(trainRows / (a.batchSize * a.gradAccum))) * a.epochs);
+  return Math.min(12, Math.max(1, Math.ceil(total / evalSteps(trainRows, a))));
+}
+
 /**
- * The train YAML. With a validation split (and `evalOnVal`), the validation loss is computed
- * every half epoch and the checkpoint saved is the one with the lowest validation loss
- * (`load_best_model_at_end`), not the last. `trainRows`: the rows trained on, for the half epoch.
+ * The train YAML. With a validation split (and `evalOnVal`), the validation loss is computed and
+ * a checkpoint saved every half epoch, and every one is kept: after training, the scorer keeps the
+ * one with the best validation AUC (`score.py select`). `trainRows`: the rows trained on.
  */
 export function trainYaml(a: TrainArgs, data: DatasetNames, model: string, trainRows: number): string {
   const best = a.evalOnVal && data.val !== null;
@@ -147,8 +153,8 @@ export function trainYaml(a: TrainArgs, data: DatasetNames, model: string, train
     ? { eval_dataset: data.val!, per_device_eval_batch_size: a.batchSize, eval_strategy: "steps", eval_steps: every }
     : {};
   const saving: Record<string, string | number | boolean> = best
-    ? { save_strategy: "steps", save_steps: every, load_best_model_at_end: true, metric_for_best_model: "eval_loss", greater_is_better: false }
-    : { save_strategy: "epoch" };
+    ? { save_strategy: "steps", save_steps: every, save_total_limit: savedCheckpoints(trainRows, a) }
+    : { save_strategy: "epoch", save_total_limit: 1 };
   return toYaml([
     ["model", { model_name_or_path: model, trust_remote_code: false }],
     // Qwen3.5 is image-text-to-text: the vision tower stays frozen, only the language model learns.
@@ -172,7 +178,6 @@ export function trainYaml(a: TrainArgs, data: DatasetNames, model: string, train
         output_dir: `${IN.run}/checkpoints/${a.name}`,
         logging_steps: a.loggingSteps,
         ...saving,
-        save_total_limit: 1,
         save_only_model: true,
         plot_loss: true,
         overwrite_output_dir: true,
@@ -255,6 +260,26 @@ const SCORE_CUTOFF = 2048;
  */
 export function scoreConfig(ref: ModelRef, job: { predict: { in: string; out: string }[] } | { port: number }): string {
   return `${JSON.stringify({ model: { ...modelArgs(ref), finetuning_type: ref.method }, template: TEMPLATE, cutoff_len: SCORE_CUTOFF, labels: LABELS, ...job }, null, 2)}\n`;
+}
+
+/**
+ * The checkpoint selection's config (`score.py select`): the run's output directory, whose
+ * half-epoch checkpoints are scored on the validation split against its outcomes.
+ */
+export function selectConfig(ref: ModelRef, valFile: string): string {
+  return `${JSON.stringify(
+    {
+      model: { ...modelArgs(ref), finetuning_type: ref.method },
+      template: TEMPLATE,
+      cutoff_len: SCORE_CUTOFF,
+      labels: LABELS,
+      output_dir: ref.dir,
+      val: `${IN.run}/llamafactory/${valFile}`,
+      outcomes: `${IN.run}/outcomes_val.jsonl`,
+    },
+    null,
+    2,
+  )}\n`;
 }
 
 /** The port the router's server listens on inside the container. */

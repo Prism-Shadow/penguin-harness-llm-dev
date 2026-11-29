@@ -97,6 +97,9 @@ export interface Strings {
     evalLoss: string;
     bestStep: (step: number) => string;
     bestCheckpoint: (step: number) => string;
+    selectionTitle: string;
+    selectionCol: { step: string; auc: string; loss: string; kept: string };
+    kept: string;
     lossEmpty: string;
     step: string;
     log: string;
@@ -142,6 +145,12 @@ export interface Strings {
     testNote: string;
     valNote: string;
     maxDrop: (t: TierNames) => string;
+    referenceMark: string;
+    operatingTitle: string;
+    operatingCol: { point: string; threshold: string; accuracy: string; savings: (t: TierNames) => string };
+    operatingTuned: string;
+    operatingReference: string;
+    operatingNever: (t: TierNames) => string;
     histogram: string;
     histogramAxis: string;
     histogramRow: (label: string, n: number) => string;
@@ -356,8 +365,11 @@ const zh: Strings = {
     output: "输出",
     loss: "损失曲线",
     evalLoss: "验证损失",
-    bestStep: (step) => `最佳在第 ${step} 步`,
-    bestCheckpoint: (step) => `保留的检查点（第 ${step} 步，验证损失最低）`,
+    bestStep: (step) => `保留第 ${step} 步`,
+    bestCheckpoint: (step) => `保留的检查点（第 ${step} 步，验证集 AUC 最高）`,
+    selectionTitle: "各检查点的验证集 AUC（训练后打分）",
+    selectionCol: { step: "步数", auc: "验证集 AUC", loss: "验证损失", kept: "" },
+    kept: "保留",
     lossEmpty: "训练开始记录日志后显示损失曲线。",
     step: "步数",
     log: "训练日志",
@@ -401,6 +413,12 @@ const zh: Strings = {
     thresholdUsed: (t) => `阈值 ${t}`,
     testNote: "这些是测试集上的结果；阈值从不在测试集上挑选。",
     maxDrop: (t) => `比始终 ${t.strong} 最多低（百分点）`,
+    referenceMark: "参考（测试集）",
+    operatingTitle: "测试集上的工作点",
+    operatingCol: { point: "工作点", threshold: "阈值", accuracy: "准确率", savings: (t) => `比始终 ${t.strong} 节省` },
+    operatingTuned: "验证集调优的阈值（即结果）",
+    operatingReference: "仅供参考：在测试集上选出",
+    operatingNever: (t) => `测试集上没有阈值能达到始终 ${t.strong} 的准确率`,
     histogram: "各标签的难度分分布",
     histogramAxis: "难度分（虚线为阈值）",
     histogramRow: (label, n) => `标签 ${label} · ${n}`,
@@ -617,8 +635,11 @@ const en: Strings = {
     output: "Output",
     loss: "Loss",
     evalLoss: "Validation loss",
-    bestStep: (step) => `best at step ${step}`,
-    bestCheckpoint: (step) => `Kept checkpoint (step ${step}, lowest validation loss)`,
+    bestStep: (step) => `kept step ${step}`,
+    bestCheckpoint: (step) => `Kept checkpoint (step ${step}, best validation AUC)`,
+    selectionTitle: "Checkpoints by validation AUC (scored after training)",
+    selectionCol: { step: "Step", auc: "Validation AUC", loss: "Validation loss", kept: "" },
+    kept: "Kept",
     lossEmpty: "The loss curve appears once training logs its first steps.",
     step: "Step",
     log: "Training log",
@@ -662,6 +683,12 @@ const en: Strings = {
     thresholdUsed: (t) => `threshold ${t}`,
     testNote: "These are the test-set results; the threshold is never picked on test.",
     maxDrop: (t) => `Max drop vs. always ${t.strong} (pt)`,
+    referenceMark: "Ref. (on test)",
+    operatingTitle: "Operating points on test",
+    operatingCol: { point: "Point", threshold: "Threshold", accuracy: "Accuracy", savings: (t) => `Savings vs. always ${t.strong}` },
+    operatingTuned: "Threshold tuned on validation (the result)",
+    operatingReference: "For reference only, chosen on test",
+    operatingNever: (t) => `No threshold reaches always ${t.strong}'s accuracy on test`,
     histogram: "Scores by label",
     histogramAxis: "Score (dashed: the threshold)",
     histogramRow: (label, n) => `label ${label} · ${n}`,

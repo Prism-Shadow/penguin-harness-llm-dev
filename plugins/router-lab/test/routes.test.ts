@@ -274,6 +274,35 @@ echo '{"event":"done","command":"evaluate"}'
     expect((await l.call("GET", `/runs/${run.id}/metrics`)).body.metrics).toEqual(["full-1.gen.val"]);
   });
 
+  it("returns the test operating curve with the validation-tuned point and a reference chosen on test", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    fs.mkdirSync(path.join(run.dir, "metrics"), { recursive: true });
+    const metrics = {
+      split: "test",
+      n: 300,
+      threshold: 0.3,
+      threshold_from: "val",
+      policies: { all_strong: { accuracy: 0.72, cost_cny: 10, strong_share: 1 }, routed: { accuracy: 0.7, cost_cny: 6, strong_share: 0.5 } },
+      sweep: [
+        { threshold: 0.6, accuracy: 0.65, cost_cny: 2 },
+        { threshold: 0.4, accuracy: 0.72, cost_cny: 4 },
+        { threshold: 0.2, accuracy: 0.73, cost_cny: 8 },
+        { threshold: 0, accuracy: 0.72, cost_cny: 10 },
+      ],
+    };
+    fs.writeFileSync(path.join(run.dir, "metrics", "full-1.json"), JSON.stringify(metrics));
+    fs.writeFileSync(path.join(run.dir, "metrics", "full-1.val.json"), JSON.stringify({ ...metrics, split: "val" }));
+
+    const { operating } = (await l.call("GET", `/runs/${run.id}/metrics/full-1`, null, { split: "test" })).body;
+    expect(operating.tuned).toMatchObject({ threshold: 0.3, accuracy: 0.7, savingsPercent: 40 });
+    // The cheapest threshold whose test accuracy reaches always strong's 72%: 0.4, saving 60%.
+    expect(operating.reference).toMatchObject({ threshold: 0.4, accuracy: 0.72, savingsPercent: 60 });
+    expect(operating.points.map((p: { threshold: number }) => p.threshold)).toEqual([0, 0.2, 0.4, 0.6]);
+    // Validation numbers carry no test-chosen point.
+    expect((await l.call("GET", `/runs/${run.id}/metrics/full-1`, null, { split: "val" })).body.operating).toBeNull();
+  });
+
   it("returns the scores binned per label beside the metrics", async () => {
     const l = lab();
     const run = await bundled(l);

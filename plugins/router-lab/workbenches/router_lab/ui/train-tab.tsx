@@ -252,7 +252,8 @@ function TrainOutput({ s, job }: { s: TabProps["s"]; job: Job }) {
         points: { step: number; loss: number | null; evalLoss: number | null }[];
         percentage: number | null;
         remaining: string | null;
-        best: { step: number; evalLoss: number | null } | null;
+        checkpoints: Selected[];
+        best: Selected | null;
       }>(`/jobs/${job.id}/loss`),
     running ? 3000 : 0,
     [job.id, job.status],
@@ -274,9 +275,10 @@ function TrainOutput({ s, job }: { s: TabProps["s"]; job: Job }) {
   };
   const points = all.filter((p) => p.loss !== null);
   const hasEval = all.some((p) => p.evalLoss !== null);
-  // The checkpoint kept is the one with the lowest validation loss: a lone point on that step.
+  // The checkpoint kept is the one with the best validation AUC: a lone point on that step.
   const best = loss.state === "ready" ? loss.value.best : null;
   const bestAt = best !== null && steps.includes(best.step) ? best : null;
+  const scored = loss.state === "ready" ? loss.value.checkpoints : [];
   return (
     <div className="rl-two">
       <div className="rl-cell">
@@ -318,7 +320,37 @@ function TrainOutput({ s, job }: { s: TabProps["s"]; job: Job }) {
             <EmptyState title={s.train.lossEmpty} dashed />
           )}
         </div>
+        {scored.length > 0 ? (
+          <>
+            <h3 className="rl-h3 rl-after-table">{s.train.selectionTitle}</h3>
+            <Table size="sm">
+              <TableHead>
+                <TableHeaderCell align="right">{s.train.selectionCol.step}</TableHeaderCell>
+                <TableHeaderCell align="right">{s.train.selectionCol.auc}</TableHeaderCell>
+                <TableHeaderCell align="right">{s.train.selectionCol.loss}</TableHeaderCell>
+                <TableHeaderCell>{s.train.selectionCol.kept}</TableHeaderCell>
+              </TableHead>
+              <TableBody>
+                {scored.map((c) => (
+                  <TableRow key={c.step}>
+                    <TableCell numeric>{c.step}</TableCell>
+                    <TableCell numeric>{fixed(c.valAuc, 3)}</TableCell>
+                    <TableCell numeric>{fixed(c.evalLoss, 3)}</TableCell>
+                    <TableCell>{best?.step === c.step ? <Badge tone="success">{s.train.kept}</Badge> : null}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </>
+        ) : null}
       </div>
     </div>
   );
+}
+
+/** A half-epoch checkpoint scored on validation after training (lib/jobs.ts SelectedCheckpoint). */
+interface Selected {
+  step: number;
+  valAuc: number | null;
+  evalLoss: number | null;
 }

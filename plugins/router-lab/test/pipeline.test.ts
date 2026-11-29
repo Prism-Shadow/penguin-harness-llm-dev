@@ -6,7 +6,8 @@
  *   Data tab's numbers;
  * - a validation evaluation reports validation numbers only, and the test evaluation the test
  *   split, both from the same predictions file;
- * - a live replay skips a question the gateway does not answer, says so, and goes on.
+ * - a live replay skips a question the gateway does not answer, logs its request id, the upstream
+ *   status and whose fault it was, and goes on.
  *
  * Runs when uv and the pipeline package are present (skipped otherwise). The pipeline's venv is
  * built once in ROUTER_LAB_TEST_CACHE when that is set; ROUTER_LAB_TEST_PROXY is passed to uv as
@@ -117,14 +118,25 @@ describe.skipIf(!ready)("the workbench over the real pipeline", () => {
     expect(Object.keys(testRead.summary.policies).sort()).toEqual(["cheap", "oracle", "random", "routed", "strong"]);
     expect(testRead.summary.policies.oracle.costCny).toBeLessThanOrEqual(testRead.summary.policies.strong.costCny);
 
-    // A gateway that fails its first question (a hung upstream call) and answers the rest.
+    // A gateway whose upstream does not answer the first question (the gateway times it out), whose
+    // provider refuses the second with its own 429, and which answers the third.
     let calls = 0;
+    const requestIds: string[] = [];
     const gateway = http.createServer((req, res) => {
+      requestIds.push(String(req.headers["x-request-id"] ?? ""));
       req.resume();
       req.on("end", () => {
         calls++;
         if (calls === 1) {
-          res.writeHead(502, { "content-type": "application/json" }).end('{"error":{"message":"upstream timed out"}}');
+          res
+            .writeHead(502, { "content-type": "application/json", "x-router-tier": "strong" })
+            .end('{"error":{"message":"upstream unreachable: ReadTimeout","type":"router_lab_error"}}');
+          return;
+        }
+        if (calls === 2) {
+          res
+            .writeHead(429, { "content-type": "application/json", "x-router-tier": "strong" })
+            .end('{"error":{"message":"rate limited","type":"rate_limit_error","code":"rate_limit"}}');
           return;
         }
         res.writeHead(200, { "content-type": "application/json" }).end(
@@ -152,8 +164,16 @@ describe.skipIf(!ready)("the workbench over the real pipeline", () => {
       });
       const done = lines.map((x) => JSON.parse(x)).find((e) => e.event === "done");
       expect(done, lines.join("\n")).toBeDefined();
-      expect(done).toMatchObject({ n: 2, requested: 3, failed: 1, stopped: null });
-      expect(done.failures).toEqual([expect.objectContaining({ error: "the gateway answered HTTP 502" })]);
+      expect(done).toMatchObject({ n: 1, requested: 3, failed: 2, stopped: null });
+      expect(done.failures[0]).toMatchObject({
+        request_id: requestIds[0],
+        gateway_status: 502,
+        upstream_status: "no response (ReadTimeout)",
+        fault: "upstream",
+        tier: "strong",
+      });
+      expect(done.failures[0].request_id).toMatch(/^replay-[0-9a-f]{16}$/);
+      expect(done.failures[1]).toMatchObject({ request_id: requestIds[1], gateway_status: 429, upstream_status: 429, fault: "upstream", code: "rate_limit" });
       expect(calls).toBe(3);
     } finally {
       gateway.close();

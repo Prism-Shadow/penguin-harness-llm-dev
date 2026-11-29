@@ -17,8 +17,14 @@ prediction and in the deployed router. Greedy generation of the answer is kept a
 readout, for comparison only (`predict {"mode":"generate"}`, evaluated with
 `{"readout":"generate"}`).
 
-A training run with a validation split computes the validation loss every half epoch and keeps
-the checkpoint with the lowest one, not the last.
+A training run with a validation split saves a checkpoint every half epoch. After training, the
+scorer scores each on the validation split and keeps the one with the best validation AUC (a tie
+goes to the lower validation loss), not the last. The Train tab lists each checkpoint's validation
+AUC and loss. The validation loss stays the overfitting signal.
+
+A test evaluation also reports the operating curve on test: the accuracy and savings at each
+threshold, with the validation-tuned threshold (the result) and, for reference only, the cheapest
+threshold whose test accuracy reaches always the strong tier's, which is chosen on test.
 
 The plugin carries:
 

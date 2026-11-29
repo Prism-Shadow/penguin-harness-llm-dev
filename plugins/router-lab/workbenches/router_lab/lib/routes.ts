@@ -14,6 +14,7 @@ import type { Fetch } from "./deploy.js";
 import { ask, deploymentActive, deployStatus } from "./deploy.js";
 import { summarizeMetrics } from "./metrics.js";
 import { predictionHistogram, predictionsOf } from "./histogram.js";
+import { operatingCurve } from "./operating.js";
 import { tierPresets } from "./tiers.js";
 import {
   BUNDLED_RUN,
@@ -392,7 +393,8 @@ const routes: [string, RegExp, Handler][] = [
     const dir = runDir(settings, run!);
     const metrics = readMetrics(dir, file);
     const histogram = predictionHistogram(dir, predictionsOf(file), split);
-    return { body: { name: file, split, summary: summarizeMetrics(metrics, split), histogram, metrics: { ...metrics, split } } };
+    const summary = summarizeMetrics(metrics, split);
+    return { body: { name: file, split, summary, histogram, operating: summary ? operatingCurve(summary) : null, metrics: { ...metrics, split } } };
   }],
   ["GET", /^\/runs\/([a-z0-9-]+)\/predictions\/([a-z0-9][a-z0-9.-]*)$/, async (ctx, _req, [run, ckpt], settings) => {
     findRun(ctx.store.read(), run!);

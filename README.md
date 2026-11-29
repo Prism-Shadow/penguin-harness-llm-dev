@@ -63,8 +63,8 @@ Send the Agent one message:
 > on test, deploy it, and report the cost savings.
 
 Guided by the `router-lab` Skill, it checks the environment, starts from the bundled dataset,
-trains a full fine-tune baseline in a LlamaFactory container (keeping the checkpoint with the
-lowest validation loss), scores the validation and test splits, and evaluates on validation. The
+trains a full fine-tune baseline in a LlamaFactory container (keeping the half-epoch checkpoint
+with the best validation AUC), scores the validation and test splits, and evaluates on validation. The
 score is the expected value over the four label strings under the fine-tuned model, by teacher
 forcing. If the router separates poorly, overfits or saves little, it changes one thing —
 epochs, learning rate, full or LoRA, label balancing, the threshold — and retrains, for at most

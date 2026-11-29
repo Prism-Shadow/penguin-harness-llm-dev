@@ -7,6 +7,8 @@
  * - A prompt too long for the context keeps its head and leaves room for the answer, as a
  *   training row is cut.
  * - The scorer reads the last user message, as the gateway sends it.
+ * - Checkpoint selection ranks by validation AUC, computed as the pipeline's evaluation does, and
+ *   breaks a tie by validation loss.
  */
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -48,6 +50,27 @@ describe("the expected-value score", () => {
 
   it("reads each label's value from the label itself", () => {
     expect(call("label_values", ["0.00", "0.33", "0.67", "1.00"])).toEqual(values);
+  });
+});
+
+describe("choosing a checkpoint", () => {
+  it("computes the AUC as the evaluation does: average ranks for ties, none without both classes", () => {
+    expect(call("auc", [0.1, 0.4, 0.35, 0.8], [false, false, true, true])).toBe(0.75);
+    expect(call("auc", [0.5, 0.5, 0.5], [false, true, false])).toBe(0.5);
+    expect(call("auc", [0.2, 0.9], [true, true])).toBeNull();
+  });
+
+  it("counts a question as positive when the cheap tier's first answer was wrong", () => {
+    expect(call("cheap_wrong", { cheap: { correct: false } })).toBe(true);
+    expect(call("cheap_wrong", { flash: { correct: true } })).toBe(false);
+    expect(call("cheap_wrong", { strong: { correct: true } })).toBeNull();
+  });
+
+  it("keeps the highest validation AUC, a tie going to the lower validation loss", () => {
+    const pick = (cs: unknown[]) => (call("choose", cs) as { step: number } | null)?.step;
+    expect(pick([{ step: 29, val_auc: 0.61, eval_loss: 0.2 }, { step: 58, val_auc: 0.68, eval_loss: 0.25 }, { step: 87, val_auc: 0.64, eval_loss: 0.18 }])).toBe(58);
+    expect(pick([{ step: 29, val_auc: 0.66, eval_loss: 0.21 }, { step: 58, val_auc: 0.66, eval_loss: 0.19 }])).toBe(58);
+    expect(pick([{ step: 29, val_auc: null, eval_loss: 0.2 }])).toBeUndefined();
   });
 });
 

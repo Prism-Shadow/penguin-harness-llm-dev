@@ -13,6 +13,7 @@ checkpoint on its base). It runs inside the llamafactory:router-lab image:
 
     python score.py predict --config score.json   scores dataset files into JSON lines
     python score.py serve --config score.json     an OpenAI-shaped scorer on a port
+    python score.py select --config select.json   keeps a training run's best checkpoint by validation AUC
 
 `serve` answers `POST /v1/chat/completions` with the score as the message content ("0.4213") and
 the label probabilities in `router_probs`, and `GET /v1/models`. The pure functions at the top
@@ -25,6 +26,8 @@ import argparse
 import json
 import math
 import os
+import re
+import shutil
 import sys
 import threading
 import time
@@ -60,6 +63,43 @@ def fit_prompt(prompt: list[int], answer_len: int, cutoff: int) -> list[int]:
     """The prompt cut as LlamaFactory cuts a training row: its head kept, room left for the answer."""
     room = max(1, cutoff - answer_len)
     return prompt[:room]
+
+
+def auc(scores: list[float], positive: list[bool]) -> float | None:
+    """Mann-Whitney AUC with average ranks for ties, as the pipeline's evaluation computes it."""
+    pos = sum(positive)
+    neg = len(positive) - pos
+    if pos == 0 or neg == 0:
+        return None
+    order = sorted(range(len(scores)), key=lambda i: scores[i])
+    ranks = [0.0] * len(scores)
+    i = 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and scores[order[j + 1]] == scores[order[i]]:
+            j += 1
+        for k in range(i, j + 1):
+            ranks[order[k]] = (i + j) / 2 + 1
+        i = j + 1
+    rank_sum = sum(r for r, p in zip(ranks, positive) if p)
+    return round((rank_sum - pos * (pos + 1) / 2) / (pos * neg), 4)
+
+
+def cheap_wrong(outcome: dict[str, Any]) -> bool | None:
+    """Whether the cheap tier's first sample was wrong: the positive class of the routing AUC."""
+    for name in ("cheap", "low", "flash"):
+        tier = outcome.get(name)
+        if isinstance(tier, dict) and isinstance(tier.get("correct"), bool):
+            return not tier["correct"]
+    return None
+
+
+def choose(candidates: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The checkpoint with the highest validation AUC; a tie goes to the lower validation loss, then the earlier step."""
+    scored = [c for c in candidates if c.get("val_auc") is not None]
+    if not scored:
+        return None
+    return min(scored, key=lambda c: (-c["val_auc"], c["eval_loss"] if c.get("eval_loss") is not None else math.inf, c["step"]))
 
 
 def user_text(messages: list[dict[str, Any]]) -> str:
@@ -230,15 +270,91 @@ def serve(config: dict[str, Any]) -> None:
     ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()
 
 
+def trainer_log(output_dir: str) -> tuple[dict[int, float], int | None]:
+    """Each logged step's validation loss, and the last step, from LlamaFactory's trainer_log.jsonl."""
+    losses: dict[int, float] = {}
+    last: int | None = None
+    try:
+        with open(os.path.join(output_dir, "trainer_log.jsonl"), encoding="utf-8") as f:
+            for line in f:
+                row = json.loads(line) if line.strip() else {}
+                step = row.get("current_steps")
+                if not isinstance(step, int):
+                    continue
+                last = step if last is None else max(last, step)
+                if isinstance(row.get("eval_loss"), (int, float)):
+                    losses[step] = float(row["eval_loss"])
+    except OSError:
+        pass
+    return losses, last
+
+
+# The files of a checkpoint directory that are training state, not the model.
+NOT_MODEL = re.compile(r"^(trainer_state\.json|training_args\.bin|rng_state.*|optimizer.*|scheduler.*)$")
+
+
+def select(config: dict[str, Any]) -> None:
+    """Scores every half-epoch checkpoint of a run on validation, keeps the best by validation AUC
+    (ties by validation loss) as the run's model, and writes the comparison to selection.json."""
+    import torch
+
+    out_dir = config["output_dir"]
+    record: dict[str, Any] = {"metric": "val_auc", "kept": None, "checkpoints": []}
+    steps = sorted(
+        (int(m.group(1)), name) for name in os.listdir(out_dir) if (m := re.fullmatch(r"checkpoint-(\d+)", name)) and os.path.isdir(os.path.join(out_dir, name))
+    )
+    outcomes = {}
+    if os.path.exists(config["outcomes"]):
+        with open(config["outcomes"], encoding="utf-8") as f:
+            outcomes = {o["id"]: o for o in (json.loads(line) for line in f if line.strip())}
+    with open(config["val"], encoding="utf-8") as f:
+        rows = json.load(f)
+    labelled = [(row, cheap_wrong(outcomes[row["id"]])) for row in rows if row.get("id") in outcomes]
+    labelled = [(row, wrong) for row, wrong in labelled if wrong is not None]
+    losses, last = trainer_log(out_dir)
+    # The run's final model is in the output directory itself, a candidate like the others.
+    candidates = [(step, os.path.join(out_dir, name)) for step, name in steps]
+    if last is not None and last not in {step for step, _ in steps}:
+        candidates.append((last, out_dir))
+    if len(candidates) < 2 or not labelled:
+        record["reason"] = "fewer than two checkpoints" if len(candidates) < 2 else "no validation outcomes"
+        print(f"selection skipped: {record['reason']}; the last checkpoint is kept", flush=True)
+    else:
+        for step, path in candidates:
+            model = {**config["model"], ("adapter_name_or_path" if config["model"].get("finetuning_type") == "lora" else "model_name_or_path"): path}
+            scorer = Scorer({**config, "model": model})
+            scores = [scorer.score(row_text(row))[0] for row, _ in labelled]
+            value = auc(scores, [wrong for _, wrong in labelled])
+            record["checkpoints"].append({"step": step, "val_auc": value, "eval_loss": losses.get(step)})
+            print(f"checkpoint {step}: validation AUC {value}, validation loss {losses.get(step)}", flush=True)
+            del scorer
+            torch.cuda.empty_cache()
+        kept = choose(record["checkpoints"])
+        if kept is not None:
+            source = dict(candidates)[kept["step"]]
+            if source != out_dir:
+                for name in os.listdir(source):
+                    if not NOT_MODEL.match(name) and os.path.isfile(os.path.join(source, name)):
+                        shutil.copy2(os.path.join(source, name), os.path.join(out_dir, name))
+            record["kept"] = kept
+            print(f"kept checkpoint {kept['step']} (validation AUC {kept['val_auc']})", flush=True)
+        for _, name in steps:
+            shutil.rmtree(os.path.join(out_dir, name), ignore_errors=True)
+    with open(os.path.join(out_dir, "selection.json"), "w", encoding="utf-8") as f:
+        json.dump(record, f, indent=2)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("command", choices=["predict", "serve"])
+    parser.add_argument("command", choices=["predict", "serve", "select"])
     parser.add_argument("--config", required=True)
     args = parser.parse_args()
     with open(args.config, encoding="utf-8") as f:
         config = json.load(f)
     if args.command == "predict":
         predict(config)
+    elif args.command == "select":
+        select(config)
     else:
         serve(config)
 

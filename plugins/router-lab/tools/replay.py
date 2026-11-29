@@ -20,6 +20,7 @@ import json
 import random
 import sys
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -31,8 +32,39 @@ from router_lab.prompts import ANSWER_SYSTEM_PROMPT, render_question
 
 
 
-REQUEST_TIMEOUT_S = 600.0
+# Longer than the gateway's own upstream timeout (900 s), so the gateway always answers first and
+# says what happened upstream.
+REQUEST_TIMEOUT_S = 960.0
 MAX_FAILED = 3
+
+
+def diagnose(status: int | None, body: Any, error: str | None = None) -> dict[str, Any]:
+    """Who failed a request, from the gateway's answer: the upstream provider (the gateway says so,
+    or passes the provider's own error status through) or the gateway itself."""
+    if status is None:
+        # The gateway did not answer within a minute past its own upstream timeout, or not at all.
+        return {"gateway_status": None, "upstream_status": None, "fault": "gateway", "message": error or "no answer"}
+    err = body.get("error") if isinstance(body, dict) else None
+    message = err.get("message") if isinstance(err, dict) else None
+    if isinstance(err, dict) and err.get("type") == "router_lab_error":
+        text = str(message or "")
+        if text.startswith("upstream unreachable: "):
+            return {"gateway_status": status, "upstream_status": f"no response ({text.split(': ', 1)[1]})", "fault": "upstream", "message": text}
+        if text.startswith("upstream returned HTTP "):
+            code = text.split("HTTP ", 1)[1].split()[0]
+            return {"gateway_status": status, "upstream_status": int(code) if code.isdigit() else code, "fault": "upstream", "message": text}
+        return {"gateway_status": status, "upstream_status": None, "fault": "gateway", "message": text}
+    # Anything else is the provider's own error, passed through with its status.
+    found = {k: v for k, v in (err or {}).items() if k in ("code", "type", "request_id")} if isinstance(err, dict) else {}
+    upstream_id = body.get("id") if isinstance(body, dict) else None
+    return {
+        "gateway_status": status,
+        "upstream_status": status,
+        "fault": "upstream",
+        "message": message,
+        **({"upstream_request_id": upstream_id} if upstream_id else {}),
+        **found,
+    }
 
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
     if not path.exists():
@@ -108,9 +140,9 @@ def main(argv: list[str] | None = None) -> int:
     def totals() -> dict[str, Any]:
         return {"done": done, "failed": len(failed), "spent_cny": round(spent, 6), "if_strong_cny": round(if_strong, 6), "requests": done, "reasoning_tokens": reasoning}
 
-    # A question the gateway does not answer (a hung or failed upstream call) is counted and
-    # skipped; the replay gives up after MAX_FAILED of them. The longest strong-tier answer in the
-    # labeling took under 5 minutes, so 10 minutes is ample for one.
+    # A question the gateway does not answer (a hung or failed upstream call) is counted, logged
+    # with its request id, the upstream status and whose fault it was, and skipped; the replay
+    # gives up after MAX_FAILED of them.
     with httpx.Client(timeout=httpx.Timeout(REQUEST_TIMEOUT_S, connect=10.0), trust_env=False) as client:
         for i, (candidate, outcome) in enumerate(items):
             question = render_question(candidate)
@@ -131,14 +163,32 @@ def main(argv: list[str] | None = None) -> int:
             if temperature is not None:
                 body["temperature"] = temperature
             t0 = time.monotonic()
+            request_id = f"replay-{uuid.uuid4().hex[:16]}"
+            resp = None
             try:
-                resp = client.post(url, json=body)
+                resp = client.post(url, json=body, headers={"x-request-id": request_id})
                 problem = None if resp.status_code == 200 else f"the gateway answered HTTP {resp.status_code}"
             except httpx.HTTPError as e:
                 problem = f"the gateway did not answer: {type(e).__name__}"
             if problem is not None:
-                failed.append({"id": candidate["id"], "error": problem})
-                events.log(f"question {i + 1} ({candidate['id']}) skipped: {problem}")
+                try:
+                    answer = resp.json() if resp is not None else None
+                except ValueError:
+                    answer = None
+                why = diagnose(resp.status_code if resp is not None else None, answer, problem)
+                entry = {
+                    "id": candidate["id"],
+                    "request_id": request_id,
+                    "error": problem,
+                    "tier": resp.headers.get("x-router-tier") if resp is not None else None,
+                    "elapsed_s": round(time.monotonic() - t0, 1),
+                    **why,
+                }
+                failed.append(entry)
+                events.log(
+                    f"question {i + 1} ({candidate['id']}) skipped: request {request_id}, gateway status {why['gateway_status']}, "
+                    f"upstream status {why['upstream_status']}, fault: {why['fault']} ({why.get('message')})"
+                )
                 if len(failed) >= MAX_FAILED:
                     stopped = "failures"
                     break
@@ -162,7 +212,15 @@ def main(argv: list[str] | None = None) -> int:
                 total=len(items),
                 correct=correct,
                 accuracy=round(correct / done, 4),
-                last={"id": candidate["id"], "tier": "strong" if strong else "cheap", "score": router.get("score"), "correct": ok, "latency_ms": int((time.monotonic() - t0) * 1000)},
+                last={
+                    "id": candidate["id"],
+                    "request_id": request_id,
+                    "upstream_id": data.get("id"),
+                    "tier": "strong" if strong else "cheap",
+                    "score": router.get("score"),
+                    "correct": ok,
+                    "latency_ms": int((time.monotonic() - t0) * 1000),
+                },
                 **totals(),
             )
     if done == 0:

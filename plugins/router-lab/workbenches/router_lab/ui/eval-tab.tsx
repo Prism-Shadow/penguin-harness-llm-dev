@@ -26,7 +26,7 @@ import { cny, DASH, fixed, int, pct, signedPct } from "./format.js";
 import { usePoll, useWidth } from "./hooks.js";
 import { ErrorNotice, JobLine } from "./job-line.js";
 import { CostCurve } from "./cost-curve.js";
-import type { MetricsView, ScoreHistogram as ScoreHistogramData } from "./metrics.js";
+import type { MetricsView, OperatingCurve, ScoreHistogram as ScoreHistogramData } from "./metrics.js";
 import { ScoreHistogram } from "./score-histogram.js";
 import { POLICIES } from "./metrics.js";
 import type { Job } from "./types.js";
@@ -60,7 +60,7 @@ export function EvalTab({ s, t, overview, selection, checkpoints, refresh }: Tab
   const [metrics] = usePoll(
     () =>
       run && shown
-        ? get<{ summary: MetricsView | null; histogram: ScoreHistogramData | null }>(`/runs/${run.id}/metrics/${shown}`)
+        ? get<{ summary: MetricsView | null; histogram: ScoreHistogramData | null; operating: OperatingCurve | null }>(`/runs/${run.id}/metrics/${shown}`)
         : Promise.resolve(null),
     0,
     [run?.id, shown, evalJob?.status],
@@ -91,6 +91,7 @@ export function EvalTab({ s, t, overview, selection, checkpoints, refresh }: Tab
 
   const view = metrics.state === "ready" ? (metrics.value?.summary ?? null) : null;
   const histogram = metrics.state === "ready" ? (metrics.value?.histogram ?? null) : null;
+  const operating = metrics.state === "ready" ? (metrics.value?.operating ?? null) : null;
   return (
     <div className="rl-stack">
       <RuledSection title={s.evaluate.pickTitle}>
@@ -140,13 +141,25 @@ export function EvalTab({ s, t, overview, selection, checkpoints, refresh }: Tab
       </RuledSection>
 
       <RuledSection title={s.evaluate.metricsFor} actions={view?.threshold != null ? <span className="rl-muted rl-num">{s.evaluate.thresholdUsed(fixed(view.threshold, 2))}</span> : undefined}>
-        {view ? <Results s={s} t={t} view={view} histogram={histogram} /> : <EmptyState title={ckpt.predictions ? s.evaluate.noMetrics : s.evaluate.needPredictions} dashed />}
+        {view ? <Results s={s} t={t} view={view} histogram={histogram} operating={operating} /> : <EmptyState title={ckpt.predictions ? s.evaluate.noMetrics : s.evaluate.needPredictions} dashed />}
       </RuledSection>
     </div>
   );
 }
 
-function Results({ s, t, view, histogram }: { s: TabProps["s"]; t: TabProps["t"]; view: MetricsView; histogram: ScoreHistogramData | null }) {
+function Results({
+  s,
+  t,
+  view,
+  histogram,
+  operating,
+}: {
+  s: TabProps["s"];
+  t: TabProps["t"];
+  view: MetricsView;
+  histogram: ScoreHistogramData | null;
+  operating: OperatingCurve | null;
+}) {
   const p = view.policies;
   const [ref, width] = useWidth<HTMLDivElement>();
   const [histRef, histWidth] = useWidth<HTMLDivElement>();
@@ -184,9 +197,50 @@ function Results({ s, t, view, histogram }: { s: TabProps["s"]; t: TabProps["t"]
                 width={width}
                 labels={s.evaluate.curveLabels(t)}
                 captions={{ x: s.evaluate.curveCaptionX, y: s.evaluate.curveCaptionY, sweep: s.evaluate.sweep }}
+                reference={operating?.reference ? { ...operating.reference, label: s.evaluate.referenceMark } : null}
               />
             ) : null}
           </div>
+          {operating ? (
+            <>
+              <h3 className="rl-h3 rl-after-table">{s.evaluate.operatingTitle}</h3>
+              <Table size="sm">
+                <TableHead>
+                  <TableHeaderCell>{s.evaluate.operatingCol.point}</TableHeaderCell>
+                  <TableHeaderCell align="right">{s.evaluate.operatingCol.threshold}</TableHeaderCell>
+                  <TableHeaderCell align="right">{s.evaluate.operatingCol.accuracy}</TableHeaderCell>
+                  <TableHeaderCell align="right">{s.evaluate.operatingCol.savings(t)}</TableHeaderCell>
+                </TableHead>
+                <TableBody>
+                  {operating.tuned ? (
+                    <TableRow>
+                      <TableCell>{s.evaluate.operatingTuned}</TableCell>
+                      <TableCell numeric>{fixed(operating.tuned.threshold, 2)}</TableCell>
+                      <TableCell numeric>{pct(operating.tuned.accuracy)}</TableCell>
+                      <TableCell numeric>{pct(operating.tuned.savingsPercent / 100)}</TableCell>
+                    </TableRow>
+                  ) : null}
+                  <TableRow>
+                    <TableCell>{s.evaluate.operatingReference}</TableCell>
+                    {operating.reference ? (
+                      <>
+                        <TableCell numeric>{fixed(operating.reference.threshold, 2)}</TableCell>
+                        <TableCell numeric>{pct(operating.reference.accuracy)}</TableCell>
+                        <TableCell numeric>{pct(operating.reference.savingsPercent / 100)}</TableCell>
+                      </>
+                    ) : (
+                      <>
+                        <TableCell numeric>{DASH}</TableCell>
+                        <TableCell numeric>{DASH}</TableCell>
+                        <TableCell numeric>{DASH}</TableCell>
+                      </>
+                    )}
+                  </TableRow>
+                </TableBody>
+              </Table>
+              {operating.reference ? null : <p className="rl-muted">{s.evaluate.operatingNever(t)}</p>}
+            </>
+          ) : null}
         </div>
         <div className="rl-cell rl-scroll-x">
           <Table size="sm">

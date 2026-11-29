@@ -12,7 +12,7 @@ import type { DockerSpec, ProcessSpec } from "./jobs.js";
 import { shQuote } from "./jobs.js";
 import { answerArgv, collectArgv, evaluateArgv, labelArgv, serveArgv } from "./pipeline.js";
 import type { DatasetNames, Method, Scheduler, TrainArgs } from "./recipes.js";
-import { API_PORT_IN, datasetNames, dockerRunArgv, IN, predictYaml, scoreConfig, trainDefaults, trainYaml } from "./recipes.js";
+import { API_PORT_IN, datasetNames, dockerRunArgv, IN, predictYaml, scoreConfig, selectConfig, trainDefaults, trainYaml } from "./recipes.js";
 import type { ModelRef } from "./recipes.js";
 import type { RunMeta, Settings } from "./types.js";
 import { balanceComment, balancedDataset } from "./balance.js";
@@ -272,6 +272,10 @@ export function trainPlan(env: Env, meta: RunMeta, body: unknown, existing: read
   const yaml = balanced
     ? balanceComment(balanced, names.train) + trainYaml(args, { ...names, train: balanced.dataset }, model.ref, rows)
     : trainYaml(args, names, model.ref, rows);
+  const selecting =
+    args.evalOnVal && names.val !== null
+      ? selectConfig({ method: args.method, dir: `${IN.run}/checkpoints/${args.name}`, base: model.ref }, info[names.val]?.file_name ?? `${names.val}.json`)
+      : null;
   return {
     type: "docker",
     spec: {
@@ -281,8 +285,12 @@ export function trainPlan(env: Env, meta: RunMeta, body: unknown, existing: read
         ? { ...args, dataset: balanced.dataset, rows: balanced.rowsAfter, repeated: Object.fromEntries(balanced.byLabel.map((l) => [l.label, l.repeated])) }
         : { ...args },
       gpu: env.settings.trainGpu,
-      files: { "train.yaml": yaml },
-      docker: { ...dockerCommon(env, dir, true), script: `llamafactory-cli train ${IN.job}/train.yaml` },
+      files: selecting ? { "train.yaml": yaml, "score.py": scorerScript(env), "select.json": selecting } : { "train.yaml": yaml },
+      docker: {
+        ...dockerCommon(env, dir, true),
+        // After training, the checkpoint kept is the one with the best validation AUC.
+        script: `llamafactory-cli train ${IN.job}/train.yaml${selecting ? ` && python ${IN.job}/score.py select --config ${IN.job}/select.json` : ""}`,
+      },
     },
   };
 }
