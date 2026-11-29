@@ -1,11 +1,11 @@
-{"id": "supergpqa:1d107b258b384df5ab7c3017c1772ef6", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
+{"id": "supergpqa:1d107b258b384df5ab7c3017c1772ef6", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "val"}
 {"id": "mmlu_pro:11303", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "math500:test/intermediate_algebra/1544.json", "source": "math500", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "test"}
 {"id": "aime2025:I-06", "source": "aime2025", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
-{"id": "bigmath:c7c6755b67e27a5e", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "bigmath:c7c6755b67e27a5e", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:958142", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
-{"id": "supergpqa:d17f1719450d4c77afc3ceff6743a8a7", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "mmlu_pro:3743", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "supergpqa:d17f1719450d4c77afc3ceff6743a8a7", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
+{"id": "mmlu_pro:3743", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "math500:test/algebra/1082.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "aime2025:II-10", "source": "aime2025", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "bigmath:2acc227ded0276c6", "source": "bigmath", "cheap_correct": 2, "strong_correct": false, "difficulty": 0.33, "split": "test"}
@@ -22,7 +22,7 @@
 {"id": "aime2025:II-04", "source": "aime2025", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "test"}
 {"id": "bigmath:41c3eb16eb976b5f", "source": "bigmath", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
 {"id": "webinstruct:616111", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
-{"id": "supergpqa:22efab27900e46a5b8a746fe3b41bc80", "source": "supergpqa", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
+{"id": "supergpqa:22efab27900e46a5b8a746fe3b41bc80", "source": "supergpqa", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "val"}
 {"id": "mmlu_pro:744", "source": "mmlu_pro", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
 {"id": "math500:test/intermediate_algebra/2146.json", "source": "math500", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "aime2025:I-08", "source": "aime2025", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "test"}
@@ -71,14 +71,14 @@
 {"id": "bigmath:8ca33672a8fa65b7", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:471868", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
 {"id": "supergpqa:8cd24612957d419ba2004dbe384acb7e", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
-{"id": "mmlu_pro:2524", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "mmlu_pro:2524", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "math500:test/counting_and_probability/1003.json", "source": "math500", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "test"}
 {"id": "aime2025:I-01", "source": "aime2025", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:99edba7d9089e15d", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:1766923", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:bfcb738283aa4953a155f36af6729d75", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "mmlu_pro:2679", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "math500:test/geometry/947.json", "source": "math500", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
+{"id": "math500:test/geometry/947.json", "source": "math500", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "val"}
 {"id": "aime2025:II-09", "source": "aime2025", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
 {"id": "bigmath:954007a3d283868d", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:231379", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -99,11 +99,11 @@
 {"id": "math500:test/precalculus/1313.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "aime2025:I-13", "source": "aime2025", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "bigmath:5692f275d4ba8e43", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "webinstruct:811221", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
+{"id": "webinstruct:811221", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
 {"id": "supergpqa:02c0615d92cb45309190321313ba8fb7", "source": "supergpqa", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "train"}
 {"id": "mmlu_pro:9167", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "math500:test/precalculus/1202.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "aime2025:II-06", "source": "aime2025", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
+{"id": "aime2025:II-06", "source": "aime2025", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
 {"id": "bigmath:ab7aca63d804f072", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:757635", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:5db0070191a8433f907ea65783855e95", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
@@ -122,7 +122,7 @@
 {"id": "mmlu_pro:10274", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "math500:test/geometry/283.json", "source": "math500", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "aime2025:I-12", "source": "aime2025", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
-{"id": "bigmath:8150d8f4405e61bb", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "bigmath:8150d8f4405e61bb", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:226815", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:17abc1e70e064cb39560c9c8719c4881", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
 {"id": "mmlu_pro:2940", "source": "mmlu_pro", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
@@ -146,7 +146,7 @@
 {"id": "mmlu_pro:4066", "source": "mmlu_pro", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "test"}
 {"id": "math500:test/intermediate_algebra/1849.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "aime2025:I-10", "source": "aime2025", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
-{"id": "bigmath:cee0f805f2793448", "source": "bigmath", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
+{"id": "bigmath:cee0f805f2793448", "source": "bigmath", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "val"}
 {"id": "webinstruct:1849187", "source": "webinstruct", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
 {"id": "supergpqa:955527acef1a42eca5b94c12e0efd52c", "source": "supergpqa", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "val"}
 {"id": "mmlu_pro:506", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -187,13 +187,13 @@
 {"id": "mmlu_pro:3352", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "math500:test/algebra/2789.json", "source": "math500", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
 {"id": "bigmath:fc81fb43072f1647", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "webinstruct:2035238", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "webinstruct:2035238", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "supergpqa:55353a7fa2b14562849e1744ae0cb90c", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "mmlu_pro:593", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "math500:test/counting_and_probability/389.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:20313cd34247273c", "source": "bigmath", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "val"}
 {"id": "webinstruct:392736", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
-{"id": "supergpqa:6b765adaec4f4da3846cc8f8cdc530cf", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "supergpqa:6b765adaec4f4da3846cc8f8cdc530cf", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "mmlu_pro:1249", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "test"}
 {"id": "math500:test/geometry/846.json", "source": "math500", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
 {"id": "bigmath:7210ed7aa9e2675b", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -211,11 +211,11 @@
 {"id": "supergpqa:66974387b59d44dfa26bf41245d93c3a", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "mmlu_pro:7747", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "math500:test/number_theory/516.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
-{"id": "bigmath:69bae7aa39e8c610", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "webinstruct:27951", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
+{"id": "bigmath:69bae7aa39e8c610", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
+{"id": "webinstruct:27951", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
 {"id": "supergpqa:88bfc6b9e8b34e2e9ce80358939688f0", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "mmlu_pro:5616", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
-{"id": "math500:test/prealgebra/1761.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "math500:test/prealgebra/1761.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:ceefa8d4d25f7829", "source": "bigmath", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
 {"id": "webinstruct:976895", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:8dd27e81c3154a8eb60f46a363fa6807", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
@@ -223,9 +223,9 @@
 {"id": "math500:test/prealgebra/1388.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:172e688c4c493607", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:1538996", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "supergpqa:b558047d4cf145b091dacf39e033a83e", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "supergpqa:b558047d4cf145b091dacf39e033a83e", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "mmlu_pro:11703", "source": "mmlu_pro", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "test"}
-{"id": "math500:test/prealgebra/1512.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "math500:test/prealgebra/1512.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:7f9f4e6459eb721f", "source": "bigmath", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "webinstruct:2024901", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:747d5b98dcad46469e40863442ebc33b", "source": "supergpqa", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
@@ -259,13 +259,13 @@
 {"id": "bigmath:a17856b7fa104933", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "webinstruct:692000", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:68d5d2c7fb5444139d1188962303401b", "source": "supergpqa", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
-{"id": "mmlu_pro:4174", "source": "mmlu_pro", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
+{"id": "mmlu_pro:4174", "source": "mmlu_pro", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
 {"id": "math500:test/precalculus/1281.json", "source": "math500", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
 {"id": "bigmath:fb194cfef8ad2179", "source": "bigmath", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "webinstruct:824868", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:b50943db497f49c988c8922bc5a88626", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "mmlu_pro:6955", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "math500:test/precalculus/675.json", "source": "math500", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
+{"id": "math500:test/precalculus/675.json", "source": "math500", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "val"}
 {"id": "bigmath:7efde2da228ec25c", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "webinstruct:1953314", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:ec77f944d2d74ba3b3cdce8564a7c32d", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
@@ -291,7 +291,7 @@
 {"id": "supergpqa:3302ba3946c749bc8d0310454cc050e6", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "mmlu_pro:1669", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "math500:test/algebra/2214.json", "source": "math500", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
-{"id": "bigmath:0c7cc2348cded30c", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "bigmath:0c7cc2348cded30c", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:1465810", "source": "webinstruct", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:0adb315dcc3c41298aab0ba2272838fd", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "mmlu_pro:11547", "source": "mmlu_pro", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "test"}
@@ -300,7 +300,7 @@
 {"id": "webinstruct:270461", "source": "webinstruct", "cheap_correct": 2, "strong_correct": false, "difficulty": 0.33, "split": "train"}
 {"id": "supergpqa:0bf7e64dedbc4b1cbb44b731fe5b5ec2", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "mmlu_pro:10526", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "math500:test/geometry/473.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "math500:test/geometry/473.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:66f800abca0d3d14", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:407926", "source": "webinstruct", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "train"}
 {"id": "supergpqa:8e7d92ace5594da5a31aabed5b88b07c", "source": "supergpqa", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "train"}
@@ -313,7 +313,7 @@
 {"id": "math500:test/intermediate_algebra/1350.json", "source": "math500", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
 {"id": "bigmath:82e8a2755d55e722", "source": "bigmath", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
 {"id": "webinstruct:1649675", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
-{"id": "supergpqa:950df3915a04434eab77d8f4f0322b84", "source": "supergpqa", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
+{"id": "supergpqa:950df3915a04434eab77d8f4f0322b84", "source": "supergpqa", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "val"}
 {"id": "mmlu_pro:8107", "source": "mmlu_pro", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
 {"id": "math500:test/intermediate_algebra/1151.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:62a943093887b624", "source": "bigmath", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
@@ -324,13 +324,13 @@
 {"id": "bigmath:6bd08cf147a55875", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:1939853", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:b2b1469b45b9407d81d8533a187183ec", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
-{"id": "mmlu_pro:5923", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "mmlu_pro:5923", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "math500:test/number_theory/109.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:fe497b590f14cadf", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "webinstruct:1077448", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:4be4171dc2c1461da586bf095121d0c8", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "val"}
 {"id": "mmlu_pro:9456", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "math500:test/prealgebra/1804.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "math500:test/prealgebra/1804.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:1e66c9ff2f659667", "source": "bigmath", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "webinstruct:641291", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:e635ae7c804a434fa2d7a1b63100a1b9", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -339,7 +339,7 @@
 {"id": "bigmath:ff1add8a243db5a4", "source": "bigmath", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "webinstruct:1013014", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "supergpqa:541b4e69cd3e4ed4aa9d0319599765e5", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
-{"id": "mmlu_pro:7961", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "mmlu_pro:7961", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "math500:test/prealgebra/1423.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:45f44d2939607bb6", "source": "bigmath", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
 {"id": "webinstruct:1613994", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
@@ -369,7 +369,7 @@
 {"id": "bigmath:25cc0cdf239ea466", "source": "bigmath", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "webinstruct:561083", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "supergpqa:e1aa695995144a618bdea14e304102a1", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "mmlu_pro:2518", "source": "mmlu_pro", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
+{"id": "mmlu_pro:2518", "source": "mmlu_pro", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "val"}
 {"id": "math500:test/counting_and_probability/1114.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:c566ba09096a36dc", "source": "bigmath", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
 {"id": "webinstruct:2023258", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -391,16 +391,16 @@
 {"id": "supergpqa:4b93c6cbd5f04ad98c07e3b91a0acdb6", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "mmlu_pro:1525", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "math500:test/intermediate_algebra/752.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "bigmath:11d49b0fc76bdb4a", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "bigmath:11d49b0fc76bdb4a", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:373516", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "supergpqa:98d7de28f7774831aaeadfa90a15b6c5", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
 {"id": "mmlu_pro:3663", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "math500:test/intermediate_algebra/1410.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:9143cafa072814a0", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "webinstruct:824189", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "webinstruct:824189", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "supergpqa:6894cc10a43b482ab50a552a22144e53", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "test"}
 {"id": "mmlu_pro:7538", "source": "mmlu_pro", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
-{"id": "math500:test/intermediate_algebra/190.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "math500:test/intermediate_algebra/190.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:d51e8d141acf01b5", "source": "bigmath", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "webinstruct:1867472", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:2e1738795281443cbc6067913cc2162b", "source": "supergpqa", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
@@ -447,9 +447,9 @@
 {"id": "mmlu_pro:84", "source": "mmlu_pro", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "math500:test/precalculus/1056.json", "source": "math500", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
 {"id": "bigmath:47c7e75c09ebe4d4", "source": "bigmath", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
-{"id": "webinstruct:1680170", "source": "webinstruct", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
+{"id": "webinstruct:1680170", "source": "webinstruct", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "val"}
 {"id": "supergpqa:3257e6ae43e44190923abba40d353745", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
-{"id": "mmlu_pro:139", "source": "mmlu_pro", "cheap_correct": 2, "strong_correct": false, "difficulty": 0.33, "split": "train"}
+{"id": "mmlu_pro:139", "source": "mmlu_pro", "cheap_correct": 2, "strong_correct": false, "difficulty": 0.33, "split": "val"}
 {"id": "math500:test/precalculus/1172.json", "source": "math500", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
 {"id": "bigmath:3e2d6caf8db2fd0e", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:1697928", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -460,8 +460,8 @@
 {"id": "webinstruct:1456965", "source": "webinstruct", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
 {"id": "supergpqa:3555e3240a7d46979f1678242621ff53", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "test"}
 {"id": "mmlu_pro:10711", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "math500:test/algebra/853.json", "source": "math500", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
-{"id": "bigmath:901834d5ff885883", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "math500:test/algebra/853.json", "source": "math500", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
+{"id": "bigmath:901834d5ff885883", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:1226081", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:62bb7f79512f4d429539705b0848dcf9", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "mmlu_pro:10431", "source": "mmlu_pro", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "train"}
@@ -473,7 +473,7 @@
 {"id": "math500:test/number_theory/203.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:28746b1d606de57b", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:614333", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
-{"id": "supergpqa:0461c494b5a246ba9113f307d547c7ae", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
+{"id": "supergpqa:0461c494b5a246ba9113f307d547c7ae", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "val"}
 {"id": "mmlu_pro:8293", "source": "mmlu_pro", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "math500:test/number_theory/156.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "bigmath:54bf1a5bdb3749af", "source": "bigmath", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
@@ -503,7 +503,7 @@
 {"id": "math500:test/algebra/2593.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:7daea66867c4e020", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:1641947", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
-{"id": "supergpqa:2da7142e483144b094a5dd96e7f88424", "source": "supergpqa", "cheap_correct": 2, "strong_correct": false, "difficulty": 0.33, "split": "train"}
+{"id": "supergpqa:2da7142e483144b094a5dd96e7f88424", "source": "supergpqa", "cheap_correct": 2, "strong_correct": false, "difficulty": 0.33, "split": "val"}
 {"id": "mmlu_pro:10183", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "math500:test/geometry/221.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:7c91728129320d5f", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
@@ -519,7 +519,7 @@
 {"id": "bigmath:3260967f8af5562d", "source": "bigmath", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
 {"id": "webinstruct:1918709", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:841f00ab5c10476cb0294e61905327c8", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
-{"id": "mmlu_pro:11261", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "mmlu_pro:11261", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "math500:test/algebra/1936.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:44e827240f8c804d", "source": "bigmath", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "webinstruct:2014745", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
@@ -541,13 +541,13 @@
 {"id": "supergpqa:0d34568c6563463689d06cb16271cc38", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "test"}
 {"id": "mmlu_pro:6009", "source": "mmlu_pro", "cheap_correct": 2, "strong_correct": false, "difficulty": 0.33, "split": "train"}
 {"id": "math500:test/counting_and_probability/377.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "bigmath:5b2c5e4bb9a943a6", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "bigmath:5b2c5e4bb9a943a6", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:867534", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
 {"id": "supergpqa:717400e0842e41e78ef6c4e95accf740", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "mmlu_pro:8819", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "math500:test/counting_and_probability/181.json", "source": "math500", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "bigmath:697226a4a807bd58", "source": "bigmath", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
-{"id": "webinstruct:1690878", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "webinstruct:1690878", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "supergpqa:1cd9225b1e9e4399bda795b2a67cdc4b", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "mmlu_pro:5550", "source": "mmlu_pro", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "math500:test/geometry/1140.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -583,10 +583,10 @@
 {"id": "math500:test/algebra/988.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:a1b35a24af177f9b", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "webinstruct:1901785", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
-{"id": "supergpqa:2adebd4f0bb84fa49c4ee079d3e57185", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "supergpqa:2adebd4f0bb84fa49c4ee079d3e57185", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "mmlu_pro:7124", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "math500:test/counting_and_probability/1060.json", "source": "math500", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "test"}
-{"id": "bigmath:5d74ea80ba7d06af", "source": "bigmath", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "train"}
+{"id": "bigmath:5d74ea80ba7d06af", "source": "bigmath", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "val"}
 {"id": "webinstruct:1505490", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:2e865a1b6a2946cda01b7a314c3d056a", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "mmlu_pro:12194", "source": "mmlu_pro", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "train"}
@@ -605,7 +605,7 @@
 {"id": "webinstruct:1019835", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "supergpqa:fc2287307536474ead9d65a3bbcd21a9", "source": "supergpqa", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "train"}
 {"id": "mmlu_pro:1282", "source": "mmlu_pro", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "train"}
-{"id": "math500:test/number_theory/149.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "math500:test/number_theory/149.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:301dee6dd7bc921e", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:1494290", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:e9b6dd203aa54f248e71274eb5944c61", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
@@ -675,7 +675,7 @@
 {"id": "webinstruct:37156", "source": "webinstruct", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "train"}
 {"id": "supergpqa:4b709b7ce1c147ccb2b0116664b259a4", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "mmlu_pro:10712", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
-{"id": "math500:test/geometry/795.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "math500:test/geometry/795.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:ed4919c0102e9679", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:1167540", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "supergpqa:8337d943f7bd405c90d0fb3e1d8216c9", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "test"}
@@ -686,16 +686,16 @@
 {"id": "supergpqa:ac03d84a7b494ddcac55ba0dec3829b4", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "mmlu_pro:9961", "source": "mmlu_pro", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "test"}
 {"id": "math500:test/prealgebra/1840.json", "source": "math500", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "val"}
-{"id": "bigmath:49f1c8b2e5e53590", "source": "bigmath", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
+{"id": "bigmath:49f1c8b2e5e53590", "source": "bigmath", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
 {"id": "webinstruct:1335942", "source": "webinstruct", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:5e9687509cc64a668221837f63c893e3", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "mmlu_pro:3003", "source": "mmlu_pro", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
 {"id": "math500:test/counting_and_probability/339.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "bigmath:20e9495aed8afa63", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "bigmath:20e9495aed8afa63", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:1747439", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:ec36eccd453e45fd9529f95f4fb818f2", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "mmlu_pro:822", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "math500:test/counting_and_probability/894.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "math500:test/counting_and_probability/894.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:cd113d5540dec584", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:405321", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "supergpqa:1b57a792924940b1b6ea5ea2b81a280b", "source": "supergpqa", "cheap_correct": 2, "strong_correct": false, "difficulty": 0.33, "split": "train"}
@@ -710,11 +710,11 @@
 {"id": "webinstruct:1092668", "source": "webinstruct", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "test"}
 {"id": "supergpqa:de0fe6a5c731450cb7b7af30a98ed68d", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "mmlu_pro:572", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
-{"id": "math500:test/precalculus/826.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "math500:test/precalculus/826.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:f081949084659769", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:1237152", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:9ce80549f10d437f8abd4e3e2da7df85", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
-{"id": "mmlu_pro:513", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "mmlu_pro:513", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "math500:test/precalculus/989.json", "source": "math500", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
 {"id": "bigmath:de2b14a13d34dd59", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:847331", "source": "webinstruct", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "test"}
@@ -756,7 +756,7 @@
 {"id": "supergpqa:4e0b287a421a4b3ca445a45ef6e0d17e", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "mmlu_pro:4739", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "math500:test/algebra/2080.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "bigmath:de59ce0cac1aca5d", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "bigmath:de59ce0cac1aca5d", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:574379", "source": "webinstruct", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "val"}
 {"id": "supergpqa:5ff3881814914056ae1673fa97cf6830", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "test"}
 {"id": "mmlu_pro:9635", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -776,7 +776,7 @@
 {"id": "supergpqa:54f143f011cf4edc826ee85a4ab71e3b", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
 {"id": "mmlu_pro:8911", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "math500:test/intermediate_algebra/1508.json", "source": "math500", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "bigmath:401e527456103d32", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "bigmath:401e527456103d32", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:742813", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "supergpqa:d6f605c53b3c4797924690785e1e0b1d", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "mmlu_pro:5084", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
@@ -795,7 +795,7 @@
 {"id": "bigmath:d6627cc772e5a0ec", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:935576", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:d0fc74cd11664ab2a3dbee8d055afb5d", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
-{"id": "mmlu_pro:1013", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
+{"id": "mmlu_pro:1013", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:8ab431764a8c862c", "source": "bigmath", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
 {"id": "webinstruct:94535", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:49df47a6ed6d4ab6a514519a45db6131", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
@@ -822,7 +822,7 @@
 {"id": "mmlu_pro:10073", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:e3572d4acebd6bca", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:1937316", "source": "webinstruct", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
-{"id": "supergpqa:24d7d03b92b040a1bc59f0853f720a76", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "supergpqa:24d7d03b92b040a1bc59f0853f720a76", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "mmlu_pro:9523", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:ae339f7022a492b9", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "webinstruct:1264032", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -831,7 +831,7 @@
 {"id": "bigmath:81fc69b8c7fbdde9", "source": "bigmath", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
 {"id": "webinstruct:2003462", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:0cc86e0a34584fca8efcc6fcc2945f1e", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "mmlu_pro:3977", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "mmlu_pro:3977", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:7ab366a412d26e62", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "webinstruct:1146743", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "supergpqa:7d1ec1f08bca4977876661a7f57c787e", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
@@ -847,10 +847,10 @@
 {"id": "bigmath:f3f8e45f09a1dde6", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "webinstruct:1716094", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:763f186b89c9449e827fc6547b7827f6", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "mmlu_pro:8541", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "mmlu_pro:8541", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:cde1a8ad6ab45173", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:838706", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
-{"id": "supergpqa:f01775d5fd524f82b7a6511ed9b1d0cb", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
+{"id": "supergpqa:f01775d5fd524f82b7a6511ed9b1d0cb", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
 {"id": "mmlu_pro:8431", "source": "mmlu_pro", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "bigmath:328585e3eeb3ea7c", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:1585714", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -860,7 +860,7 @@
 {"id": "webinstruct:1163079", "source": "webinstruct", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:b1baae95f38a4ed8be3d7b0ddb3a5f6d", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "test"}
 {"id": "mmlu_pro:9176", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
-{"id": "bigmath:3ea10aa1308bbbdc", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "bigmath:3ea10aa1308bbbdc", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:1334369", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:02f888d3746847ff9a98308a0196d423", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "test"}
 {"id": "mmlu_pro:11988", "source": "mmlu_pro", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
@@ -872,7 +872,7 @@
 {"id": "webinstruct:285976", "source": "webinstruct", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
 {"id": "supergpqa:c5bc0452236e47068ed4e570875ea4d2", "source": "supergpqa", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
 {"id": "mmlu_pro:715", "source": "mmlu_pro", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
-{"id": "bigmath:5622dbc8830d7767", "source": "bigmath", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
+{"id": "bigmath:5622dbc8830d7767", "source": "bigmath", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "val"}
 {"id": "webinstruct:326534", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:2422e9102e7d4640833d60c90561e426", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
 {"id": "mmlu_pro:1324", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "test"}
@@ -921,11 +921,11 @@
 {"id": "supergpqa:ae62d36bd99c4d858ffb17867f2d281c", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "mmlu_pro:11953", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:67396c9c7f80331e", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
-{"id": "webinstruct:2073579", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "webinstruct:2073579", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "supergpqa:aec109ba676840499edfc2b67ea03e4c", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
 {"id": "mmlu_pro:8084", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:22e98380abb4b5db", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "webinstruct:607039", "source": "webinstruct", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
+{"id": "webinstruct:607039", "source": "webinstruct", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "val"}
 {"id": "supergpqa:e6131319e41a44a4adb4aab1be4c0aaf", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "mmlu_pro:7215", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:6db5ec799a08421c", "source": "bigmath", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
@@ -936,7 +936,7 @@
 {"id": "webinstruct:1321652", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
 {"id": "supergpqa:e4f5c51ce24e4eb5936f0e1f8b0f9caa", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
 {"id": "mmlu_pro:8474", "source": "mmlu_pro", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "test"}
-{"id": "bigmath:1126e38cedbf901f", "source": "bigmath", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
+{"id": "bigmath:1126e38cedbf901f", "source": "bigmath", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "val"}
 {"id": "webinstruct:299731", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
 {"id": "supergpqa:aa5445b67b214f5ca0145aade86b51e4", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "mmlu_pro:5534", "source": "mmlu_pro", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
@@ -951,7 +951,7 @@
 {"id": "bigmath:42d9558b2c6f54a5", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:808825", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:5f160228cf224c7e8297ea4c995287a0", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
-{"id": "mmlu_pro:1467", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "mmlu_pro:1467", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:078340891b9df34f", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:1392230", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "supergpqa:d890d1b7c1cb4523ae9dbd967b62c295", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
@@ -963,16 +963,16 @@
 {"id": "bigmath:e7f7a95278dbcae9", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "webinstruct:539152", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "supergpqa:0d8ebcc9ea324bf9bc637e97deb220da", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
-{"id": "mmlu_pro:3717", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "mmlu_pro:3717", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:d796a897e421ce3a", "source": "bigmath", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
-{"id": "webinstruct:1201570", "source": "webinstruct", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
+{"id": "webinstruct:1201570", "source": "webinstruct", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "val"}
 {"id": "supergpqa:28a2740e95a5470abed0955f675015f8", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "mmlu_pro:10648", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "bigmath:71cc9c7a4a6948db", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:1534271", "source": "webinstruct", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "test"}
 {"id": "supergpqa:d3777a6206ec42c5a4bfe84c682e4543", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "mmlu_pro:10500", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
-{"id": "bigmath:c03a4cd2ad292075", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "bigmath:c03a4cd2ad292075", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:1132617", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "supergpqa:f2ac32f4d0e34e9490d0a20500eecdf4", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "mmlu_pro:9285", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -988,7 +988,7 @@
 {"id": "webinstruct:518688", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:e7c5c071c5b848c9b6699a5767bbc586", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "mmlu_pro:11634", "source": "mmlu_pro", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
-{"id": "bigmath:06a91cdfd9dee94d", "source": "bigmath", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
+{"id": "bigmath:06a91cdfd9dee94d", "source": "bigmath", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
 {"id": "webinstruct:656245", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:2a231b0a1fdd4509b70611bbe9e0688a", "source": "supergpqa", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
 {"id": "mmlu_pro:9222", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -1006,10 +1006,10 @@
 {"id": "mmlu_pro:9650", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:d6949fbf6a0a99b1", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:1524309", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "supergpqa:302cc694d2ac426caa07568715993c0d", "source": "supergpqa", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
+{"id": "supergpqa:302cc694d2ac426caa07568715993c0d", "source": "supergpqa", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "val"}
 {"id": "mmlu_pro:4442", "source": "mmlu_pro", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "bigmath:3b3a45b236140f3a", "source": "bigmath", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
-{"id": "webinstruct:1329528", "source": "webinstruct", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
+{"id": "webinstruct:1329528", "source": "webinstruct", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "val"}
 {"id": "supergpqa:e8983cff6c714e60b8c33b94134c7de3", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "mmlu_pro:7244", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "bigmath:f29e06c5f75b8ed4", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -1036,7 +1036,7 @@
 {"id": "webinstruct:1233539", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:490d377d61774b03a48eac361cb5e789", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "mmlu_pro:7854", "source": "mmlu_pro", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
-{"id": "bigmath:6a27b90a115aa889", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "bigmath:6a27b90a115aa889", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:363736", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:1bc58f1386a149d9978e41488ed96e44", "source": "supergpqa", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "train"}
 {"id": "mmlu_pro:7022", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
@@ -1044,13 +1044,13 @@
 {"id": "webinstruct:565676", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:bade159c7d9045d79f4bd9d2497c85e3", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
 {"id": "mmlu_pro:6073", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "bigmath:f2a63d1e924518ce", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "bigmath:f2a63d1e924518ce", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:1932501", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:b4824b77747748cf8486b9e948899ef8", "source": "supergpqa", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
 {"id": "mmlu_pro:8451", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:b2ac8de6e0c6492e", "source": "bigmath", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "webinstruct:276862", "source": "webinstruct", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "train"}
-{"id": "supergpqa:f79b2a9e39ae490192afa2b5642f7510", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "supergpqa:f79b2a9e39ae490192afa2b5642f7510", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "mmlu_pro:5728", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:c50476cd7c0b1f30", "source": "bigmath", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "webinstruct:1532002", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -1059,7 +1059,7 @@
 {"id": "bigmath:c2c88f6d7d4cc098", "source": "bigmath", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "test"}
 {"id": "webinstruct:74015", "source": "webinstruct", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "test"}
 {"id": "supergpqa:f8913e2478024d95a372c66e7deab16f", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
-{"id": "mmlu_pro:431", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "mmlu_pro:431", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:8a7320dc605e15f8", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:1214325", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:4bc4e8bacc4b4438b6396d0a73d8031a", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
@@ -1067,8 +1067,8 @@
 {"id": "bigmath:117e0600ec82cc0a", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:1686967", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
 {"id": "supergpqa:38e61c0fcaff4f1ca041119e69991f6c", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "mmlu_pro:9563", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "bigmath:8a4393343303a8c3", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "mmlu_pro:9563", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
+{"id": "bigmath:8a4393343303a8c3", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:368073", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "supergpqa:5df715199c1143eca88a6e102f6afee0", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "mmlu_pro:4014", "source": "mmlu_pro", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -1092,7 +1092,7 @@
 {"id": "webinstruct:674454", "source": "webinstruct", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
 {"id": "supergpqa:ce7f4dccadb240f093af4ea0b0da8ea4", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:62d45c0cc3d9c3eb", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "webinstruct:808484", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
+{"id": "webinstruct:808484", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
 {"id": "supergpqa:07f2e246fc3d4e9aa5b95e443bd74271", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:0cf68f0e75456637", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "webinstruct:588970", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -1112,7 +1112,7 @@
 {"id": "bigmath:cb0ffcce940bde75", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "webinstruct:678251", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "supergpqa:d7f3e483067c48e580130b6e48589b8c", "source": "supergpqa", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "test"}
-{"id": "bigmath:f87136fd1255bc31", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "bigmath:f87136fd1255bc31", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:1979295", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:fd0330823e4c47baa6b3b0934eddbe2a", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "bigmath:4f1265b4a67bb5eb", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
@@ -1120,7 +1120,7 @@
 {"id": "supergpqa:7deb6feb1d4b4260855db0e695d63275", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "test"}
 {"id": "bigmath:cb835881bf1b140b", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:521038", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "supergpqa:6ecffe5579eb4969ba09fa2cc7050bee", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "supergpqa:6ecffe5579eb4969ba09fa2cc7050bee", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:bd4c5a1722068fca", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:1102500", "source": "webinstruct", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
 {"id": "supergpqa:5782e87796cf4070a942d8dcd1e94ae0", "source": "supergpqa", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "train"}
@@ -1132,7 +1132,7 @@
 {"id": "supergpqa:5896ce52822b4fb0931f80426465822f", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "bigmath:459176b23f5e1b84", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:601257", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
-{"id": "supergpqa:5b603dc6b1474b0a97d82c362e68d162", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
+{"id": "supergpqa:5b603dc6b1474b0a97d82c362e68d162", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:0da0ec915d1048c5", "source": "bigmath", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "test"}
 {"id": "webinstruct:494573", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
 {"id": "supergpqa:3cd51b98f6b84ef78bdb8278ac13355c", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
@@ -1142,7 +1142,7 @@
 {"id": "bigmath:489eedc88ba7135d", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:1701618", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:5dc27fe6350e4c5298cae54cf13c8e67", "source": "supergpqa", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "test"}
-{"id": "bigmath:d9169167fcc964f9", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "bigmath:d9169167fcc964f9", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:377061", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:f29bfa9beea047d1bac5eac3fc190c3f", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
 {"id": "bigmath:44a287638a4dbef9", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -1167,14 +1167,14 @@
 {"id": "webinstruct:1975827", "source": "webinstruct", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "test"}
 {"id": "supergpqa:c9e54d3396e943bca97a5ee6cadf4050", "source": "supergpqa", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "test"}
 {"id": "bigmath:4d607aa7ccf48315", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "webinstruct:1642944", "source": "webinstruct", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "train"}
+{"id": "webinstruct:1642944", "source": "webinstruct", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "val"}
 {"id": "supergpqa:cdbe355823734609a78125b14e45d963", "source": "supergpqa", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
 {"id": "bigmath:fbccac537a435ad3", "source": "bigmath", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "webinstruct:174177", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:8a1ff0bba57b40d3940caf5392de00a9", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:5c405f3544f2ecf5", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:189815", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
-{"id": "supergpqa:5a83947f6b634836886c0a660ac7736a", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
+{"id": "supergpqa:5a83947f6b634836886c0a660ac7736a", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "val"}
 {"id": "bigmath:317fd1a8b77c6efb", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:1052813", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:85bdc7fef6b6409caa61914caf180b2c", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -1185,14 +1185,14 @@
 {"id": "webinstruct:1539297", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:7b4d94a1c31e471eb5d04c41f2af9494", "source": "supergpqa", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "train"}
 {"id": "bigmath:f611b7ab939db47e", "source": "bigmath", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
-{"id": "webinstruct:2040411", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "webinstruct:2040411", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "supergpqa:baeee7b8fc874f3c95c7bc7171f0a2e3", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "bigmath:76a9e66f45bffbce", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "webinstruct:233910", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "webinstruct:233910", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "supergpqa:78296fdd2a634f05b9e492ca766c395d", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:cfb44cecdc9773a1", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:724389", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
-{"id": "supergpqa:70450d4c306d463dac9ad1e799530666", "source": "supergpqa", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "train"}
+{"id": "supergpqa:70450d4c306d463dac9ad1e799530666", "source": "supergpqa", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "val"}
 {"id": "bigmath:88aca4bff55aeb20", "source": "bigmath", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "test"}
 {"id": "webinstruct:687107", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "supergpqa:acaa645367004dbfafd6ba1ee37afd11", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
@@ -1230,7 +1230,7 @@
 {"id": "webinstruct:2054880", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
 {"id": "supergpqa:d62103a6d5124400ae6754b778ea99af", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:ace6ce00001fce3b", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "webinstruct:1682892", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "webinstruct:1682892", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "supergpqa:58ce4eb6e07e421b9c952993430c4faf", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "bigmath:22df6af277bdde96", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:2011477", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -1240,7 +1240,7 @@
 {"id": "supergpqa:0067de6679e64ef3865d88af5e0ff743", "source": "supergpqa", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "train"}
 {"id": "bigmath:2c32ac4937934b3c", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:307365", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
-{"id": "supergpqa:70653c17d53b4f34824c81651f6bc806", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
+{"id": "supergpqa:70653c17d53b4f34824c81651f6bc806", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
 {"id": "bigmath:df4e603bbbc9230e", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "webinstruct:1677129", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:6384e12e46a645a7aa34381e659fbad9", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
@@ -1248,7 +1248,7 @@
 {"id": "webinstruct:768125", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "supergpqa:20049a8b42b84013b1c68bca4b9090b4", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "bigmath:9fd86db9a9935006", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "webinstruct:73078", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "webinstruct:73078", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "supergpqa:d68b4363e4694b3daaa7972c33da78e7", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:b5f438b377b2734e", "source": "bigmath", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "test"}
 {"id": "webinstruct:1046308", "source": "webinstruct", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
@@ -1257,7 +1257,7 @@
 {"id": "webinstruct:217469", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:b9f43cc8a6ff4438ab18497fc9bf7cf0", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "bigmath:5c7e490c17b128f1", "source": "bigmath", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
-{"id": "webinstruct:1251143", "source": "webinstruct", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
+{"id": "webinstruct:1251143", "source": "webinstruct", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "val"}
 {"id": "supergpqa:3f6cac22b7744aa286a779cc0bb6c190", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "bigmath:36e5456fd5e706dd", "source": "bigmath", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "webinstruct:1220900", "source": "webinstruct", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "test"}
@@ -1299,7 +1299,7 @@
 {"id": "webinstruct:1446549", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:ac73ff5a0b0549eb81324c15e00277eb", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "bigmath:5132d3740dc3d643", "source": "bigmath", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
-{"id": "webinstruct:746809", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "webinstruct:746809", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "supergpqa:30a6722feef3408eb8fd5d280dae7de2", "source": "supergpqa", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
 {"id": "bigmath:6dd1463706da5ee0", "source": "bigmath", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "train"}
 {"id": "webinstruct:816730", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
@@ -1313,7 +1313,7 @@
 {"id": "webinstruct:2036503", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:1f205f2896ef46e2b4c9fb22dff31ab9", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:81061", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "supergpqa:b3814950720048ebb979c45ea07d39e9", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
+{"id": "supergpqa:b3814950720048ebb979c45ea07d39e9", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
 {"id": "webinstruct:233025", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "test"}
 {"id": "supergpqa:691ec3c8852c46b78ed83b38dde7d2f4", "source": "supergpqa", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "val"}
 {"id": "webinstruct:1724553", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
@@ -1323,7 +1323,7 @@
 {"id": "webinstruct:885135", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
 {"id": "supergpqa:26a39718075f4df0ae5fd4f7031da36b", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:7082", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
-{"id": "supergpqa:bde5b9b098c54932b336f50df28c7be4", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "supergpqa:bde5b9b098c54932b336f50df28c7be4", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:678476", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
 {"id": "supergpqa:e54321b8abbe4e77940f519af883b1ab", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "test"}
 {"id": "webinstruct:1662664", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": "test", "excluded_reason": "both_wrong"}
@@ -1345,7 +1345,7 @@
 {"id": "webinstruct:1638922", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:e58636cfea25493c88a3fe6ccfdc5702", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "webinstruct:119819", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "test"}
-{"id": "supergpqa:e9b7867ba53a470d973b5d8eab1690b9", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
+{"id": "supergpqa:e9b7867ba53a470d973b5d8eab1690b9", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:66464", "source": "webinstruct", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "train"}
 {"id": "supergpqa:ae67d87b0ac64bddbdf7af9db48da6ba", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "webinstruct:559832", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -1357,7 +1357,7 @@
 {"id": "webinstruct:1837486", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:058e2d08be8e4b2e9b2fbc3165cfbf7f", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:1165241", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
-{"id": "supergpqa:7a610644a2074589a4fd3236220a3a76", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "supergpqa:7a610644a2074589a4fd3236220a3a76", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "webinstruct:13953", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:62a24e71dd944a2a9874ec2f6e891279", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "webinstruct:1174210", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
@@ -1368,7 +1368,7 @@
 {"id": "supergpqa:ff619e3889ce4e9dbf8e3b572139ad2b", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:991590", "source": "webinstruct", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:288731edc85b4eceaae17c4ae66fc587", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "train"}
-{"id": "webinstruct:1103106", "source": "webinstruct", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
+{"id": "webinstruct:1103106", "source": "webinstruct", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "val"}
 {"id": "supergpqa:0f384591a8c34fcbadee53fe5bcd1e29", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "webinstruct:2016453", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "supergpqa:1bf0cd613d5d49e696a9791fe7bbf5f7", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
@@ -1386,7 +1386,7 @@
 {"id": "supergpqa:5d0d7b5d79d448c7b2ffdee0247a0296", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "webinstruct:692258", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "supergpqa:146101ead22d4e19b8fc1e3384e9348e", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
-{"id": "webinstruct:1298287", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
+{"id": "webinstruct:1298287", "source": "webinstruct", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
 {"id": "supergpqa:9fcf3826f13f457fb9a6f38c93b77450", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "webinstruct:219713", "source": "webinstruct", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "supergpqa:56dd4232ef5a43de9f6753e9c5ea4682", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
@@ -1398,7 +1398,7 @@
 {"id": "supergpqa:8c5cdbd0fb1b4ca9b74ff08c40aa2377", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:2323ee5cf52d4a37b1ebe638030721cf", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:80e5c0bf1acb4e7a9e214a27d748b57a", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
-{"id": "supergpqa:d6d1484069b2484cbda886a63e3b9f25", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
+{"id": "supergpqa:d6d1484069b2484cbda886a63e3b9f25", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
 {"id": "supergpqa:19b801da26a24ae7b79f06fc9e8d6661", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:630296353ce54861ad1308205961d030", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "supergpqa:bf80b777a4984d9eaf71d62ad0261550", "source": "supergpqa", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "test"}
@@ -1421,7 +1421,7 @@
 {"id": "supergpqa:7a3b7bebf3414839ba1fc43bce954340", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
 {"id": "supergpqa:0405138af63a43a19a5b2bf5a9969434", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:29621f36385c4176aee053e4c617438d", "source": "supergpqa", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
-{"id": "supergpqa:c65d0e2b46f740368d157128803796ad", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
+{"id": "supergpqa:c65d0e2b46f740368d157128803796ad", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
 {"id": "supergpqa:7807d9ecfa04452095fffbeddceba216", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:c64c5b3edc4c40959a7f574b4420676b", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:0431633258554ce2a99081329e1c936a", "source": "supergpqa", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
@@ -1435,9 +1435,9 @@
 {"id": "supergpqa:5f46c275720a4deb89db46b3c07f4e41", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
 {"id": "supergpqa:48dc3f6f2a1443fba7ab7d907c029b2e", "source": "supergpqa", "cheap_correct": 3, "strong_correct": false, "difficulty": 0.0, "split": "test"}
 {"id": "supergpqa:c8e60a6149dc4cbd9dbd794409e32c7e", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
-{"id": "supergpqa:9dbc09e5b8434ebcbbc253127f15cb39", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
-{"id": "supergpqa:c73ea5dedff44dd7b5eca24f8c72a0ee", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
-{"id": "supergpqa:19a15ee70ad24e5abbf94d1d3445341e", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
+{"id": "supergpqa:9dbc09e5b8434ebcbbc253127f15cb39", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
+{"id": "supergpqa:c73ea5dedff44dd7b5eca24f8c72a0ee", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "val"}
+{"id": "supergpqa:19a15ee70ad24e5abbf94d1d3445341e", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "val"}
 {"id": "supergpqa:ad40edf24ca14897a0786c20ac8002c2", "source": "supergpqa", "cheap_correct": 2, "strong_correct": true, "difficulty": 0.33, "split": "train"}
 {"id": "supergpqa:ac4b80efa32741389113d2e7a9594628", "source": "supergpqa", "cheap_correct": 2, "strong_correct": false, "difficulty": 0.33, "split": "train"}
 {"id": "supergpqa:84c32fa298fa41bf8b33e1072264a107", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
@@ -1483,7 +1483,7 @@
 {"id": "supergpqa:76351c4708814560b043e6083deffedd", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "test"}
 {"id": "supergpqa:efaf2b464bd44ee9b39d5c009891cf72", "source": "supergpqa", "cheap_correct": 1, "strong_correct": true, "difficulty": 0.67, "split": "train"}
 {"id": "supergpqa:e83baadbbe204e05bfab33a2e5d4d0e4", "source": "supergpqa", "cheap_correct": 0, "strong_correct": true, "difficulty": 1.0, "split": "train"}
-{"id": "supergpqa:c1c6b869046d497c89045f3ca08b6757", "source": "supergpqa", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "train"}
+{"id": "supergpqa:c1c6b869046d497c89045f3ca08b6757", "source": "supergpqa", "cheap_correct": 1, "strong_correct": false, "difficulty": 0.67, "split": "val"}
 {"id": "supergpqa:055dac3f3d6542e49c44f538d90d7608", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}
 {"id": "supergpqa:9dce39af4e2042da93a9a5b9fc93b72b", "source": "supergpqa", "cheap_correct": 0, "strong_correct": false, "difficulty": 1.0, "split": null, "excluded_reason": "both_wrong"}
 {"id": "supergpqa:4f08481449444aeaaab9878009393fdd", "source": "supergpqa", "cheap_correct": 3, "strong_correct": true, "difficulty": 0.0, "split": "train"}

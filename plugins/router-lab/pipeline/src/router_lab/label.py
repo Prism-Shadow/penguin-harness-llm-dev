@@ -26,7 +26,7 @@ from .grade import grade
 from .plan import CHEAP, CHEAP_SAMPLES, DEFAULT_PLAN, STRONG, PlanEntry, parse_plan, roles, row_key
 from .prices import PRICES
 from .prompts import ROUTER_INSTRUCTION, format_difficulty, render_question
-from .stats import build_stats
+from .stats import LABELS, build_stats
 
 GATE_MIN_ROUTING_SHARE = 0.25
 GATE_MAX_CHEAP_ALWAYS_SHARE = 0.65
@@ -210,6 +210,10 @@ def label(run: Path, val_frac: float, test_size: int, seed: int, events: Events,
     archived = read_jsonl(run / "answers.archived.jsonl")
     stats = build_stats(items, details["calls"], answers, candidates, superseded, archived, {cheap.provider, strong.provider})
     stats["tiers"] = {CHEAP: tier_info(cheap), STRONG: tier_info(strong)}
+    stats["label_hist_by_split"] = {
+        split: {label: sum(1 for r in rows if format_difficulty(r["difficulty"]) == label) for label in LABELS}
+        for split, rows in by_split.items()
+    }
     stats["args"] = {"val_frac": val_frac, "test_size": test_size, "seed": seed}
     g = stats["gates"]
     g["thresholds"] = {

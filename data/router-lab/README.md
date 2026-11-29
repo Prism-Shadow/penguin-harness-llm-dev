@@ -1,4 +1,17 @@
-# Router Lab dataset v1: when hy4-flash without thinking is enough
+# Router Lab dataset v1.1: when hy4-flash without thinking is enough
+
+**v1.1 (2026-11-29):** the non-test items are re-split into **800 train / 200 val** (v1 had
+900 / 100). With 100 validation questions, the 1-point accuracy limit for threshold tuning was a
+single question. The test split is byte-identical to v1: the same 300 ids, the same
+`outcomes_test.jsonl` and the same `router_test.json`. The answers and labels are unchanged; only
+the train/val assignment, `outcomes_val.jsonl`, `stats.json`, the predictions and the metrics
+changed. The SHA-256 hashes of the test split, identical in v1 and v1.1:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| sorted test ids (300, newline-joined) | `5ad368d57a12ca3ed5419bb32a34c1d80c6919aa6e5a666c8791781b77a29761` |
+| `outcomes_test.jsonl` | `48416f917c699a6dd3eaf96ec7d34aec1e111e9eac457f9747962b7d3b36c53a` |
+| `llamafactory/router_test.json` | `771338c70aeedb49557b2e54f2f831ff17a2946d9b3ed875a1f6c2c5c851cdf4` |
 
 Difficulty labels for routing questions between two TokenDance tiers:
 - **cheap:** `hy4-flash` with thinking off, `reasoning_effort: "none"`;
@@ -23,7 +36,7 @@ hy4-flash.
 | all hy4-flash (no thinking) | 60.7% | 0.04 | 99.7% | −11.7 pt |
 | **all hy4** (the baseline) | **72.3%** | **14.76** | – | – |
 | oracle: hy4-flash when its first sample is right, else hy4 | 81.0% | 8.47 | 42.6% | +8.7 pt |
-| the labels as scores, threshold 0.7 tuned on val | 75.3% | 6.91 | **53.2%** | +3.0 pt |
+| the labels as scores, threshold 0.7 tuned on the 200 val questions | 75.3% | 6.91 | **53.2%** | +3.0 pt |
 | random at the same hy4 share (31%) | 64.2% | 4.61 | 68.7% | −8.1 pt |
 
 The labels predictor uses the true difficulty labels, so it is a ceiling for what a router trained
@@ -50,8 +63,8 @@ tiers is real:
 | `answer.json`, `collect.json` | The answering and sampling settings. |
 | `pilots/*/stats.json` | The three 150-question pilots behind the choice of tiers (below). |
 
-`router-lab label --run data/router-lab` reproduces `labeled.jsonl`, the LlamaFactory files, the
-outcomes and `stats.json` exactly.
+`router-lab label --run data/router-lab --val-frac 0.2` reproduces `labeled.jsonl`, the LlamaFactory
+files, the outcomes and `stats.json` exactly. The test split does not depend on `--val-frac`.
 
 ## Why these tiers: three pilots on the same 150 questions
 
@@ -100,18 +113,35 @@ that is counted as unreadable and wrong.
 | Items | 799 | 113 | 113 | 475 |
 
 - **Test:** 300, stratified by (source, hy4-flash correct count, hy4 correct), drawn from all 1,500.
-- **Validation:** 100, 10% of the rest, stratified by (source, hy4-flash correct count).
-- **Train:** 900.
+- **Validation:** 200, 20% of the remaining 1,000 non-excluded items, stratified by (source,
+  hy4-flash correct count).
+- **Train:** 800.
 - **Excluded:** 250 both-wrong items. 200 of them are outside every split, and 50 are in test.
+
+| Split | 0.00 | 0.33 | 0.67 | 1.00 | Total |
+| --- | --- | --- | --- | --- | --- |
+| train | 510 | 72 | 72 | 146 | 800 |
+| val | 129 | 18 | 18 | 35 | 200 |
+| test | 160 | 23 | 23 | 94 | 300 |
+
+Test has more 1.00 labels than train and val, because the 50 both-wrong items it keeps all have
+difficulty 1.00.
 
 | Source | Train | Val | Test | Unused (both wrong) |
 | --- | --- | --- | --- | --- |
-| supergpqa | 257 | 29 | 90 | 74 |
-| mmlu_pro | 154 | 17 | 46 | 8 |
-| math500 | 109 | 12 | 29 | 0 |
-| aime2025 | 17 | 3 | 5 | 5 |
-| bigmath | 191 | 20 | 60 | 29 |
-| webinstruct | 172 | 19 | 70 | 84 |
+| supergpqa | 229 | 57 | 90 | 74 |
+| mmlu_pro | 138 | 33 | 46 | 8 |
+| math500 | 97 | 24 | 29 | 0 |
+| aime2025 | 16 | 4 | 5 | 5 |
+| bigmath | 168 | 43 | 60 | 29 |
+| webinstruct | 152 | 39 | 70 | 84 |
+
+**Threshold tuning on val.** Validation holds no both-wrong items, so its accuracies run higher than
+test's: all-hy4 is 86.0% on val against 72.3% on test. With the labels as scores, every threshold
+from 0.67 up to, but not including, 1.0 routes only difficulty-1.00 questions to hy4. On val that gives 89.5% accuracy and
+saves 75.6% of the all-hy4 cost; it is the cheapest threshold that keeps all-hy4 accuracy, so tuning
+picks 0.7. Lower thresholds raise val accuracy to 91.5% (0.5) or 94.5% (0.3), at 64.4% and 54.2%
+savings.
 
 The router prompt (`instruction`) is `Rate how likely a small fast model is to answer this question
 wrong. Reply with one number between 0 and 1.`. The `input` is the question exactly as the tiers saw

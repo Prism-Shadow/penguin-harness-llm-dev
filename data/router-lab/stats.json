@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T23:36:28+00:00",
+  "generated_at": "2026-11-29T11:34:44+00:00",
   "spend_cny": 81.561614,
   "spend_by_provider_cny": {
     "deepseek": 4.759534,
@@ -37,10 +37,10 @@
       "1.00": 475
     },
     "splits": {
-      "train": 900,
+      "val": 200,
+      "train": 800,
       "test": 300,
-      "unused": 200,
-      "val": 100
+      "unused": 200
     },
     "spend_cny": 75.094055,
     "spend_paid_cny": 75.094055,
@@ -107,10 +107,10 @@
         "1.00": 190
       },
       "splits": {
-        "train": 257,
+        "val": 57,
+        "train": 229,
         "unused": 74,
-        "test": 90,
-        "val": 29
+        "test": 90
       },
       "spend_cny": 31.641534,
       "spend_paid_cny": 31.641534,
@@ -176,10 +176,10 @@
         "1.00": 30
       },
       "splits": {
-        "train": 154,
+        "train": 138,
+        "val": 33,
         "test": 46,
-        "unused": 8,
-        "val": 17
+        "unused": 8
       },
       "spend_cny": 7.8612,
       "spend_paid_cny": 7.8612,
@@ -246,8 +246,8 @@
       },
       "splits": {
         "test": 29,
-        "train": 109,
-        "val": 12
+        "train": 97,
+        "val": 24
       },
       "spend_cny": 2.963695,
       "spend_paid_cny": 2.963695,
@@ -314,9 +314,9 @@
       },
       "splits": {
         "test": 5,
-        "train": 17,
+        "train": 16,
         "unused": 5,
-        "val": 3
+        "val": 4
       },
       "spend_cny": 2.205631,
       "spend_paid_cny": 2.205631,
@@ -382,10 +382,10 @@
         "1.00": 62
       },
       "splits": {
-        "train": 191,
+        "val": 43,
         "test": 60,
-        "unused": 29,
-        "val": 20
+        "train": 168,
+        "unused": 29
       },
       "spend_cny": 8.922152,
       "spend_paid_cny": 8.922152,
@@ -452,9 +452,9 @@
       },
       "splits": {
         "test": 70,
-        "train": 172,
+        "train": 152,
         "unused": 84,
-        "val": 19
+        "val": 39
       },
       "spend_cny": 21.499843,
       "spend_paid_cny": 21.499843,
@@ -509,10 +509,10 @@
     "1.00": 475
   },
   "splits": {
-    "train": 900,
+    "val": 200,
+    "train": 800,
     "test": 300,
-    "unused": 200,
-    "val": 100
+    "unused": 200
   },
   "excluded": {
     "both_wrong": 250
@@ -567,8 +567,28 @@
       }
     }
   },
+  "label_hist_by_split": {
+    "train": {
+      "0.00": 510,
+      "0.33": 72,
+      "0.67": 72,
+      "1.00": 146
+    },
+    "val": {
+      "0.00": 129,
+      "0.33": 18,
+      "0.67": 18,
+      "1.00": 35
+    },
+    "test": {
+      "0.00": 160,
+      "0.33": 23,
+      "0.67": 23,
+      "1.00": 94
+    }
+  },
   "args": {
-    "val_frac": 0.1,
+    "val_frac": 0.2,
     "test_size": 300,
     "seed": 0
   }
