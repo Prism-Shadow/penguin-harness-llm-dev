@@ -33,7 +33,10 @@ function call(method, route, body) {
           authorization: `Bearer ${token}`,
           ...(payload ? { "content-type": "application/json", "content-length": payload.length } : {}),
         },
-        timeout: 120000,
+        // Longer than the workbench's own limit on a playground question (5 minutes): a hard
+        // question through the strong tier's thinking can take minutes, and the answer must come
+        // back through the workbench, which counts it against the live-test budget.
+        timeout: 360000,
       },
       (res) => {
         let text = "";
