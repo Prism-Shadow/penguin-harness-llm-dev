@@ -10,6 +10,9 @@
  *   command line; a second job on the same GPU is refused until the first ends.
  * - A failed container says why (CUDA out of memory, the OOM killer), and a prediction job's
  *   output is joined back to the question ids or the job fails.
+ * - A prediction scores by expected value over the labels with the scorer in the image; greedy
+ *   generation is a separate readout kept for comparison.
+ * - A training run with a validation split keeps its best checkpoint by validation loss.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -209,6 +212,45 @@ describe("a GPU job", () => {
     expect((await l.call("POST", `/runs/${run.id}/steps/predict`, { checkpoint: "done-1" })).status).toBe(202);
   });
 
+  it("keeps the best checkpoint by validation loss, evaluating every half epoch", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    const rows = Array.from({ length: 100 }, (_, i) => ({ id: `t${i}`, instruction: "Rate…", input: `q${i}`, output: "0.00" }));
+    fs.writeFileSync(path.join(run.dir, "llamafactory", "router_train.json"), JSON.stringify(rows));
+    const job = (await l.call("POST", `/runs/${run.id}/steps/train`, {})).body.job;
+    const yaml = fs.readFileSync(path.join(l.docker.only("router-lab-train").jobDir, "train.yaml"), "utf8");
+    // 100 rows at an effective batch of 16 is 7 steps an epoch: evaluated and saved every 4.
+    for (const line of ["eval_dataset: router_val", "eval_strategy: steps", "eval_steps: 4", "save_strategy: steps", "save_steps: 4", "load_best_model_at_end: true", "metric_for_best_model: eval_loss", "greater_is_better: false"])
+      expect(yaml).toMatch(new RegExp(`^${line}$`, "m"));
+
+    // While it trains, the best is the lowest validation loss so far; once it ends, the trainer's own record.
+    const ckptDir = path.join(run.dir, "checkpoints", job.args.name);
+    fs.mkdirSync(ckptDir, { recursive: true });
+    const log = [
+      { current_steps: 4, total_steps: 21, loss: 0.9 },
+      { current_steps: 4, total_steps: 21, eval_loss: 0.31 },
+      { current_steps: 8, total_steps: 21, eval_loss: 0.27 },
+      { current_steps: 12, total_steps: 21, eval_loss: 0.4 },
+    ];
+    fs.writeFileSync(path.join(ckptDir, "trainer_log.jsonl"), log.map((r) => JSON.stringify(r)).join("\n") + "\n");
+    expect((await l.call("GET", `/jobs/${job.id}/loss`)).body.best).toEqual({ step: 8, evalLoss: 0.27 });
+    fs.writeFileSync(path.join(ckptDir, "trainer_state.json"), JSON.stringify({ best_metric: 0.265, best_model_checkpoint: `/work/run/checkpoints/${job.args.name}/checkpoint-8` }));
+    expect((await l.call("GET", `/jobs/${job.id}/loss`)).body.best).toEqual({ step: 8, evalLoss: 0.265 });
+    // A run that kept its last checkpoint (no validation) names no best.
+    fs.writeFileSync(path.join(ckptDir, "trainer_state.json"), JSON.stringify({ best_metric: null, best_model_checkpoint: null }));
+    expect((await l.call("GET", `/jobs/${job.id}/loss`)).body.best).toBeNull();
+  });
+
+  it("keeps the last checkpoint of a run trained without validation", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    await l.call("POST", `/runs/${run.id}/steps/train`, { evalOnVal: false });
+    const yaml = fs.readFileSync(path.join(l.docker.only("router-lab-train").jobDir, "train.yaml"), "utf8");
+    expect(yaml).toMatch(/^save_strategy: epoch$/m);
+    expect(yaml).not.toContain("load_best_model_at_end");
+    expect(yaml).not.toContain("eval_dataset");
+  });
+
   it("says a CUDA out-of-memory failure is one, with what to change", async () => {
     const l = lab();
     const run = await bundled(l);
@@ -229,13 +271,76 @@ describe("a GPU job", () => {
     expect((await l.call("GET", `/jobs/${job.id}`)).body.job.status).toBe("lost");
   });
 
-  it("joins a prediction's output back to the question ids", async () => {
+  it("scores by expected value with the scorer in the image, and joins the scores to the question ids", async () => {
     const l = lab();
     const run = await bundled(l);
     const ckpt = path.join(run.dir, "checkpoints", "full-1");
     fs.mkdirSync(ckpt, { recursive: true });
     fs.writeFileSync(path.join(ckpt, "model.safetensors"), "");
     const job = (await l.call("POST", `/runs/${run.id}/steps/predict`, { checkpoint: "full-1" })).body.job;
+    expect(job.args).toMatchObject({ checkpoint: "full-1", mode: "expected" });
+    const c = l.docker.only("router-lab-predict");
+    expect(c.argv.join(" ")).toContain("python /work/job/score.py predict --config /work/job/score.json");
+    expect(fs.readFileSync(path.join(c.jobDir, "score.py"), "utf8")).toBe("# the router's scorer\n");
+    const config = JSON.parse(fs.readFileSync(path.join(c.jobDir, "score.json"), "utf8"));
+    expect(config).toMatchObject({
+      model: { model_name_or_path: "/work/run/checkpoints/full-1", finetuning_type: "full" },
+      template: "qwen3_5",
+      labels: ["0.00", "0.33", "0.67", "1.00"],
+      predict: [
+        { in: "/work/run/llamafactory/router_val.json", out: "/work/job/val/scores.jsonl" },
+        { in: "/work/run/llamafactory/router_test.json", out: "/work/job/test/scores.jsonl" },
+      ],
+    });
+    const write = (split: string, ids: string[], scores: number[]) => {
+      fs.mkdirSync(path.join(c.jobDir, split), { recursive: true });
+      fs.writeFileSync(
+        path.join(c.jobDir, split, "scores.jsonl"),
+        scores.map((score, i) => JSON.stringify({ index: i, id: ids[i], score, probs: [0.25, 0.25, 0.25, 0.25] })).join("\n") + "\n",
+      );
+    };
+    write("val", IDS.val, [0.12, 0.81]);
+    write("test", IDS.test, [0.05, 0.5, 0.97]);
+    l.docker.finish(c.name, 0);
+
+    expect((await l.call("GET", `/jobs/${job.id}`)).body.job.status).toBe("succeeded");
+    const rows = fs.readFileSync(path.join(run.dir, "predictions", "full-1.jsonl"), "utf8").trim().split("\n").map((r) => JSON.parse(r));
+    expect(rows.map((r) => [r.id, r.split, r.score])).toEqual([
+      [IDS.val[0], "val", 0.12],
+      [IDS.val[1], "val", 0.81],
+      [IDS.test[0], "test", 0.05],
+      [IDS.test[1], "test", 0.5],
+      [IDS.test[2], "test", 0.97],
+    ]);
+    expect(rows[0].probs).toEqual([0.25, 0.25, 0.25, 0.25]);
+    expect((await l.call("GET", `/runs/${run.id}/predictions/full-1`)).body).toMatchObject({ readout: "expected", rows: 5 });
+  });
+
+  it("fails a prediction whose scores belong to other questions", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    const ckpt = path.join(run.dir, "checkpoints", "full-1");
+    fs.mkdirSync(ckpt, { recursive: true });
+    fs.writeFileSync(path.join(ckpt, "model.safetensors"), "");
+    const job = (await l.call("POST", `/runs/${run.id}/steps/predict`, { checkpoint: "full-1" })).body.job;
+    const c = l.docker.only("router-lab-predict");
+    for (const [split, ids] of [["val", ["v2", "v1"]], ["test", IDS.test]] as const) {
+      fs.mkdirSync(path.join(c.jobDir, split), { recursive: true });
+      fs.writeFileSync(path.join(c.jobDir, split, "scores.jsonl"), ids.map((id, i) => JSON.stringify({ index: i, id, score: 0.5 })).join("\n") + "\n");
+    }
+    l.docker.finish(c.name, 0);
+    const settled = (await l.call("GET", `/jobs/${job.id}`)).body.job;
+    expect(settled.status).toBe("failed");
+    expect(settled.error.message).toMatch(/belongs to v2, not v1/);
+  });
+
+  it("keeps greedy generation as a readout of its own, for comparison", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    const ckpt = path.join(run.dir, "checkpoints", "full-1");
+    fs.mkdirSync(ckpt, { recursive: true });
+    fs.writeFileSync(path.join(ckpt, "model.safetensors"), "");
+    const job = (await l.call("POST", `/runs/${run.id}/steps/predict`, { checkpoint: "full-1", mode: "generate" })).body.job;
     const c = l.docker.only("router-lab-predict");
     expect(fs.readFileSync(path.join(c.jobDir, "predict-test.yaml"), "utf8")).toContain("eval_dataset: router_test");
     const write = (split: string, preds: string[]) => {
@@ -247,7 +352,9 @@ describe("a GPU job", () => {
     l.docker.finish(c.name, 0);
 
     expect((await l.call("GET", `/jobs/${job.id}`)).body.job.status).toBe("succeeded");
-    const rows = fs.readFileSync(path.join(run.dir, "predictions", "full-1.jsonl"), "utf8").trim().split("\n").map((r) => JSON.parse(r));
+    // The greedy readout is kept apart: the expected-value predictions are not overwritten.
+    expect(fs.existsSync(path.join(run.dir, "predictions", "full-1.jsonl"))).toBe(false);
+    const rows = fs.readFileSync(path.join(run.dir, "predictions", "full-1.gen.jsonl"), "utf8").trim().split("\n").map((r) => JSON.parse(r));
     expect(rows.map((r) => [r.id, r.score])).toEqual([
       [IDS.val[0], 0.67],
       [IDS.val[1], 0.33],
@@ -255,16 +362,16 @@ describe("a GPU job", () => {
       [IDS.test[1], 1],
       [IDS.test[2], 1],
     ]);
-    expect((await l.call("GET", `/runs/${run.id}/predictions/full-1`)).body).toMatchObject({ rows: 5, unparsed: 1 });
+    expect((await l.call("GET", `/runs/${run.id}/predictions/full-1.gen`)).body).toMatchObject({ readout: "generate", rows: 5, unparsed: 1 });
   });
 
-  it("fails a prediction whose output does not line up with the split", async () => {
+  it("fails a greedy prediction whose output does not line up with the split", async () => {
     const l = lab();
     const run = await bundled(l);
     const ckpt = path.join(run.dir, "checkpoints", "full-1");
     fs.mkdirSync(ckpt, { recursive: true });
     fs.writeFileSync(path.join(ckpt, "model.safetensors"), "");
-    const job = (await l.call("POST", `/runs/${run.id}/steps/predict`, { checkpoint: "full-1" })).body.job;
+    const job = (await l.call("POST", `/runs/${run.id}/steps/predict`, { checkpoint: "full-1", mode: "generate" })).body.job;
     const c = l.docker.only("router-lab-predict");
     for (const split of ["val", "test"]) {
       fs.mkdirSync(path.join(c.jobDir, split), { recursive: true });

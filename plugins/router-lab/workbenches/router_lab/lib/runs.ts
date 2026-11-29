@@ -409,7 +409,42 @@ export function convertPredictions(
   writeFileAtomic(predictionsFile(dir, name), `${out.join("\n")}\n`);
   writeFileAtomic(
     path.join(dir, "predictions", `${name}.meta.json`),
-    `${JSON.stringify({ rows: out.length, unparsed, writtenAt: new Date().toISOString() }, null, 2)}\n`,
+    `${JSON.stringify({ readout: "generate", rows: out.length, unparsed, writtenAt: new Date().toISOString() }, null, 2)}\n`,
   );
   return { rows: out.length, unparsed };
+}
+
+interface ScoreRow {
+  index?: unknown;
+  id?: unknown;
+  score?: unknown;
+  probs?: unknown;
+}
+
+/**
+ * The scorer's output (`tools/score.py`: one `{index, id, score, probs}` per row of a split, in
+ * the split's order) joined to the question ids and written as `<run>/predictions/<name>.jsonl`
+ * (`{id, score, split, probs}`). A row whose id or position does not match the split fails it.
+ */
+export function convertScores(dir: string, name: string, splits: readonly { split: "val" | "test"; file: string; scores: string }[]): ConvertResult {
+  const out: string[] = [];
+  for (const s of splits) {
+    const ids = splitIds(dir, s.file, s.split);
+    const rows = readJsonl<ScoreRow>(s.scores);
+    if (rows.length !== ids.length)
+      throw new Error(`${s.split}: ${rows.length} scores for ${ids.length} rows; the split and the scores do not line up`);
+    rows.forEach((row, i) => {
+      if ((row.index !== undefined && row.index !== i) || (typeof row.id === "string" && row.id !== ids[i]))
+        throw new Error(`${s.split}: score ${i} belongs to ${String(row.id ?? row.index)}, not ${ids[i]}`);
+      if (typeof row.score !== "number" || !Number.isFinite(row.score)) throw new Error(`${s.split}: score ${i} is not a number`);
+      const probs = Array.isArray(row.probs) ? row.probs : null;
+      out.push(JSON.stringify({ id: ids[i], score: row.score, split: s.split, ...(probs ? { probs } : {}) }));
+    });
+  }
+  writeFileAtomic(predictionsFile(dir, name), `${out.join("\n")}\n`);
+  writeFileAtomic(
+    path.join(dir, "predictions", `${name}.meta.json`),
+    `${JSON.stringify({ readout: "expected", rows: out.length, unparsed: 0, writtenAt: new Date().toISOString() }, null, 2)}\n`,
+  );
+  return { rows: out.length, unparsed: 0 };
 }

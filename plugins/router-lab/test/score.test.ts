@@ -1,0 +1,75 @@
+/**
+ * The router's scorer (`tools/score.py`), its arithmetic without a model:
+ *
+ * - The score is the expected value over the labels' values, weighted by their sequence
+ *   probabilities renormalised over the four labels, so it is continuous and stays in [0, 1].
+ * - An answer is scored up to and including its end-of-turn token, never past it.
+ * - A prompt too long for the context keeps its head and leaves room for the answer, as a
+ *   training row is cut.
+ * - The scorer reads the last user message, as the gateway sends it.
+ */
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const TOOLS = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "tools");
+
+/** Calls one of score.py's functions with JSON arguments and returns its JSON result. */
+function call(fn: string, ...args: unknown[]): unknown {
+  const code = `import json, sys; sys.path.insert(0, ${JSON.stringify(TOOLS)}); import score; print(json.dumps(score.${fn}(*json.loads(sys.argv[1]))))`;
+  return JSON.parse(execFileSync("python3", ["-c", code, JSON.stringify(args)], { encoding: "utf8" }));
+}
+
+describe("the expected-value score", () => {
+  const values = [0, 0.33, 0.67, 1];
+
+  it("weights each label's value by its renormalised probability", () => {
+    const logp = [Math.log(0.4), Math.log(0.1), Math.log(0.1), Math.log(0.2)];
+    const [score, probs] = call("expected_score", logp, values) as [number, number[]];
+    expect(probs.map((p) => Number(p.toFixed(6)))).toEqual([0.5, 0.125, 0.125, 0.25]);
+    expect(score).toBeCloseTo(0.125 * 0.33 + 0.125 * 0.67 + 0.25, 9);
+  });
+
+  it("is the same for log-probabilities shifted together, however small they are", () => {
+    const [a] = call("expected_score", [-1, -2, -3, -4], values) as [number];
+    const [b] = call("expected_score", [-1001, -1002, -1003, -1004], values) as [number];
+    expect(b).toBeCloseTo(a, 12);
+  });
+
+  it("runs from 0 for a sure 0.00 to 1 for a sure 1.00", () => {
+    expect((call("expected_score", [0, -80, -80, -80], values) as [number])[0]).toBeCloseTo(0, 12);
+    expect((call("expected_score", [-80, -80, -80, 0], values) as [number])[0]).toBeCloseTo(1, 12);
+  });
+
+  it("refuses a log-probability count that does not match the labels", () => {
+    expect(() => call("expected_score", [0, 0], values)).toThrow();
+  });
+
+  it("reads each label's value from the label itself", () => {
+    expect(call("label_values", ["0.00", "0.33", "0.67", "1.00"])).toEqual(values);
+  });
+});
+
+describe("what is scored", () => {
+  it("scores an answer up to and including its end-of-turn token", () => {
+    expect(call("cut_at_end", [15, 13, 15, 15, 99, 198], 99)).toEqual([15, 13, 15, 15, 99]);
+    expect(call("cut_at_end", [15, 13], 99)).toEqual([15, 13]);
+  });
+
+  it("keeps a long prompt's head and leaves room for the answer", () => {
+    expect(call("fit_prompt", [1, 2, 3, 4, 5, 6], 2, 5)).toEqual([1, 2, 3]);
+    expect(call("fit_prompt", [1, 2, 3], 2, 2048)).toEqual([1, 2, 3]);
+  });
+
+  it("reads the last user message, as text or text parts", () => {
+    expect(call("user_text", [{ role: "system", content: "s" }, { role: "user", content: "first" }, { role: "assistant", content: "a" }, { role: "user", content: "last" }])).toBe("last");
+    expect(call("user_text", [{ role: "user", content: [{ type: "text", text: "a" }, { type: "image_url" }, { type: "text", text: "b" }] }])).toBe("a\nb");
+    expect(() => call("user_text", [{ role: "system", content: "s" }])).toThrow();
+  });
+
+  it("builds a dataset row's question as training did: instruction, a newline, input", () => {
+    expect(call("row_text", { instruction: "Rate it.", input: "What is 2 + 2?" })).toBe("Rate it.\nWhat is 2 + 2?");
+    expect(call("row_text", { instruction: "Rate it.", input: "" })).toBe("Rate it.");
+  });
+});

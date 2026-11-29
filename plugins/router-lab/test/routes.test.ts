@@ -251,6 +251,53 @@ echo '{"event":"done","command":"evaluate","n":'"$n"'}'
     expect((await l.call("GET", `/runs/${run.id}/metrics`)).body.metrics).toEqual(["full-1", "full-1.val"]);
   });
 
+  it("evaluates the greedy readout apart from the expected-value one", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    await l.setUv(`
+out=""; prev=""
+for a in "$@"; do [ "$prev" = "--out" ] && out="$a"; prev="$a"; done
+mkdir -p "$(dirname "$out")"
+echo '{"split":"test","n":2,"policies":{}}' > "$out"
+echo '{"event":"done","command":"evaluate"}'
+`);
+    checkpoint(run.dir, "full-1");
+    const missing = await l.call("POST", `/runs/${run.id}/steps/evaluate`, { checkpoint: "full-1", readout: "generate" });
+    expect(missing.body.error).toMatchObject({ code: "missing_predictions" });
+    expect(missing.body.error.next).toContain('"mode":"generate"');
+
+    fs.mkdirSync(path.join(run.dir, "predictions"), { recursive: true });
+    fs.writeFileSync(path.join(run.dir, "predictions", "full-1.gen.jsonl"), '{"id":"v1","score":0,"split":"val"}\n');
+    const job = await settle(l, (await l.call("POST", `/runs/${run.id}/steps/evaluate`, { checkpoint: "full-1", readout: "generate" })).body.job.id);
+    expect(job.args).toMatchObject({ readout: "generate", metrics: "full-1.gen.val" });
+    expect(fs.readFileSync(path.join(l.root, "argv.log"), "utf8")).toContain(`--predictions ${path.join(run.dir, "predictions", "full-1.gen.jsonl")}`);
+    expect((await l.call("GET", `/runs/${run.id}/metrics`)).body.metrics).toEqual(["full-1.gen.val"]);
+  });
+
+  it("returns the scores binned per label beside the metrics", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    fs.mkdirSync(path.join(run.dir, "predictions"), { recursive: true });
+    fs.mkdirSync(path.join(run.dir, "metrics"), { recursive: true });
+    // Test labels in the bundled fixture: x1 0.00, x2 0.33, x3 0.67.
+    const preds = [
+      { id: "v1", score: 0.9, split: "val" },
+      { id: "x1", score: 0.04, split: "test" },
+      { id: "x2", score: 0.45, split: "test" },
+      { id: "x3", score: 0.95, split: "test" },
+    ];
+    fs.writeFileSync(path.join(run.dir, "predictions", "full-1.jsonl"), preds.map((p) => JSON.stringify(p)).join("\n") + "\n");
+    fs.writeFileSync(path.join(run.dir, "metrics", "full-1.t0.40.json"), JSON.stringify({ split: "test", n: 3, threshold: 0.4, policies: {} }));
+
+    const read = (await l.call("GET", `/runs/${run.id}/metrics/full-1.t0.40`, null, { split: "test" })).body;
+    const row = (label: string) => read.histogram.labels.find((h: { label: string }) => h.label === label);
+    expect(read.histogram.bins).toBe(10);
+    expect(row("0.00")).toMatchObject({ n: 1, counts: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0] });
+    expect(row("0.33").counts[4]).toBe(1);
+    expect(row("0.67").counts[9]).toBe(1);
+    expect(row("1.00").n).toBe(0);
+  });
+
   it("tunes under another accuracy drop only when asked, and keeps its metrics apart", async () => {
     const l = lab();
     const run = await bundled(l);
@@ -349,7 +396,12 @@ describe("deploy and the playground", () => {
     expect(seen).toContain("http://127.0.0.1:18601/v1/chat/completions");
     const api = l.docker.only("router-lab-api");
     expect(api.argv).toEqual(expect.arrayContaining(["--gpus", "device=1", "-p", "127.0.0.1:18601:8000"]));
-    expect(fs.readFileSync(path.join(api.jobDir, "api.yaml"), "utf8")).toContain("model_name_or_path: /work/run/checkpoints/full-1");
+    // The router's server is the scorer: the expected value over the labels, in the OpenAI shape.
+    expect(api.argv.join(" ")).toContain("python /work/job/score.py serve --config /work/job/score.json");
+    expect(JSON.parse(fs.readFileSync(path.join(api.jobDir, "score.json"), "utf8"))).toMatchObject({
+      model: { model_name_or_path: "/work/run/checkpoints/full-1", finetuning_type: "full" },
+      port: 8000,
+    });
     const argv = await readWhenThere(path.join(l.root, "argv.log"));
     expect(argv).toContain(
       `router-lab serve --port 18600 --router-url http://127.0.0.1:18601/v1 --key-file tokendance=${keyFile} --base-url tokendance=https://tokendance.space/gateway/v1 --threshold 0.4 --cheap-model tokendance/hy4-flash@none --strong-model tokendance/hy4`,

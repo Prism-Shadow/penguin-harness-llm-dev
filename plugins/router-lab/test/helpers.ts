@@ -121,6 +121,7 @@ export function fakePackage(dir: string): string {
   fs.writeFileSync(path.join(pkg, "package.json"), JSON.stringify({ name: "@penguinharness/router-lab", version: "0.0.0" }));
   fs.writeFileSync(path.join(pkg, "pipeline", "pyproject.toml"), "[project]\nname = 'router-lab'\n");
   fs.writeFileSync(path.join(pkg, "tools", "replay.py"), "# replay\n");
+  fs.writeFileSync(path.join(pkg, "tools", "score.py"), "# the router's scorer\n");
   writeDataset(path.join(pkg, "data"));
   return pkg;
 }

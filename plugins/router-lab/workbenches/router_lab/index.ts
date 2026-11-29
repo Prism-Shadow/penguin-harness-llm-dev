@@ -18,11 +18,12 @@ import type { JobFiles } from "./lib/jobs.js";
 import { locatePackage } from "./lib/locate.js";
 import type { Ctx } from "./lib/routes.js";
 import { handle } from "./lib/routes.js";
-import { convertPredictions, runDir } from "./lib/runs.js";
+import { convertPredictions, convertScores, runDir } from "./lib/runs.js";
 import { defaultSettings, effectiveSettings } from "./lib/settings.js";
 import { Store } from "./lib/state.js";
 import type { StateHost } from "./lib/state.js";
-import type { Env } from "./lib/steps.js";
+import type { Env, Readout } from "./lib/steps.js";
+import { readoutName } from "./lib/steps.js";
 import type { Job, Settings } from "./lib/types.js";
 
 /** Finds an executable on PATH, then in ~/.local/bin (where uv's installer puts it). */
@@ -68,13 +69,20 @@ export function makeContext(deps: Deps): Ctx {
     log: (message) => deps.host.log(message),
     onSuccess: {
       predict: (job: Job, files: JobFiles) => {
-        const a = job.args as { checkpoint: string; valFile: string; testFile: string };
+        const a = job.args as { checkpoint: string; mode?: Readout; valFile: string; testFile: string };
         const dir = runDir(settingsNow(), job.run);
-        const result = convertPredictions(dir, a.checkpoint, [
-          { split: "val", file: a.valFile, generated: path.join(files.dir, "val", "generated_predictions.jsonl") },
-          { split: "test", file: a.testFile, generated: path.join(files.dir, "test", "generated_predictions.jsonl") },
-        ]);
-        deps.host.log(`router-lab: ${a.checkpoint}: ${result.rows} predictions, ${result.unparsed} unparsed`);
+        const mode = a.mode ?? "expected";
+        const result =
+          mode === "expected"
+            ? convertScores(dir, a.checkpoint, [
+                { split: "val", file: a.valFile, scores: path.join(files.dir, "val", "scores.jsonl") },
+                { split: "test", file: a.testFile, scores: path.join(files.dir, "test", "scores.jsonl") },
+              ])
+            : convertPredictions(dir, readoutName(a.checkpoint, "generate"), [
+                { split: "val", file: a.valFile, generated: path.join(files.dir, "val", "generated_predictions.jsonl") },
+                { split: "test", file: a.testFile, generated: path.join(files.dir, "test", "generated_predictions.jsonl") },
+              ]);
+        deps.host.log(`router-lab: ${a.checkpoint} (${mode}): ${result.rows} predictions, ${result.unparsed} unparsed`);
         return null;
       },
     },

@@ -26,7 +26,8 @@ import { cny, DASH, fixed, int, pct, signedPct } from "./format.js";
 import { usePoll, useWidth } from "./hooks.js";
 import { ErrorNotice, JobLine } from "./job-line.js";
 import { CostCurve } from "./cost-curve.js";
-import type { MetricsView } from "./metrics.js";
+import type { MetricsView, ScoreHistogram as ScoreHistogramData } from "./metrics.js";
+import { ScoreHistogram } from "./score-histogram.js";
 import { POLICIES } from "./metrics.js";
 import type { Job } from "./types.js";
 
@@ -57,7 +58,10 @@ export function EvalTab({ s, t, overview, selection, checkpoints, refresh }: Tab
   const shown = metricsName !== null && ckpt?.metrics.includes(metricsName) ? metricsName : null;
 
   const [metrics] = usePoll(
-    () => (run && shown ? get<{ summary: MetricsView | null }>(`/runs/${run.id}/metrics/${shown}`).then((b) => b.summary) : Promise.resolve(null)),
+    () =>
+      run && shown
+        ? get<{ summary: MetricsView | null; histogram: ScoreHistogramData | null }>(`/runs/${run.id}/metrics/${shown}`)
+        : Promise.resolve(null),
     0,
     [run?.id, shown, evalJob?.status],
   );
@@ -85,7 +89,8 @@ export function EvalTab({ s, t, overview, selection, checkpoints, refresh }: Tab
     }
   };
 
-  const view = metrics.state === "ready" ? metrics.value : null;
+  const view = metrics.state === "ready" ? (metrics.value?.summary ?? null) : null;
+  const histogram = metrics.state === "ready" ? (metrics.value?.histogram ?? null) : null;
   return (
     <div className="rl-stack">
       <RuledSection title={s.evaluate.pickTitle}>
@@ -135,15 +140,16 @@ export function EvalTab({ s, t, overview, selection, checkpoints, refresh }: Tab
       </RuledSection>
 
       <RuledSection title={s.evaluate.metricsFor} actions={view?.threshold != null ? <span className="rl-muted rl-num">{s.evaluate.thresholdUsed(fixed(view.threshold, 2))}</span> : undefined}>
-        {view ? <Results s={s} t={t} view={view} /> : <EmptyState title={ckpt.predictions ? s.evaluate.noMetrics : s.evaluate.needPredictions} dashed />}
+        {view ? <Results s={s} t={t} view={view} histogram={histogram} /> : <EmptyState title={ckpt.predictions ? s.evaluate.noMetrics : s.evaluate.needPredictions} dashed />}
       </RuledSection>
     </div>
   );
 }
 
-function Results({ s, t, view }: { s: TabProps["s"]; t: TabProps["t"]; view: MetricsView }) {
+function Results({ s, t, view, histogram }: { s: TabProps["s"]; t: TabProps["t"]; view: MetricsView; histogram: ScoreHistogramData | null }) {
   const p = view.policies;
   const [ref, width] = useWidth<HTMLDivElement>();
+  const [histRef, histWidth] = useWidth<HTMLDivElement>();
   return (
     <div className="rl-stack">
       <p className="rl-muted">
@@ -201,6 +207,23 @@ function Results({ s, t, view }: { s: TabProps["s"]; t: TabProps["t"]; view: Met
               ))}
             </TableBody>
           </Table>
+          {histogram ? (
+            <>
+              <h3 className="rl-h3">{s.evaluate.histogram}</h3>
+              <div ref={histRef} className="rl-chart">
+                {histWidth > 0 ? (
+                  <ScoreHistogram
+                    histogram={histogram}
+                    threshold={view.threshold}
+                    width={histWidth}
+                    caption={s.evaluate.histogramAxis}
+                    rowLabel={s.evaluate.histogramRow}
+                    binTitle={s.evaluate.histogramBin}
+                  />
+                ) : null}
+              </div>
+            </>
+          ) : null}
         </div>
       </div>
       {view.sources.length > 0 ? (

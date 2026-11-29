@@ -47,3 +47,9 @@ export interface MetricsView {
   sweep: SweepPoint[];
   sources: SourceMetrics[];
 }
+
+/** The router's scores on a split, binned per label (lib/histogram.ts). */
+export interface ScoreHistogram {
+  bins: number;
+  labels: { label: string; n: number; counts: number[] }[];
+}

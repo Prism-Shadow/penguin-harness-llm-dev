@@ -122,15 +122,33 @@ export function toYaml(sections: readonly [string, Record<string, string | numbe
 /** Where a checkpoint's files land inside the run directory. */
 export const checkpointDir = (runDir: string, name: string) => path.join(runDir, "checkpoints", name);
 
-export function trainYaml(a: TrainArgs, data: DatasetNames, model: string): string {
+/**
+ * How often a run with a validation split is evaluated and saved: every half epoch, so the best
+ * checkpoint by validation loss can be kept rather than the last.
+ */
+export function evalSteps(trainRows: number, a: Pick<TrainArgs, "batchSize" | "gradAccum">): number {
+  const perEpoch = Math.max(1, Math.ceil(trainRows / (a.batchSize * a.gradAccum)));
+  return Math.max(1, Math.ceil(perEpoch / 2));
+}
+
+/**
+ * The train YAML. With a validation split (and `evalOnVal`), the validation loss is computed
+ * every half epoch and the checkpoint saved is the one with the lowest validation loss
+ * (`load_best_model_at_end`), not the last. `trainRows`: the rows trained on, for the half epoch.
+ */
+export function trainYaml(a: TrainArgs, data: DatasetNames, model: string, trainRows: number): string {
+  const best = a.evalOnVal && data.val !== null;
+  const every = evalSteps(trainRows, a);
   const lora: Record<string, string | number | boolean> =
     a.method === "lora"
       ? { lora_rank: a.loraRank, lora_alpha: a.loraAlpha, lora_dropout: a.loraDropout, lora_target: "all" }
       : {};
-  const evaluate: Record<string, string | number | boolean> =
-    a.evalOnVal && data.val !== null
-      ? { eval_dataset: data.val, per_device_eval_batch_size: a.batchSize, eval_strategy: "epoch" }
-      : {};
+  const evaluate: Record<string, string | number | boolean> = best
+    ? { eval_dataset: data.val!, per_device_eval_batch_size: a.batchSize, eval_strategy: "steps", eval_steps: every }
+    : {};
+  const saving: Record<string, string | number | boolean> = best
+    ? { save_strategy: "steps", save_steps: every, load_best_model_at_end: true, metric_for_best_model: "eval_loss", greater_is_better: false }
+    : { save_strategy: "epoch" };
   return toYaml([
     ["model", { model_name_or_path: model, trust_remote_code: false }],
     // Qwen3.5 is image-text-to-text: the vision tower stays frozen, only the language model learns.
@@ -153,7 +171,7 @@ export function trainYaml(a: TrainArgs, data: DatasetNames, model: string): stri
       {
         output_dir: `${IN.run}/checkpoints/${a.name}`,
         logging_steps: a.loggingSteps,
-        save_strategy: "epoch",
+        ...saving,
         save_total_limit: 1,
         save_only_model: true,
         plot_loss: true,
@@ -197,7 +215,8 @@ function modelArgs(ref: ModelRef): Record<string, string | number | boolean> {
 }
 
 /**
- * Prediction over one split with `do_predict`: greedy, at most 8 new tokens, thinking off. Its
+ * Greedy prediction over one split with `do_predict` (`mode: "generate"`, kept for comparison with
+ * the expected-value score): at most 8 new tokens, thinking off. Its
  * `generated_predictions.jsonl` has no ids; row i is row i of the split's file.
  */
 export function predictYaml(ref: ModelRef, dataset: string, outDir: string, batchSize: number): string {
@@ -224,15 +243,21 @@ export function predictYaml(ref: ModelRef, dataset: string, outDir: string, batc
   ]);
 }
 
-/** The router model's OpenAI-compatible server (`llamafactory-cli api`). */
-export function apiYaml(ref: ModelRef): string {
-  return toYaml([
-    ["model", { ...modelArgs(ref), trust_remote_code: false, finetuning_type: ref.method }],
-    ["inference", { template: TEMPLATE, enable_thinking: false, infer_backend: "huggingface", infer_dtype: "bfloat16" }],
-  ]);
+/** The label strings a router answers with, in order of difficulty. */
+export const LABELS = ["0.00", "0.33", "0.67", "1.00"] as const;
+
+/** The context the scorer cuts a prompt to, as prediction and training do. */
+const SCORE_CUTOFF = 2048;
+
+/**
+ * The scorer's config (`tools/score.py`): the checkpoint as LlamaFactory loads it, the template,
+ * the labels, and either the dataset files to score or the port to serve on.
+ */
+export function scoreConfig(ref: ModelRef, job: { predict: { in: string; out: string }[] } | { port: number }): string {
+  return `${JSON.stringify({ model: { ...modelArgs(ref), finetuning_type: ref.method }, template: TEMPLATE, cutoff_len: SCORE_CUTOFF, labels: LABELS, ...job }, null, 2)}\n`;
 }
 
-/** The port `llamafactory-cli api` listens on inside the container. */
+/** The port the router's server listens on inside the container. */
 export const API_PORT_IN = 8000;
 
 export interface DockerJob {

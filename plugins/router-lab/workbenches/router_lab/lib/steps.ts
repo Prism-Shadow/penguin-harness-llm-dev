@@ -12,7 +12,8 @@ import type { DockerSpec, ProcessSpec } from "./jobs.js";
 import { shQuote } from "./jobs.js";
 import { answerArgv, collectArgv, evaluateArgv, labelArgv, serveArgv } from "./pipeline.js";
 import type { DatasetNames, Method, Scheduler, TrainArgs } from "./recipes.js";
-import { apiYaml, datasetNames, dockerRunArgv, IN, predictYaml, trainDefaults, trainYaml } from "./recipes.js";
+import { API_PORT_IN, datasetNames, dockerRunArgv, IN, predictYaml, scoreConfig, trainDefaults, trainYaml } from "./recipes.js";
+import type { ModelRef } from "./recipes.js";
 import type { RunMeta, Settings } from "./types.js";
 import { balanceComment, balancedDataset } from "./balance.js";
 import { BASE_IMAGE } from "./settings.js";
@@ -46,6 +47,24 @@ function pipelineDir(env: Env): string {
     );
   return dir;
 }
+
+/** The scorer script (`tools/score.py`), copied into each scoring container's job directory. */
+function scorerScript(env: Env): string {
+  const file = env.packageDir === null ? null : path.join(env.packageDir, "tools", "score.py");
+  if (file === null || !isFile(file))
+    throw conflict(
+      "no_scorer",
+      "The router's scorer (tools/score.py) was not found",
+      "Set packageDir in the settings to the router-lab plugin's directory.",
+    );
+  return fs.readFileSync(file, "utf8");
+}
+
+/** How a prediction reads the router: the expected value over the labels, or greedy text. */
+export type Readout = "expected" | "generate";
+
+/** The predictions and metrics name of a checkpoint's readout: `<checkpoint>`, or `<checkpoint>.gen`. */
+export const readoutName = (checkpoint: string, readout: Readout) => (readout === "generate" ? `${checkpoint}.gen` : checkpoint);
 
 function uvOf(env: Env): string {
   if (env.uv === null)
@@ -248,9 +267,11 @@ export function trainPlan(env: Env, meta: RunMeta, body: unknown, existing: read
   // A balanced run trains on its own copy of the training split, written into the run when the
   // job starts (a preview only counts it); validation and test stay the run's.
   const balanced = args.balance === "oversample" ? balancedDataset(dir, info, names, args.balanceRatio, !preview) : null;
+  const trainFile = path.join(dir, "llamafactory", info[names.train]?.file_name ?? `${names.train}.json`);
+  const rows = balanced ? balanced.rowsAfter : (readJson<unknown[]>(trainFile) ?? []).length;
   const yaml = balanced
-    ? balanceComment(balanced, names.train) + trainYaml(args, { ...names, train: balanced.dataset }, model.ref)
-    : trainYaml(args, names, model.ref);
+    ? balanceComment(balanced, names.train) + trainYaml(args, { ...names, train: balanced.dataset }, model.ref, rows)
+    : trainYaml(args, names, model.ref, rows);
   return {
     type: "docker",
     spec: {
@@ -275,29 +296,40 @@ export function predictPlan(env: Env, meta: RunMeta, body: unknown): Plan {
   const { names, info } = datasets(dir);
   if (names.val === null || names.test === null)
     throw conflict("missing_split", "The run's dataset declares no val or no test split", "Label the run again.");
-  const ref = { method: ckpt.method, dir: `${IN.run}/checkpoints/${checkpoint}`, base: baseModel(env).ref };
-  const files = {
-    "predict-val.yaml": predictYaml(ref, names.val, `${IN.job}/val`, batchSize),
-    "predict-test.yaml": predictYaml(ref, names.test, `${IN.job}/test`, batchSize),
-  };
+  const mode = choice(b.mode, "mode", ["expected", "generate"] as const, "expected") as Readout;
+  const ref: ModelRef = { method: ckpt.method, dir: `${IN.run}/checkpoints/${checkpoint}`, base: baseModel(env).ref };
+  const valFile = info[names.val]?.file_name ?? `${names.val}.json`;
+  const testFile = info[names.test]?.file_name ?? `${names.test}.json`;
+  // The score is the expected value over the label strings by teacher forcing (tools/score.py);
+  // greedy generation stays available for comparison.
+  const files: Record<string, string> =
+    mode === "expected"
+      ? {
+          "score.py": scorerScript(env),
+          "score.json": scoreConfig(ref, {
+            predict: [
+              { in: `${IN.run}/llamafactory/${valFile}`, out: `${IN.job}/val/scores.jsonl` },
+              { in: `${IN.run}/llamafactory/${testFile}`, out: `${IN.job}/test/scores.jsonl` },
+            ],
+          }),
+        }
+      : {
+          "predict-val.yaml": predictYaml(ref, names.val, `${IN.job}/val`, batchSize),
+          "predict-test.yaml": predictYaml(ref, names.test, `${IN.job}/test`, batchSize),
+        };
+  const script =
+    mode === "expected"
+      ? `python ${IN.job}/score.py predict --config ${IN.job}/score.json`
+      : `llamafactory-cli train ${IN.job}/predict-val.yaml && llamafactory-cli train ${IN.job}/predict-test.yaml`;
   return {
     type: "docker",
     spec: {
       kind: "predict",
       run: meta.id,
-      args: {
-        checkpoint,
-        batchSize,
-        method: ckpt.method,
-        valFile: info[names.val]?.file_name ?? `${names.val}.json`,
-        testFile: info[names.test]?.file_name ?? `${names.test}.json`,
-      },
+      args: { checkpoint, mode, ...(mode === "generate" ? { batchSize } : {}), method: ckpt.method, valFile, testFile },
       gpu: env.settings.trainGpu,
       files,
-      docker: {
-        ...dockerCommon(env, dir, ckpt.method === "lora"),
-        script: `llamafactory-cli train ${IN.job}/predict-val.yaml && llamafactory-cli train ${IN.job}/predict-test.yaml`,
-      },
+      docker: { ...dockerCommon(env, dir, ckpt.method === "lora"), script },
     },
   };
 }
@@ -346,11 +378,17 @@ export function evaluatePlan(env: Env, meta: RunMeta, body: unknown, preview = f
   // The tuned threshold is the cheapest whose validation accuracy is within this of always-strong,
   // so the router cannot win by sending everything to the cheap tier at a large accuracy loss.
   const maxAccDrop = tuneOnVal ? number(b.maxAccDrop, "maxAccDrop", DEFAULT_MAX_ACC_DROP, { min: 0, max: 1 }) : undefined;
+  const readout = choice(b.readout, "readout", ["expected", "generate"] as const, "expected") as Readout;
   const dir = runDir(env.settings, meta.id);
-  const predictions = predictionsFile(dir, checkpoint);
+  const base = readoutName(checkpoint, readout);
+  const predictions = predictionsFile(dir, base);
   if (!isFile(predictions))
-    throw conflict("missing_predictions", `Checkpoint ${checkpoint} has no predictions`, `Predict first: POST /runs/${meta.id}/steps/predict {"checkpoint":"${checkpoint}"}.`);
-  const metrics = metricsName(checkpoint, split, threshold, maxAccDrop);
+    throw conflict(
+      "missing_predictions",
+      `Checkpoint ${checkpoint} has no ${readout === "generate" ? "greedy " : ""}predictions`,
+      `Predict first: POST /runs/${meta.id}/steps/predict {"checkpoint":"${checkpoint}"${readout === "generate" ? ',"mode":"generate"' : ""}}.`,
+    );
+  const metrics = metricsName(base, split, threshold, maxAccDrop);
   const out = path.join(dir, "metrics", `${metrics}.json`);
   const evalRun = split === "val" ? valView(env, dir, meta.id, !preview) : dir;
   return pipelineProcess(
@@ -358,7 +396,7 @@ export function evaluatePlan(env: Env, meta: RunMeta, body: unknown, preview = f
     "evaluate",
     meta.id,
     dir,
-    { checkpoint, split, tuneOnVal, ...(threshold !== undefined ? { threshold } : { maxAccDrop }), metrics },
+    { checkpoint, readout, split, tuneOnVal, ...(threshold !== undefined ? { threshold } : { maxAccDrop }), metrics },
     evaluateArgv(evalRun, { predictions, out, tuneOnVal, ...(threshold !== undefined ? { threshold } : { maxAccDrop }) }),
   );
 }
@@ -373,11 +411,15 @@ export function apiPlan(env: Env, meta: RunMeta, checkpoint: string): Plan {
       run: meta.id,
       args: { checkpoint, method: ckpt.method },
       gpu: env.settings.serveGpu,
-      files: { "api.yaml": apiYaml({ method: ckpt.method, dir: `${IN.run}/checkpoints/${checkpoint}`, base: baseModel(env).ref }) },
+      // The router's server scores by expected value too, in the OpenAI shape the gateway reads.
+      files: {
+        "score.py": scorerScript(env),
+        "score.json": scoreConfig({ method: ckpt.method, dir: `${IN.run}/checkpoints/${checkpoint}`, base: baseModel(env).ref }, { port: API_PORT_IN }),
+      },
       docker: {
         ...dockerCommon(env, dir, ckpt.method === "lora"),
         publish: env.settings.apiPort,
-        script: `llamafactory-cli api ${IN.job}/api.yaml`,
+        script: `python ${IN.job}/score.py serve --config ${IN.job}/score.json`,
       },
     },
   };

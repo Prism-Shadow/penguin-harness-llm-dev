@@ -13,6 +13,7 @@ import { jobView, readTrainerLog } from "./jobs.js";
 import type { Fetch } from "./deploy.js";
 import { ask, deploymentActive, deployStatus } from "./deploy.js";
 import { summarizeMetrics } from "./metrics.js";
+import { predictionHistogram, predictionsOf } from "./histogram.js";
 import { tierPresets } from "./tiers.js";
 import {
   BUNDLED_RUN,
@@ -388,10 +389,12 @@ const routes: [string, RegExp, Handler][] = [
     const split = choice(req.query.split, "split", ["val", "test"] as const, metricsName!.endsWith(".val") ? "val" : "test");
     const base = metricsName!.replace(/\.val$/, "");
     const file = split === "val" ? `${base}.val` : base;
-    const metrics = readMetrics(runDir(settings, run!), file);
-    return { body: { name: file, split, summary: summarizeMetrics(metrics, split), metrics: { ...metrics, split } } };
+    const dir = runDir(settings, run!);
+    const metrics = readMetrics(dir, file);
+    const histogram = predictionHistogram(dir, predictionsOf(file), split);
+    return { body: { name: file, split, summary: summarizeMetrics(metrics, split), histogram, metrics: { ...metrics, split } } };
   }],
-  ["GET", /^\/runs\/([a-z0-9-]+)\/predictions\/([a-z0-9-]+)$/, async (ctx, _req, [run, ckpt], settings) => {
+  ["GET", /^\/runs\/([a-z0-9-]+)\/predictions\/([a-z0-9][a-z0-9.-]*)$/, async (ctx, _req, [run, ckpt], settings) => {
     findRun(ctx.store.read(), run!);
     const meta = readJson(path.join(runDir(settings, run!), "predictions", `${ckpt}.meta.json`));
     if (meta === null) throw notFound("no_predictions", `No predictions for ${ckpt}`, "Predict first.");

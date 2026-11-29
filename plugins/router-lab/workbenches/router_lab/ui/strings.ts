@@ -95,6 +95,8 @@ export interface Strings {
     output: string;
     loss: string;
     evalLoss: string;
+    bestStep: (step: number) => string;
+    bestCheckpoint: (step: number) => string;
     lossEmpty: string;
     step: string;
     log: string;
@@ -140,6 +142,10 @@ export interface Strings {
     testNote: string;
     valNote: string;
     maxDrop: (t: TierNames) => string;
+    histogram: string;
+    histogramAxis: string;
+    histogramRow: (label: string, n: number) => string;
+    histogramBin: (label: string, from: string, to: string, count: number) => string;
     /** How the threshold was tuned: `drop` in points; `fallback` when no threshold stayed within it. */
     tunedNote: (t: TierNames, drop: string, fallback: boolean) => string;
     split: string;
@@ -349,6 +355,8 @@ const zh: Strings = {
     output: "输出",
     loss: "损失曲线",
     evalLoss: "验证损失",
+    bestStep: (step) => `最佳在第 ${step} 步`,
+    bestCheckpoint: (step) => `保留的检查点（第 ${step} 步，验证损失最低）`,
     lossEmpty: "训练开始记录日志后显示损失曲线。",
     step: "步数",
     log: "训练日志",
@@ -392,6 +400,10 @@ const zh: Strings = {
     thresholdUsed: (t) => `阈值 ${t}`,
     testNote: "这些是测试集上的结果；阈值从不在测试集上挑选。",
     maxDrop: (t) => `比始终 ${t.strong} 最多低（百分点）`,
+    histogram: "各标签的难度分分布",
+    histogramAxis: "难度分（虚线为阈值）",
+    histogramRow: (label, n) => `标签 ${label} · ${n}`,
+    histogramBin: (label, from, to, count) => `标签 ${label}，难度分 ${from}–${to}：${count} 题`,
     tunedNote: (t, d, fallback) =>
       fallback
         ? `验证集上没有阈值能让准确率比始终 ${t.strong} 低不超过 ${d} 个百分点，因此取准确率最高者。`
@@ -603,6 +615,8 @@ const en: Strings = {
     output: "Output",
     loss: "Loss",
     evalLoss: "Validation loss",
+    bestStep: (step) => `best at step ${step}`,
+    bestCheckpoint: (step) => `Kept checkpoint (step ${step}, lowest validation loss)`,
     lossEmpty: "The loss curve appears once training logs its first steps.",
     step: "Step",
     log: "Training log",
@@ -646,6 +660,10 @@ const en: Strings = {
     thresholdUsed: (t) => `threshold ${t}`,
     testNote: "These are the test-set results; the threshold is never picked on test.",
     maxDrop: (t) => `Max drop vs. always ${t.strong} (pt)`,
+    histogram: "Scores by label",
+    histogramAxis: "Score (dashed: the threshold)",
+    histogramRow: (label, n) => `label ${label} · ${n}`,
+    histogramBin: (label, from, to, count) => `label ${label}, score ${from}–${to}: ${count} questions`,
     tunedNote: (t, d, fallback) =>
       fallback
         ? `No threshold on validation stayed within ${d} pt of always ${t.strong}, so the most accurate one is used.`

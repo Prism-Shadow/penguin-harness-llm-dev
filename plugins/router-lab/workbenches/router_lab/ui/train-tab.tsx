@@ -243,7 +243,17 @@ export function TrainTab({ s, overview, selection, checkpoints, refresh }: TabPr
 
 function TrainOutput({ s, job }: { s: TabProps["s"]; job: Job }) {
   const running = job.status === "running";
-  const [loss] = usePoll(() => get<{ points: { step: number; loss: number | null; evalLoss: number | null }[]; percentage: number | null; remaining: string | null }>(`/jobs/${job.id}/loss`), running ? 3000 : 0, [job.id, job.status]);
+  const [loss] = usePoll(
+    () =>
+      get<{
+        points: { step: number; loss: number | null; evalLoss: number | null }[];
+        percentage: number | null;
+        remaining: string | null;
+        best: { step: number; evalLoss: number | null } | null;
+      }>(`/jobs/${job.id}/loss`),
+    running ? 3000 : 0,
+    [job.id, job.status],
+  );
   const [ref, width] = useWidth<HTMLDivElement>();
   // One category per logged step. The training and the validation loss are logged at different
   // steps, so each line is drawn through its own points, read between them where the other one
@@ -261,6 +271,9 @@ function TrainOutput({ s, job }: { s: TabProps["s"]; job: Job }) {
   };
   const points = all.filter((p) => p.loss !== null);
   const hasEval = all.some((p) => p.evalLoss !== null);
+  // The checkpoint kept is the one with the lowest validation loss: a lone point on that step.
+  const best = loss.state === "ready" ? loss.value.best : null;
+  const bestAt = best !== null && steps.includes(best.step) ? best : null;
   return (
     <div className="rl-two">
       <div className="rl-cell">
@@ -277,6 +290,7 @@ function TrainOutput({ s, job }: { s: TabProps["s"]; job: Job }) {
             </span>
           ) : null}
           <span className="rl-muted rl-num"> · {since(job.startedAt, job.endedAt)}</span>
+          {bestAt ? <span className="rl-muted rl-num"> · {s.train.bestStep(bestAt.step)}</span> : null}
         </h3>
         <div ref={ref} className="rl-chart">
           {points.length > 1 && width > 0 ? (
@@ -287,6 +301,9 @@ function TrainOutput({ s, job }: { s: TabProps["s"]; job: Job }) {
               series={[
                 { label: s.train.loss, values: steps.map((step) => at(step, "loss")) },
                 ...(hasEval ? [{ label: s.train.evalLoss, values: steps.map((step) => at(step, "evalLoss")) }] : []),
+                ...(bestAt
+                  ? [{ label: s.train.bestCheckpoint(bestAt.step), values: steps.map((step) => (step === bestAt.step ? (bestAt.evalLoss ?? at(step, "evalLoss")) : null)) }]
+                  : []),
               ]}
               fmtValue={(v) => v.toFixed(3)}
               label={s.train.loss}
