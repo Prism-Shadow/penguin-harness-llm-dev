@@ -1,7 +1,7 @@
 ---
 name: router-lab
 description: Drive the Router Lab workbench end to end — train Qwen3.5-0.8B with LlamaFactory into a difficulty router (question in, a score in [0, 1] out; above the threshold goes to the strong tier, the rest to the cheap tier), improve it on the validation split, evaluate it once on test, deploy it and report the cost savings against always using the strong tier. Use whenever the user asks to train, improve, evaluate, deploy or test the router, or to build its dataset.
-version: 2026.11.29.4
+version: 2026.11.30.1
 ---
 
 # Router Lab
@@ -98,7 +98,7 @@ All paths are relative to the workbench's API; `<run>` is a dataset id such as `
    - `target`: `strings`, `count` or `binary` (with `binaryCut` 1 or 2) — what the router learns to answer. Each run's validation AUC tells which separates better on this dataset.
    - `balance`: `"balance":"oversample"` when the router gives (nearly) every question one score — `auc` `null` or about 0.5, `strongShare` 0 — because most labels are 0.00 (`GET /runs/<run>/stats` histogram). It trains on a copy of the training split with the rare labels repeated; `balanceRatio` below 1 lifts them only part of the way. Validation and test are untouched. Preview first to see how many rows each label gets.
    - the threshold: when AUC is fine but accuracy is below always-strong, evaluate the same checkpoint on validation with a lower fixed `threshold` (`{"checkpoint","split":"val","threshold":0.3}`) and read `<checkpoint>.t0.30?split=val`. This round trains nothing.
-   Keep the round's checkpoint only if it is better on validation: `accuracyDelta` at least −0.01 first, then larger `savingsPercent`, then higher `auc`.
+   Keep the round's checkpoint only if its validation `auc` is higher; when two are within about 0.01 AUC of each other, prefer the larger validation `savingsPercent` at the tuned threshold. AUC comes first because it ranks every validation question's score, while savings on 200 questions at one threshold move with a handful of questions and are too noisy to rank checkpoints by.
 6. **Round log.** Every round's numbers come from that round's own validation evaluation, even when its predictions look like the last round's. After each round write one line in your reply: round, the one change (for example `balance oversample`), checkpoint name, and on validation the routed accuracy, the always-strong accuracy, `savingsPercent`, `auc` and `threshold`; add "overfitting" with the best step when the validation loss rose while the training loss fell.
 7. **Test once.** For the chosen checkpoint, the same way it was chosen on validation: `evaluate {"checkpoint","split":"test","tuneOnVal":true}` (or the same fixed `threshold`), `wait`, then `GET /runs/<run>/metrics/<checkpoint>?split=test` (or `<checkpoint>.t0.30?split=test`).
 8. **Deploy.** `POST /deploy {"run","checkpoint","threshold"}`, then `GET /deploy` every 20 seconds until `ready` (loading the model takes a minute or two; give up after 10 minutes and report the `api` job's log). Ask exactly two playground questions, always through `POST /playground/ask` (never the gateway's URL directly: only the workbench counts the live-test budget) — one easy (arithmetic), one hard (an olympiad problem) — and note each score, tier, reasoning tokens, latency and cost. Do not run a replay unless the user asks: live calls cost money. `live_budget` means stop asking.
