@@ -36,7 +36,7 @@ hy4-flash.
 | all hy4-flash (no thinking) | 60.7% | 0.04 | 99.7% | −11.7 pt |
 | **all hy4** (the baseline) | **72.3%** | **14.76** | – | – |
 | oracle: hy4-flash when its first sample is right, else hy4 | 81.0% | 8.47 | 42.6% | +8.7 pt |
-| the labels as scores, threshold 0.7 tuned on the 200 val questions | 75.3% | 6.91 | **53.2%** | +3.0 pt |
+| the labels as scores, threshold 0.67 tuned on the 200 val questions | 75.3% | 6.91 | **53.2%** | +3.0 pt |
 | random at the same hy4 share (31%) | 64.2% | 4.61 | 68.7% | −8.1 pt |
 
 The labels predictor uses the true difficulty labels, so it is a ceiling for what a router trained
@@ -140,7 +140,8 @@ difficulty 1.00.
 test's: all-hy4 is 86.0% on val against 72.3% on test. With the labels as scores, every threshold
 from 0.67 up to, but not including, 1.0 routes only difficulty-1.00 questions to hy4. On val that gives 89.5% accuracy and
 saves 75.6% of the all-hy4 cost; it is the cheapest threshold that keeps all-hy4 accuracy, so tuning
-picks 0.7. Lower thresholds raise val accuracy to 91.5% (0.5) or 94.5% (0.3), at 64.4% and 54.2%
+picks 0.67, the lowest threshold that gives that policy. `evaluate` tunes over the distinct
+validation scores, 0, 1 and the 0.05 grid. Lower thresholds raise val accuracy to 91.5% (0.5) or 94.5% (0.3), at 64.4% and 54.2%
 savings.
 
 The router prompt (`instruction`) is `Rate how likely a small fast model is to answer this question

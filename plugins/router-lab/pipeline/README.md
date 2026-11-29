@@ -109,7 +109,14 @@ The spend accounting rules:
   LlamaFactory joins them as `instruction + "\n" + input`, and `serve` sends the router exactly that.
 - Evaluation uses the cheap tier's first sample as the all-cheap outcome. Savings are
   `cost(all-strong) - cost(policy)` at list prices. AUC treats "the cheap tier's first sample is
-  wrong" as positive. The router's own inference cost is not counted. Tuning reads validation only.
+  wrong" as positive. The router's own inference cost is not counted.
+- Thresholds: `--tune-on val` chooses among the distinct validation scores, 0, 1 and the 0.05 grid,
+  using validation outcomes only.
+  - The reported test curve (`sweep`) is evaluated at the distinct validation and test scores plus
+    0 and 1, capped at about 200 by quantiles.
+  - The curve always includes the 0.05 grid; those rows carry `on_grid: true`, so charts stay
+    comparable.
+  - Test scores only add curve points; they never take part in tuning.
 - The gateway forces each request onto its tier's model and effort, whatever the client sent.
   Each tier is priced from its own table. `cost_if_strong_cny` for a cheap-tier answer prices the
   same tokens at the strong tier's rates: a lower bound, because the strong tier also thinks.

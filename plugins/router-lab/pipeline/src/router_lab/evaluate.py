@@ -9,9 +9,11 @@ Policies on a split (test by default), over the plan's two tiers:
   seeded draws.
 Costs are at list (peak) prices. Savings are always `cost(all_strong) - cost(policy)`. The router's
 own inference cost is not counted. AUC treats "the cheap tier's first sample is wrong" as the
-positive class. `--tune-on val` picks the threshold on validation outcomes only: the lowest cost
-whose accuracy is at least all-strong's minus `--max-acc-drop`, else the highest accuracy. Test is
-never used to tune.
+positive class. `--tune-on val` picks the threshold on validation outcomes only, among the distinct validation
+scores, 0, 1 and the 0.05 grid: the lowest cost whose accuracy is at least all-strong's minus
+`--max-acc-drop`, else the highest accuracy. Test is never used to tune. The reported test curve
+(`sweep`) is evaluated at the distinct validation and test scores plus 0 and 1 (at most about 200,
+by quantiles) and always at the 0.05 grid; grid rows carry `on_grid: true`.
 """
 
 from __future__ import annotations
@@ -24,7 +26,8 @@ from typing import Any
 from .events import CommandError, Events
 from .files import read_json, read_jsonl, write_json
 
-SWEEP = [round(0.05 * i, 2) for i in range(21)]
+GRID = [round(0.05 * i, 2) for i in range(21)]
+MAX_CANDIDATES = 200
 RANDOM_DRAWS = 100
 
 
@@ -114,16 +117,37 @@ def _random_policy(outcomes: list[dict[str, Any]], share_n: int, seed: int) -> d
     return {"accuracy": acc / RANDOM_DRAWS, "cost_cny": cost / RANDOM_DRAWS, "strong_share": share_n / n if n else None, "draws": RANDOM_DRAWS}
 
 
-def sweep(outcomes: list[dict[str, Any]], scores: list[float]) -> list[dict[str, Any]]:
+def candidate_thresholds(*score_lists: list[float], cap: int = MAX_CANDIDATES) -> list[float]:
+    """The distinct scores plus 0 and 1, sorted; above `cap` values, evenly spaced quantiles of them.
+
+    A `score > t` rule only changes at a score value, so these thresholds reach every distinct
+    policy on the given scores (up to the cap).
+    """
+    values = sorted({float(x) for scores in score_lists for x in scores} | {0.0, 1.0})
+    if len(values) > cap:
+        picks = sorted({round(i * (len(values) - 1) / (cap - 1)) for i in range(cap)})
+        values = [values[i] for i in picks]
+    return values
+
+
+def with_grid(thresholds: list[float]) -> list[float]:
+    """Thresholds plus the fixed 0.05 grid, so curves stay comparable across runs."""
+    return sorted(set(thresholds) | set(GRID))
+
+
+def sweep(outcomes: list[dict[str, Any]], scores: list[float], thresholds: list[float]) -> list[dict[str, Any]]:
     strong = _policy(outcomes, [True] * len(outcomes))
+    grid = set(GRID)
     rows = []
-    for t in SWEEP:
+    for t in thresholds:
         p = _with_savings(_policy(outcomes, [s > t for s in scores]), strong)
-        rows.append({"threshold": t, **p})
+        rows.append({"threshold": t, "on_grid": t in grid, **p})
     return rows
 
 
-def split_metrics(outcomes: list[dict[str, Any]], scores: list[float], threshold: float, seed: int) -> dict[str, Any]:
+def split_metrics(
+    outcomes: list[dict[str, Any]], scores: list[float], threshold: float, seed: int, curve: list[float]
+) -> dict[str, Any]:
     n = len(outcomes)
     if n == 0:
         raise CommandError("no outcomes to evaluate")
@@ -150,7 +174,7 @@ def split_metrics(outcomes: list[dict[str, Any]], scores: list[float], threshold
         "accuracy_delta_vs_strong": r["accuracy_delta_vs_strong"],
         "strong_share": r["strong_share"],
         "policies": policies,
-        "sweep": sweep(outcomes, scores),
+        "sweep": sweep(outcomes, scores, curve),
     }
 
 
@@ -175,7 +199,8 @@ def per_source(outcomes: list[dict[str, Any]], scores: list[float], threshold: f
 
 
 def tune_threshold(outcomes: list[dict[str, Any]], scores: list[float], max_acc_drop: float) -> dict[str, Any]:
-    rows = sweep(outcomes, scores)
+    """Pick a threshold from validation alone: its distinct scores, 0, 1 and the 0.05 grid."""
+    rows = sweep(outcomes, scores, with_grid(candidate_thresholds(scores)))
     strong = _policy(outcomes, [True] * len(outcomes))
     floor = strong["accuracy"] - max_acc_drop
     ok = [r for r in rows if r["accuracy"] is not None and r["accuracy"] >= floor - 1e-12]
@@ -185,7 +210,15 @@ def tune_threshold(outcomes: list[dict[str, Any]], scores: list[float], max_acc_
     else:
         chosen = max(rows, key=lambda r: (r["accuracy"], -r["cost_cny"], -r["threshold"]))
         rule = "no threshold kept accuracy; highest accuracy"
-    return {"threshold": chosen["threshold"], "rule": rule, "val_all_strong_accuracy": _r(strong["accuracy"]), "chosen": chosen, "sweep": rows}
+    return {
+        "threshold": chosen["threshold"],
+        "rule": rule,
+        "candidates": len(rows),
+        "candidates_from": "distinct val scores, 0, 1 and the 0.05 grid",
+        "val_all_strong_accuracy": _r(strong["accuracy"]),
+        "chosen": chosen,
+        "sweep": rows,
+    }
 
 
 def evaluate(
@@ -206,19 +239,23 @@ def evaluate(
     test_scores = _aligned(test, scores, "test")
     tuning = None
     threshold_from = "fixed"
+    val = read_jsonl(run / "outcomes_val.jsonl")
+    val_pool = load_predictions(val_predictions) if val_predictions else scores
+    val_scores: list[float] = [val_pool[o["id"]] for o in val] if val and all(o["id"] in val_pool for o in val) else []
     if tune_on:
         if tune_on != "val":
             raise CommandError("--tune-on only accepts 'val'; the test set is never used for tuning")
-        val = read_jsonl(run / "outcomes_val.jsonl")
         if not val:
             raise CommandError("no outcomes_val.jsonl to tune on; run label with --val-frac > 0")
-        val_scores = _aligned(val, load_predictions(val_predictions) if val_predictions else scores, "val")
+        val_scores = _aligned(val, val_pool, "val")
         tuning = tune_threshold(val, val_scores, max_acc_drop)
         tuning = {"on": "val", "n": len(val), "max_acc_drop": max_acc_drop, **tuning}
         threshold = tuning["threshold"]
         threshold_from = "val"
     events.progress("evaluate", done=0, total=1)
-    metrics = split_metrics(test, test_scores, threshold, seed)
+    # The reported curve may add test scores as points; they never take part in tuning.
+    curve = with_grid(candidate_thresholds(val_scores, test_scores))
+    metrics = split_metrics(test, test_scores, threshold, seed, curve)
     result = {
         "name": predictions.stem,
         "predictions": str(predictions),

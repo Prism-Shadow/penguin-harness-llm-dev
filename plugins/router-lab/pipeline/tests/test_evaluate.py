@@ -87,9 +87,12 @@ def test_random_policy_matches_the_routed_strong_share(run: Path, capsys: Any) -
     assert r["accuracy"] == pytest.approx(7 / 12, abs=0.05)
 
 
-def test_sweep_spans_zero_to_one_in_twentieths(run: Path, capsys: Any) -> None:
+def test_the_curve_keeps_the_twentieths_grid_and_adds_the_score_values(run: Path, capsys: Any) -> None:
     m = evaluate(run, predict(run, "s", {i: n / 6 for n, (i, *_) in enumerate(TEST)}), capsys)
-    assert [row["threshold"] for row in m["sweep"]] == [round(0.05 * i, 2) for i in range(21)]
+    grid = [row["threshold"] for row in m["sweep"] if row["on_grid"]]
+    assert grid == [round(0.05 * i, 2) for i in range(21)]
+    thresholds = [row["threshold"] for row in m["sweep"]]
+    assert thresholds == sorted(thresholds) and 1 / 6 in thresholds and 5 / 6 in thresholds
     costs = [row["cost_cny"] for row in m["sweep"]]
     assert costs == sorted(costs, reverse=True)
     assert set(m["per_source"]) == {"alpha", "beta"}
@@ -120,3 +123,35 @@ def test_baselines_cover_val_and_test(run: Path, capsys: Any) -> None:
     assert {r["id"] for r in rows} == {i for i, *_ in TEST + VAL}
     m = evaluate(run, out, capsys, "--tune-on", "val")
     assert m["policies"]["routed"]["accuracy"] >= m["policies"]["all_strong"]["accuracy"]
+
+
+def test_tuning_finds_a_threshold_between_grid_points_when_scores_are_close(run: Path, capsys: Any) -> None:
+    # The cheap tier fails v2 and v4 (scores 0.64, 0.66) and is right on v1 and v3 (0.62, 0.63). Only a
+    # threshold in [0.63, 0.64) sends exactly the failures to the strong tier; the 0.05 grid has none.
+    scores = {"v1": 0.62, "v2": 0.64, "v3": 0.63, "v4": 0.66}
+    scores.update({i: 0.0 if f else 1.0 for i, f, _ in TEST})
+    m = evaluate(run, predict(run, "close", scores), capsys, "--tune-on", "val")
+    chosen = m["tuning"]["chosen"]
+    assert m["threshold"] == 0.63 and not chosen["on_grid"]
+    assert chosen["accuracy"] == m["tuning"]["val_all_strong_accuracy"] == 1.0
+    assert chosen["strong_share"] == 0.5
+    assert chosen["cost_cny"] == pytest.approx(2 * CHEAP_COST + 2 * STRONG_COST)
+    grid_ok = [r for r in m["tuning"]["sweep"] if r["on_grid"] and r["accuracy"] == 1.0]
+    assert min(r["cost_cny"] for r in grid_ok) == pytest.approx(4 * STRONG_COST)  # what the grid alone would pick
+
+
+def test_test_scores_add_curve_points_but_never_move_the_tuned_threshold(run: Path, capsys: Any) -> None:
+    val = {"v1": 0.62, "v2": 0.64, "v3": 0.63, "v4": 0.66}
+    a = evaluate(run, predict(run, "a", {**val, **{i: 0.635 for i, *_ in TEST}}), capsys, "--tune-on", "val")
+    b = evaluate(run, predict(run, "b", {**val, **{i: 0.2 for i, *_ in TEST}}), capsys, "--tune-on", "val")
+    assert a["threshold"] == b["threshold"] == 0.63
+    assert a["tuning"]["sweep"] == b["tuning"]["sweep"]
+    assert 0.635 in [r["threshold"] for r in a["sweep"]] and 0.635 not in [r["threshold"] for r in b["sweep"]]
+
+
+def test_many_distinct_scores_are_capped_by_quantiles() -> None:
+    from router_lab.evaluate import candidate_thresholds
+
+    values = candidate_thresholds([i / 1000 for i in range(1, 1000)], cap=200)
+    assert len(values) <= 200 and values[0] == 0.0 and values[-1] == 1.0
+    assert values == sorted(values)
