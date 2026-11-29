@@ -1,6 +1,6 @@
 /**
- * The cost–accuracy curve: the threshold sweep as a line (each point one threshold, labelled at
- * 0, 0.5 and 1), with the four policies marked by shape and named beside their mark, so points
+ * The cost–accuracy curve: the threshold sweep as a line through every threshold evaluated, with
+ * a dot on each threshold of the 0.05 grid (labelled at 0, 0.5 and 1), with the four policies marked by shape and named beside their mark, so points
  * that coincide stay readable, and optionally a reference point (on test: the threshold chosen on
  * test, shown as a muted cross). Colours are the theme's chart tokens.
  */
@@ -123,7 +123,7 @@ export function CostCurve({
       {sweep.length > 1 ? (
         <polyline points={sweep.map((p) => `${sx(p.costCny)},${sy(p.accuracy)}`).join(" ")} fill="none" stroke="var(--ui-chart-1)" strokeWidth={2} />
       ) : null}
-      {sweep.map((p) => (
+      {sweep.filter((p) => p.onGrid).map((p) => (
         <g key={p.threshold}>
           <circle cx={sx(p.costCny)} cy={sy(p.accuracy)} r={2.5} fill="var(--ui-chart-1)">
             <title>{`${captions.sweep} ${p.threshold.toFixed(2)}: ${(p.accuracy * 100).toFixed(1)}%, ¥${p.costCny.toFixed(3)}`}</title>

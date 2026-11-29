@@ -17,6 +17,7 @@ export interface SweepPoint {
   threshold: number;
   accuracy: number;
   costCny: number;
+  onGrid: boolean;
 }
 
 export interface SourceMetrics {

@@ -303,6 +303,26 @@ echo '{"event":"done","command":"evaluate"}'
     expect((await l.call("GET", `/runs/${run.id}/metrics/full-1`, null, { split: "val" })).body.operating).toBeNull();
   });
 
+  it("tells the grid's thresholds from the scores' own in the curve", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    fs.mkdirSync(path.join(run.dir, "metrics"), { recursive: true });
+    const sweep = [
+      { threshold: 0.35, on_grid: true, accuracy: 0.7, cost_cny: 5 },
+      { threshold: 0.371234, on_grid: false, accuracy: 0.69, cost_cny: 4.5 },
+    ];
+    fs.writeFileSync(path.join(run.dir, "metrics", "full-1.json"), JSON.stringify({ split: "test", policies: {}, sweep }));
+    // An older file has only the grid and no flag.
+    fs.writeFileSync(path.join(run.dir, "metrics", "full-2.json"), JSON.stringify({ split: "test", policies: {}, sweep: [{ threshold: 0.35, accuracy: 0.7, cost_cny: 5 }] }));
+    const flags = async (name: string) =>
+      (await l.call("GET", `/runs/${run.id}/metrics/${name}`, null, { split: "test" })).body.summary.sweep.map((p: { threshold: number; onGrid: boolean }) => [p.threshold, p.onGrid]);
+    expect(await flags("full-1")).toEqual([
+      [0.35, true],
+      [0.371234, false],
+    ]);
+    expect(await flags("full-2")).toEqual([[0.35, true]]);
+  });
+
   it("returns the scores binned per label beside the metrics", async () => {
     const l = lab();
     const run = await bundled(l);

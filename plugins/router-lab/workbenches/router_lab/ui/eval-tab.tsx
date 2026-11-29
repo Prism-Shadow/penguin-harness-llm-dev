@@ -140,7 +140,7 @@ export function EvalTab({ s, t, overview, selection, checkpoints, refresh }: Tab
         <ErrorNotice s={s} error={error} />
       </RuledSection>
 
-      <RuledSection title={s.evaluate.metricsFor} actions={view?.threshold != null ? <span className="rl-muted rl-num">{s.evaluate.thresholdUsed(fixed(view.threshold, 2))}</span> : undefined}>
+      <RuledSection title={s.evaluate.metricsFor} actions={view?.threshold != null ? <span className="rl-muted rl-num">{s.evaluate.thresholdUsed(fixed(view.threshold, 3))}</span> : undefined}>
         {view ? <Results s={s} t={t} view={view} histogram={histogram} operating={operating} /> : <EmptyState title={ckpt.predictions ? s.evaluate.noMetrics : s.evaluate.needPredictions} dashed />}
       </RuledSection>
     </div>
@@ -215,7 +215,7 @@ function Results({
                   {operating.tuned ? (
                     <TableRow>
                       <TableCell>{s.evaluate.operatingTuned}</TableCell>
-                      <TableCell numeric>{fixed(operating.tuned.threshold, 2)}</TableCell>
+                      <TableCell numeric>{fixed(operating.tuned.threshold, 3)}</TableCell>
                       <TableCell numeric>{pct(operating.tuned.accuracy)}</TableCell>
                       <TableCell numeric>{pct(operating.tuned.savingsPercent / 100)}</TableCell>
                     </TableRow>
@@ -224,7 +224,7 @@ function Results({
                     <TableCell>{s.evaluate.operatingReference}</TableCell>
                     {operating.reference ? (
                       <>
-                        <TableCell numeric>{fixed(operating.reference.threshold, 2)}</TableCell>
+                        <TableCell numeric>{fixed(operating.reference.threshold, 3)}</TableCell>
                         <TableCell numeric>{pct(operating.reference.accuracy)}</TableCell>
                         <TableCell numeric>{pct(operating.reference.savingsPercent / 100)}</TableCell>
                       </>

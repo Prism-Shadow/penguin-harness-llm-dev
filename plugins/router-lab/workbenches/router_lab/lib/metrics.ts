@@ -20,6 +20,8 @@ export interface SweepPoint {
   threshold: number;
   accuracy: number;
   costCny: number;
+  /** On the fixed 0.05 grid, which every run's curve shares (the rest are the scores' own values). */
+  onGrid: boolean;
 }
 
 export interface SourceMetrics {
@@ -97,7 +99,9 @@ export function summarizeMetrics(raw: unknown, split: "val" | "test"): MetricsSu
     const threshold = field(row, "threshold");
     const accuracy = field(row, "accuracy");
     const costCny = field(row, "cost_cny");
-    if (threshold !== null && accuracy !== null && costCny !== null) sweep.push({ threshold, accuracy, costCny });
+    // Older metrics have only the grid, without the flag.
+    const onGrid = isObj(row) && typeof row.on_grid === "boolean" ? row.on_grid : Math.abs(Math.round((threshold ?? 0) * 20) - (threshold ?? 0) * 20) < 1e-9;
+    if (threshold !== null && accuracy !== null && costCny !== null) sweep.push({ threshold, accuracy, costCny, onGrid });
   }
   const sources: SourceMetrics[] = [];
   if (isObj(raw.per_source))
