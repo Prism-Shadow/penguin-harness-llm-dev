@@ -1,9 +1,11 @@
-"""The router's score: the expected value over the label strings, by teacher forcing.
+"""The router's score: the expected value over its labels, by teacher forcing.
 
-For a question, each label string ("0.00", "0.33", "0.67", "1.00") is appended to the prompt as
-the assistant's answer, up to and including its end-of-turn token, and the fine-tuned model's
-log-probability of that whole sequence is summed. The probabilities, renormalised over the labels,
-weight the labels' values:
+For the label strings ("0.00", "0.33", "0.67", "1.00"), each is appended to the prompt as the
+assistant's answer, up to and including its end-of-turn token, and the fine-tuned model's
+log-probability of that whole sequence is summed. For single-token labels (the count target's
+"0"-"3", the binary target's "0"/"1"), the first answer token's log-probabilities are read for
+those tokens alone. Either way the probabilities, renormalised over the labels, weight the labels'
+values:
 
     score = sum_k p(label_k | prompt) * value_k
 
@@ -57,6 +59,16 @@ def expected_score(logprobs: list[float], values: list[float]) -> tuple[float, l
 def cut_at_end(ids: list[int], end_id: int) -> list[int]:
     """The answer's tokens up to and including its first end-of-turn token."""
     return ids[: ids.index(end_id) + 1] if end_id in ids else list(ids)
+
+
+def single_tokens(labels: list[str], answers: list[list[int]], end_id: int) -> list[int]:
+    """Each single-token label's token, checked: its answer must be that one token, then the end of turn."""
+    tokens = []
+    for label, answer in zip(labels, answers):
+        if len(answer) != 2 or answer[1] != end_id:
+            raise ValueError(f"label {label!r} is not one token: {answer}")
+        tokens.append(answer[0])
+    return tokens
 
 
 def fit_prompt(prompt: list[int], answer_len: int, cutoff: int) -> list[int]:
@@ -126,7 +138,8 @@ class Scorer:
 
         self.torch = torch
         self.labels: list[str] = config.get("labels") or LABELS
-        self.values = label_values(self.labels)
+        self.values: list[float] = config.get("values") or label_values(self.labels)
+        self.first_token = bool(config.get("first_token"))
         self.cutoff = int(config.get("cutoff_len", 2048))
         args = {
             **config["model"],
@@ -164,6 +177,13 @@ class Scorer:
         """The expected value, the label probabilities and the prompt's length in tokens."""
         torch = self.torch
         prompt, answers = self.encode(text)
+        if self.first_token:
+            tokens = single_tokens(self.labels, answers, self.end_id)
+            with self.lock, torch.inference_mode():
+                out = self.model(input_ids=torch.tensor([prompt], device=self.device), logits_to_keep=1, use_cache=False)
+                logp = torch.log_softmax(out.logits[0, -1, :].float(), dim=-1)
+            score, probs = expected_score([float(logp[t]) for t in tokens], self.values)
+            return score, probs, len(prompt)
         width = max(len(a) for a in answers)
         # Left-padded to one length, so every answer ends at the last position and only the last
         # width + 1 positions need logits (the vocabulary is 248k wide).

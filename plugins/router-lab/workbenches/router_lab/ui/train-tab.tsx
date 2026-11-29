@@ -48,7 +48,7 @@ type Form = Record<
   | "seed"
   | "balanceRatio",
   string
-> & { evalOnVal: boolean; balance: "none" | "oversample" };
+> & { evalOnVal: boolean; balance: "none" | "oversample"; target: "strings" | "count" | "binary"; binaryCut: "1" | "2" };
 
 /** The handler's defaults (lib/recipes.ts trainDefaults), shown as the starting values. */
 function defaults(method: "full" | "lora"): Form {
@@ -71,6 +71,8 @@ function defaults(method: "full" | "lora"): Form {
     evalOnVal: true,
     balance: "none",
     balanceRatio: "1",
+    target: "strings",
+    binaryCut: "1",
   };
 }
 
@@ -81,6 +83,8 @@ function body(method: "full" | "lora", form: Form): Record<string, unknown> {
   if (method === "lora") for (const key of ["loraRank", "loraAlpha", "loraDropout"] as const) out[key] = Number(form[key]);
   if (form.name.trim() !== "") out.name = form.name.trim();
   if (form.balance === "oversample") Object.assign(out, { balance: "oversample", balanceRatio: Number(form.balanceRatio) });
+  out.target = form.target;
+  if (form.target === "binary") out.binaryCut = Number(form.binaryCut);
   return out;
 }
 
@@ -106,7 +110,7 @@ export function TrainTab({ s, overview, selection, checkpoints, refresh }: TabPr
   if (!run.ready.dataset) return <EmptyState title={s.train.needDataset} dashed />;
 
   const set = (key: keyof Form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }));
-  const field = (key: Exclude<keyof Form, "evalOnVal" | "scheduler" | "balance">, label: string, numeric = true, disabled = false) => (
+  const field = (key: Exclude<keyof Form, "evalOnVal" | "scheduler" | "balance" | "target" | "binaryCut">, label: string, numeric = true, disabled = false) => (
     <Input size="sm" label={label} value={form[key]} onChange={set(key)} inputMode={numeric ? "decimal" : undefined} spellCheck={false} disabled={disabled} />
   );
 
@@ -145,6 +149,18 @@ export function TrainTab({ s, overview, selection, checkpoints, refresh }: TabPr
           </Select>
           <Input size="sm" label={s.train.template} value="qwen3_5 · enable_thinking: false" readOnly />
           <Input size="sm" label={s.train.name} value={form.name} placeholder={s.train.namePlaceholder} onChange={set("name")} spellCheck={false} />
+          <Select size="sm" label={s.train.target} value={form.target} onChange={set("target")}>
+            <option value="strings">{s.train.targets.strings}</option>
+            <option value="count">{s.train.targets.count}</option>
+            <option value="binary">{s.train.targets.binary}</option>
+          </Select>
+          {form.target === "binary" ? (
+            <Select size="sm" label={s.train.binaryCut} value={form.binaryCut} onChange={set("binaryCut")}>
+              <option value="1">{s.train.binaryCuts[1]}</option>
+              <option value="2">{s.train.binaryCuts[2]}</option>
+            </Select>
+          ) : null}
+          {method === "lora" ? field("loraRank", s.train.loraRank) : null}
           <Select size="sm" label={s.train.balance} value={form.balance} onChange={set("balance")}>
             <option value="none">{s.train.balanceNone}</option>
             <option value="oversample">{s.train.balanceOversample}</option>
@@ -155,7 +171,6 @@ export function TrainTab({ s, overview, selection, checkpoints, refresh }: TabPr
           <div className="rl-grid rl-grid-5">
             {method === "lora" ? (
               <>
-                {field("loraRank", s.train.loraRank)}
                 {field("loraAlpha", s.train.loraAlpha)}
                 {field("loraDropout", s.train.loraDropout)}
               </>

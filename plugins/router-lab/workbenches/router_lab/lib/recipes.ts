@@ -12,6 +12,8 @@
  */
 import path from "node:path";
 import type { Balance } from "./balance.js";
+import type { Target, TargetSpec } from "./targets.js";
+import { targetLabels } from "./targets.js";
 import { isBalancedName } from "./balance.js";
 
 export const IN = { model: "/models/base", run: "/work/run", job: "/work/job", hf: "/hf" } as const;
@@ -45,6 +47,10 @@ export interface TrainArgs {
   balance: Balance;
   /** With `oversample`, each label is brought up to this share of the most common label's count. */
   balanceRatio: number;
+  /** What the router is trained to answer (lib/targets.ts). */
+  target: Target;
+  /** For the binary target: how many of the cheap tier's three samples must be wrong for "1". */
+  binaryCut: 1 | 2;
 }
 
 /** The defaults the Train tab opens with and a POST without a field takes. */
@@ -71,6 +77,8 @@ export function trainDefaults(method: Method): Omit<TrainArgs, "name"> {
     evalOnVal: true,
     balance: "none",
     balanceRatio: 1,
+    target: "strings",
+    binaryCut: 1,
   };
 }
 
@@ -248,8 +256,7 @@ export function predictYaml(ref: ModelRef, dataset: string, outDir: string, batc
   ]);
 }
 
-/** The label strings a router answers with, in order of difficulty. */
-export const LABELS = ["0.00", "0.33", "0.67", "1.00"] as const;
+export { LABELS } from "./targets.js";
 
 /** The context the scorer cuts a prompt to, as prediction and training do. */
 const SCORE_CUTOFF = 2048;
@@ -258,21 +265,29 @@ const SCORE_CUTOFF = 2048;
  * The scorer's config (`tools/score.py`): the checkpoint as LlamaFactory loads it, the template,
  * the labels, and either the dataset files to score or the port to serve on.
  */
-export function scoreConfig(ref: ModelRef, job: { predict: { in: string; out: string }[] } | { port: number }): string {
-  return `${JSON.stringify({ model: { ...modelArgs(ref), finetuning_type: ref.method }, template: TEMPLATE, cutoff_len: SCORE_CUTOFF, labels: LABELS, ...job }, null, 2)}\n`;
+export function scoreConfig(ref: ModelRef, job: { predict: { in: string; out: string }[] } | { port: number }, target: TargetSpec = STRINGS): string {
+  return `${JSON.stringify({ model: { ...modelArgs(ref), finetuning_type: ref.method }, template: TEMPLATE, cutoff_len: SCORE_CUTOFF, ...labelsOf(target), ...job }, null, 2)}\n`;
+}
+
+const STRINGS: TargetSpec = { target: "strings", binaryCut: 1 };
+
+/** The scorer's labels, their values, and whether only the first answer token is scored. */
+function labelsOf(target: TargetSpec) {
+  const t = targetLabels(target);
+  return { labels: t.labels, values: t.values, first_token: t.firstToken };
 }
 
 /**
  * The checkpoint selection's config (`score.py select`): the run's output directory, whose
  * half-epoch checkpoints are scored on the validation split against its outcomes.
  */
-export function selectConfig(ref: ModelRef, valFile: string): string {
+export function selectConfig(ref: ModelRef, valFile: string, target: TargetSpec = STRINGS): string {
   return `${JSON.stringify(
     {
       model: { ...modelArgs(ref), finetuning_type: ref.method },
       template: TEMPLATE,
       cutoff_len: SCORE_CUTOFF,
-      labels: LABELS,
+      ...labelsOf(target),
       output_dir: ref.dir,
       val: `${IN.run}/llamafactory/${valFile}`,
       outcomes: `${IN.run}/outcomes_val.jsonl`,

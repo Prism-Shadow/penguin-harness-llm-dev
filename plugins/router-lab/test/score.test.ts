@@ -3,7 +3,8 @@
  *
  * - The score is the expected value over the labels' values, weighted by their sequence
  *   probabilities renormalised over the four labels, so it is continuous and stays in [0, 1].
- * - An answer is scored up to and including its end-of-turn token, never past it.
+ * - An answer is scored up to and including its end-of-turn token, never past it; a single-token
+ *   label (the count and binary targets) is read from the first answer token, and must be one token.
  * - A prompt too long for the context keeps its head and leaves room for the answer, as a
  *   training row is cut.
  * - The scorer reads the last user message, as the gateway sends it.
@@ -78,6 +79,12 @@ describe("what is scored", () => {
   it("scores an answer up to and including its end-of-turn token", () => {
     expect(call("cut_at_end", [15, 13, 15, 15, 99, 198], 99)).toEqual([15, 13, 15, 15, 99]);
     expect(call("cut_at_end", [15, 13], 99)).toEqual([15, 13]);
+  });
+
+  it("reads a single-token label's one token, and refuses a label that is not one token", () => {
+    // Answers as the template encodes them, cut at the end of turn (id 99).
+    expect(call("single_tokens", ["0", "1", "2", "3"], [[15, 99], [16, 99], [17, 99], [18, 99]], 99)).toEqual([15, 16, 17, 18]);
+    expect(() => call("single_tokens", ["0.33"], [[15, 13, 18, 18, 99]], 99)).toThrow();
   });
 
   it("keeps a long prompt's head and leaves room for the answer", () => {

@@ -84,6 +84,10 @@ export interface Strings {
     loggingSteps: string;
     seed: string;
     evalOnVal: string;
+    target: string;
+    targets: { strings: string; count: string; binary: string };
+    binaryCut: string;
+    binaryCuts: { 1: string; 2: string };
     balance: string;
     balanceNone: string;
     balanceOversample: string;
@@ -354,6 +358,10 @@ const zh: Strings = {
     loggingSteps: "日志间隔步数",
     seed: "随机种子",
     evalOnVal: "每轮在验证集上计算损失",
+    target: "训练目标",
+    targets: { strings: "难度字符串（0.00–1.00）", count: "答错次数（0–3）", binary: "是否答错（0/1）" },
+    binaryCut: "算作答错",
+    binaryCuts: { 1: "3 次中至少错 1 次", 2: "3 次中至少错 2 次" },
     balance: "标签平衡",
     balanceNone: "不平衡",
     balanceOversample: "过采样稀少标签",
@@ -624,6 +632,10 @@ const en: Strings = {
     loggingSteps: "Logging steps",
     seed: "Seed",
     evalOnVal: "Validation loss every epoch",
+    target: "Target",
+    targets: { strings: "Difficulty string (0.00–1.00)", count: "Wrong count (0–3)", binary: "Ever wrong (0/1)" },
+    binaryCut: "Counts as wrong",
+    binaryCuts: { 1: "At least 1 of 3 wrong", 2: "At least 2 of 3 wrong" },
     balance: "Label balance",
     balanceNone: "None",
     balanceOversample: "Oversample rare labels",

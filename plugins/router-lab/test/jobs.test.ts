@@ -255,6 +255,51 @@ describe("a GPU job", () => {
     expect(loss.checkpoints.map((x: { step: number }) => x.step)).toEqual([4, 8]);
   });
 
+  it("trains another target on rewritten copies, and scores its checkpoint over that target's labels", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    const job = (await l.call("POST", `/runs/${run.id}/steps/train`, { target: "count", name: "count-1" })).body.job;
+    expect(job.args).toMatchObject({ target: "count", dataset: "router_train_count" });
+    const c = l.docker.only("router-lab-train");
+    const yaml = fs.readFileSync(path.join(c.jobDir, "train.yaml"), "utf8");
+    expect(yaml).toMatch(/^# target: count/m);
+    expect(yaml).toMatch(/^dataset: router_train_count$/m);
+    expect(yaml).toMatch(/^eval_dataset: router_val_count$/m);
+    const select = JSON.parse(fs.readFileSync(path.join(c.jobDir, "select.json"), "utf8"));
+    expect(select).toMatchObject({ labels: ["0", "1", "2", "3"], first_token: true });
+
+    // The checkpoint's target follows it into prediction and serving.
+    l.docker.finish(c.name, 0);
+    const ckpt = path.join(run.dir, "checkpoints", "count-1");
+    fs.writeFileSync(path.join(ckpt, "model.safetensors"), "");
+    expect((await l.call("GET", `/jobs/${job.id}`)).body.job.status).toBe("succeeded");
+    const predict = (await l.call("POST", `/runs/${run.id}/steps/predict`, { checkpoint: "count-1" })).body.job;
+    expect(predict.args.target).toBe("count");
+    const score = JSON.parse(fs.readFileSync(path.join(l.docker.only("router-lab-predict").jobDir, "score.json"), "utf8"));
+    expect(score).toMatchObject({ labels: ["0", "1", "2", "3"], values: [0, 1 / 3, 2 / 3, 1], first_token: true });
+  });
+
+  it("reads a count checkpoint's greedy answer as a third of the count", async () => {
+    const l = lab();
+    const run = await bundled(l);
+    const ckpt = path.join(run.dir, "checkpoints", "count-2");
+    fs.mkdirSync(ckpt, { recursive: true });
+    fs.writeFileSync(path.join(ckpt, "model.safetensors"), "");
+    fs.writeFileSync(path.join(ckpt, "router-lab.json"), JSON.stringify({ name: "count-2", method: "full", args: { target: "count" } }));
+    const job = (await l.call("POST", `/runs/${run.id}/steps/predict`, { checkpoint: "count-2", mode: "generate" })).body.job;
+    const c = l.docker.only("router-lab-predict");
+    const write = (split: string, preds: string[]) => {
+      fs.mkdirSync(path.join(c.jobDir, split), { recursive: true });
+      fs.writeFileSync(path.join(c.jobDir, split, "generated_predictions.jsonl"), preds.map((p) => JSON.stringify({ predict: p })).join("\n") + "\n");
+    };
+    write("val", ["0", "3"]);
+    write("test", ["1", "2", "0"]);
+    l.docker.finish(c.name, 0);
+    expect((await l.call("GET", `/jobs/${job.id}`)).body.job.status).toBe("succeeded");
+    const rows = fs.readFileSync(path.join(run.dir, "predictions", "count-2.gen.jsonl"), "utf8").trim().split("\n").map((r) => JSON.parse(r));
+    expect(rows.map((r) => Number(r.score.toFixed(4)))).toEqual([0, 1, 0.3333, 0.6667, 0]);
+  });
+
   it("selects LoRA checkpoints on their base model", async () => {
     const l = lab();
     const run = await bundled(l);

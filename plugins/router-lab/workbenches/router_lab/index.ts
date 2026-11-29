@@ -69,7 +69,7 @@ export function makeContext(deps: Deps): Ctx {
     log: (message) => deps.host.log(message),
     onSuccess: {
       predict: (job: Job, files: JobFiles) => {
-        const a = job.args as { checkpoint: string; mode?: Readout; valFile: string; testFile: string };
+        const a = job.args as { checkpoint: string; mode?: Readout; target?: string; valFile: string; testFile: string };
         const dir = runDir(settingsNow(), job.run);
         const mode = a.mode ?? "expected";
         const result =
@@ -81,7 +81,7 @@ export function makeContext(deps: Deps): Ctx {
             : convertPredictions(dir, readoutName(a.checkpoint, "generate"), [
                 { split: "val", file: a.valFile, generated: path.join(files.dir, "val", "generated_predictions.jsonl") },
                 { split: "test", file: a.testFile, generated: path.join(files.dir, "test", "generated_predictions.jsonl") },
-              ]);
+              ], a.target === "count" ? 1 / 3 : 1);
         deps.host.log(`router-lab: ${a.checkpoint} (${mode}): ${result.rows} predictions, ${result.unparsed} unparsed`);
         return null;
       },

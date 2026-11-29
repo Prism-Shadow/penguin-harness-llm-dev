@@ -15,7 +15,9 @@ import type { DatasetNames, Method, Scheduler, TrainArgs } from "./recipes.js";
 import { API_PORT_IN, datasetNames, dockerRunArgv, IN, predictYaml, scoreConfig, selectConfig, trainDefaults, trainYaml } from "./recipes.js";
 import type { ModelRef } from "./recipes.js";
 import type { RunMeta, Settings } from "./types.js";
-import { balanceComment, balancedDataset } from "./balance.js";
+import { balanceComment, trainingDataset } from "./balance.js";
+import type { TargetSpec } from "./targets.js";
+import { targetComment, targetOf } from "./targets.js";
 import { BASE_IMAGE } from "./settings.js";
 import { sameModel, tierPlan, tierProviders, tierSpec } from "./tiers.js";
 import type { Upstream } from "./pipeline.js";
@@ -253,6 +255,8 @@ export function parseTrainArgs(body: unknown, existing: readonly string[]): Trai
     evalOnVal: boolean(b.evalOnVal, "evalOnVal", d.evalOnVal),
     balance: choice(b.balance, "balance", ["none", "oversample"] as const, d.balance),
     balanceRatio: number(b.balanceRatio, "balanceRatio", d.balanceRatio, { min: 0.05, max: 1 }),
+    target: choice(b.target, "target", ["strings", "count", "binary"] as const, d.target),
+    binaryCut: number(b.binaryCut, "binaryCut", d.binaryCut, { min: 1, max: 2, integer: true }) as 1 | 2,
   };
   return args;
 }
@@ -264,25 +268,35 @@ export function trainPlan(env: Env, meta: RunMeta, body: unknown, existing: read
     throw conflict("checkpoint_exists", `Checkpoint ${args.name} already exists`, "Pick another name, or leave name out for the next free one.");
   const { names, info } = datasets(dir);
   const model = baseModel(env);
-  // A balanced run trains on its own copy of the training split, written into the run when the
-  // job starts (a preview only counts it); validation and test stay the run's.
-  const balanced = args.balance === "oversample" ? balancedDataset(dir, info, names, args.balanceRatio, !preview) : null;
+  // Another target or rare labels repeated: the run trains on its own copy of the training split
+  // (and, for another target, validates on a copy with its answers rewritten), written into the
+  // run when the job starts (a preview only counts it); the run's own splits stay as they are.
+  const target: TargetSpec = { target: args.target, binaryCut: args.binaryCut };
+  const derived =
+    args.balance === "oversample" || target.target !== "strings"
+      ? trainingDataset(dir, info, names, { ratio: args.balance === "oversample" ? args.balanceRatio : null, target }, !preview)
+      : null;
   const trainFile = path.join(dir, "llamafactory", info[names.train]?.file_name ?? `${names.train}.json`);
-  const rows = balanced ? balanced.rowsAfter : (readJson<unknown[]>(trainFile) ?? []).length;
-  const yaml = balanced
-    ? balanceComment(balanced, names.train) + trainYaml(args, { ...names, train: balanced.dataset }, model.ref, rows)
+  const rows = derived ? derived.rowsAfter : (readJson<unknown[]>(trainFile) ?? []).length;
+  const yaml = derived
+    ? targetComment(target) + balanceComment(derived, names.train) + trainYaml(args, { ...names, train: derived.dataset, val: derived.val?.dataset ?? names.val }, model.ref, rows)
     : trainYaml(args, names, model.ref, rows);
   const selecting =
     args.evalOnVal && names.val !== null
-      ? selectConfig({ method: args.method, dir: `${IN.run}/checkpoints/${args.name}`, base: model.ref }, info[names.val]?.file_name ?? `${names.val}.json`)
+      ? selectConfig({ method: args.method, dir: `${IN.run}/checkpoints/${args.name}`, base: model.ref }, info[names.val]?.file_name ?? `${names.val}.json`, target)
       : null;
   return {
     type: "docker",
     spec: {
       kind: "train",
       run: meta.id,
-      args: balanced
-        ? { ...args, dataset: balanced.dataset, rows: balanced.rowsAfter, repeated: Object.fromEntries(balanced.byLabel.map((l) => [l.label, l.repeated])) }
+      args: derived
+        ? {
+            ...args,
+            dataset: derived.dataset,
+            rows: derived.rowsAfter,
+            ...(derived.ratio !== null ? { repeated: Object.fromEntries(derived.byLabel.map((l) => [l.label, l.repeated])) } : {}),
+          }
         : { ...args },
       gpu: env.settings.trainGpu,
       files: selecting ? { "train.yaml": yaml, "score.py": scorerScript(env), "select.json": selecting } : { "train.yaml": yaml },
@@ -314,12 +328,16 @@ export function predictPlan(env: Env, meta: RunMeta, body: unknown): Plan {
     mode === "expected"
       ? {
           "score.py": scorerScript(env),
-          "score.json": scoreConfig(ref, {
-            predict: [
-              { in: `${IN.run}/llamafactory/${valFile}`, out: `${IN.job}/val/scores.jsonl` },
-              { in: `${IN.run}/llamafactory/${testFile}`, out: `${IN.job}/test/scores.jsonl` },
-            ],
-          }),
+          "score.json": scoreConfig(
+            ref,
+            {
+              predict: [
+                { in: `${IN.run}/llamafactory/${valFile}`, out: `${IN.job}/val/scores.jsonl` },
+                { in: `${IN.run}/llamafactory/${testFile}`, out: `${IN.job}/test/scores.jsonl` },
+              ],
+            },
+            targetOf(ckpt.args),
+          ),
         }
       : {
           "predict-val.yaml": predictYaml(ref, names.val, `${IN.job}/val`, batchSize),
@@ -334,7 +352,7 @@ export function predictPlan(env: Env, meta: RunMeta, body: unknown): Plan {
     spec: {
       kind: "predict",
       run: meta.id,
-      args: { checkpoint, mode, ...(mode === "generate" ? { batchSize } : {}), method: ckpt.method, valFile, testFile },
+      args: { checkpoint, mode, ...(mode === "generate" ? { batchSize } : {}), method: ckpt.method, target: targetOf(ckpt.args).target, valFile, testFile },
       gpu: env.settings.trainGpu,
       files,
       docker: { ...dockerCommon(env, dir, ckpt.method === "lora"), script },
@@ -422,7 +440,7 @@ export function apiPlan(env: Env, meta: RunMeta, checkpoint: string): Plan {
       // The router's server scores by expected value too, in the OpenAI shape the gateway reads.
       files: {
         "score.py": scorerScript(env),
-        "score.json": scoreConfig({ method: ckpt.method, dir: `${IN.run}/checkpoints/${checkpoint}`, base: baseModel(env).ref }, { port: API_PORT_IN }),
+        "score.json": scoreConfig({ method: ckpt.method, dir: `${IN.run}/checkpoints/${checkpoint}`, base: baseModel(env).ref }, { port: API_PORT_IN }, targetOf(ckpt.args)),
       },
       docker: {
         ...dockerCommon(env, dir, ckpt.method === "lora"),

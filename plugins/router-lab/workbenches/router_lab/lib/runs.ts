@@ -365,12 +365,12 @@ export function splitIds(dir: string, file: string, split: "val" | "test"): stri
   return labeled.map((row) => row.id);
 }
 
-/** The first number in a generated answer, clamped to [0, 1]; null when there is none. */
-export function parseScore(text: unknown): number | null {
+/** The first number in a generated answer, times `scale`, clamped to [0, 1]; null when there is none. */
+export function parseScore(text: unknown, scale = 1): number | null {
   if (typeof text !== "string") return null;
   const match = /-?\d+(?:\.\d+)?|-?\.\d+/.exec(text.replace(/<think>[\s\S]*?<\/think>/g, ""));
   if (!match) return null;
-  const n = Number(match[0]);
+  const n = Number(match[0]) * scale;
   return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : null;
 }
 
@@ -389,6 +389,8 @@ export function convertPredictions(
   dir: string,
   name: string,
   splits: readonly { split: "val" | "test"; file: string; generated: string }[],
+  /** What a generated number is worth as a score: 1/3 for the count target's 0–3. */
+  scale = 1,
 ): ConvertResult {
   const out: string[] = [];
   let unparsed = 0;
@@ -398,7 +400,7 @@ export function convertPredictions(
     if (generated.length !== ids.length)
       throw new Error(`${s.split}: ${generated.length} predictions for ${ids.length} rows; the split and the predictions do not line up`);
     generated.forEach((row, i) => {
-      let score = parseScore(row.predict);
+      let score = parseScore(row.predict, scale);
       if (score === null) {
         unparsed++;
         score = 1;
