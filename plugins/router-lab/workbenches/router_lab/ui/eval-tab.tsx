@@ -209,7 +209,7 @@ function Results({ s, t, view, histogram }: { s: TabProps["s"]; t: TabProps["t"]
           </Table>
           {histogram ? (
             <>
-              <h3 className="rl-h3">{s.evaluate.histogram}</h3>
+              <h3 className="rl-h3 rl-after-table">{s.evaluate.histogram}</h3>
               <div ref={histRef} className="rl-chart">
                 {histWidth > 0 ? (
                   <ScoreHistogram

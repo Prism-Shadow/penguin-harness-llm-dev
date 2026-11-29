@@ -5,13 +5,17 @@
  * - label turns the answers into splits, LlamaFactory files and outcomes, and its stats reach the
  *   Data tab's numbers;
  * - a validation evaluation reports validation numbers only, and the test evaluation the test
- *   split, both from the same predictions file.
+ *   split, both from the same predictions file;
+ * - a live replay skips a question the gateway does not answer, says so, and goes on.
  *
  * Runs when uv and the pipeline package are present (skipped otherwise). The pipeline's venv is
  * built once in ROUTER_LAB_TEST_CACHE when that is set; ROUTER_LAB_TEST_PROXY is passed to uv as
  * the download proxy.
  */
+import { spawn } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -112,5 +116,47 @@ describe.skipIf(!ready)("the workbench over the real pipeline", () => {
     // The summary names every policy by tier, whatever the pipeline called them.
     expect(Object.keys(testRead.summary.policies).sort()).toEqual(["cheap", "oracle", "random", "routed", "strong"]);
     expect(testRead.summary.policies.oracle.costCny).toBeLessThanOrEqual(testRead.summary.policies.strong.costCny);
+
+    // A gateway that fails its first question (a hung upstream call) and answers the rest.
+    let calls = 0;
+    const gateway = http.createServer((req, res) => {
+      req.resume();
+      req.on("end", () => {
+        calls++;
+        if (calls === 1) {
+          res.writeHead(502, { "content-type": "application/json" }).end('{"error":{"message":"upstream timed out"}}');
+          return;
+        }
+        res.writeHead(200, { "content-type": "application/json" }).end(
+          JSON.stringify({
+            choices: [{ message: { role: "assistant", content: "Answer: B" } }],
+            usage: { prompt_tokens: 50, completion_tokens: 5 },
+            router: { score: 0.2, tier: "cheap", threshold: 0.5, cost_cny: 0.0001, cost_if_strong_cny: 0.001 },
+          }),
+        );
+      });
+    });
+    await new Promise<void>((resolve) => gateway.listen(0, "127.0.0.1", resolve));
+    const port = (gateway.address() as AddressInfo).port;
+    try {
+      const lines = await new Promise<string[]>((resolve, reject) => {
+        const child = spawn(
+          uv!,
+          ["run", "--project", path.dirname(pipeline), "--frozen", "python", path.join(pkg, "tools", "replay.py"), "--run", run.dir, "--gateway", `http://127.0.0.1:${port}`, "--n", "3", "--budget-cny", "1", "--price-in", "3", "--price-out", "9"],
+          { env: { ...process.env, UV_PROJECT_ENVIRONMENT: path.join(l.cacheDir, "venv"), NO_PROXY: "127.0.0.1,localhost", no_proxy: "127.0.0.1,localhost" } },
+        );
+        let out = "";
+        child.stdout.on("data", (d: Buffer) => (out += d.toString()));
+        child.on("error", reject);
+        child.on("close", () => resolve(out.trim().split("\n").filter((x) => x.startsWith("{"))));
+      });
+      const done = lines.map((x) => JSON.parse(x)).find((e) => e.event === "done");
+      expect(done, lines.join("\n")).toBeDefined();
+      expect(done).toMatchObject({ n: 2, requested: 3, failed: 1, stopped: null });
+      expect(done.failures).toEqual([expect.objectContaining({ error: "the gateway answered HTTP 502" })]);
+      expect(calls).toBe(3);
+    } finally {
+      gateway.close();
+    }
   }, 600_000);
 });

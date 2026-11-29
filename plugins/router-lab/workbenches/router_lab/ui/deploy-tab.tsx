@@ -228,7 +228,12 @@ export function DeployTab({ s, t, overview, selection, checkpoints, refresh }: T
             <StatTile
               label={s.deploy.replayAcc}
               value={pct(num(replayResult.accuracy))}
-              detail={num(replayResult.recorded_strong_accuracy) !== null ? s.deploy.recordedStrong(t, pct(num(replayResult.recorded_strong_accuracy))) : undefined}
+              detail={[
+                num(replayResult.recorded_strong_accuracy) !== null ? s.deploy.recordedStrong(t, pct(num(replayResult.recorded_strong_accuracy))) : null,
+                (num(replayResult.failed) ?? 0) > 0 ? s.deploy.replayFailed(num(replayResult.failed)!) : null,
+              ]
+                .filter((x) => x !== null)
+                .join(s.lang === "zh" ? "；" : "; ") || undefined}
             />
             <StatTile label={s.deploy.spend} value={cny(num(replayResult.spent_cny), 4)} />
             <StatTile label={s.deploy.ifStrong(t)} value={cny(num(replayResult.if_strong_cny), 4)} />

@@ -30,6 +30,10 @@ from router_lab.grade import extract_final_answer, grade
 from router_lab.prompts import ANSWER_SYSTEM_PROMPT, render_question
 
 
+
+REQUEST_TIMEOUT_S = 600.0
+MAX_FAILED = 3
+
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
     if not path.exists():
         return []
@@ -98,12 +102,16 @@ def main(argv: list[str] | None = None) -> int:
     url = args.gateway.rstrip("/") + "/v1/chat/completions"
     spent = if_strong = 0.0
     correct = rec_strong = rec_cheap = done = to_strong = reasoning = 0
+    failed: list[dict[str, Any]] = []
     stopped = None
 
     def totals() -> dict[str, Any]:
-        return {"done": done, "spent_cny": round(spent, 6), "if_strong_cny": round(if_strong, 6), "requests": done, "reasoning_tokens": reasoning}
+        return {"done": done, "failed": len(failed), "spent_cny": round(spent, 6), "if_strong_cny": round(if_strong, 6), "requests": done, "reasoning_tokens": reasoning}
 
-    with httpx.Client(timeout=httpx.Timeout(900.0, connect=10.0), trust_env=False) as client:
+    # A question the gateway does not answer (a hung or failed upstream call) is counted and
+    # skipped; the replay gives up after MAX_FAILED of them. The longest strong-tier answer in the
+    # labeling took under 5 minutes, so 10 minutes is ample for one.
+    with httpx.Client(timeout=httpx.Timeout(REQUEST_TIMEOUT_S, connect=10.0), trust_env=False) as client:
         for i, (candidate, outcome) in enumerate(items):
             question = render_question(candidate)
             # A character is at least a token's worth of input, so this bounds the request from above.
@@ -125,12 +133,16 @@ def main(argv: list[str] | None = None) -> int:
             t0 = time.monotonic()
             try:
                 resp = client.post(url, json=body)
+                problem = None if resp.status_code == 200 else f"the gateway answered HTTP {resp.status_code}"
             except httpx.HTTPError as e:
-                events.error(f"the gateway did not answer: {type(e).__name__}", **totals())
-                return 1
-            if resp.status_code != 200:
-                events.error(f"the gateway answered HTTP {resp.status_code}", **totals())
-                return 1
+                problem = f"the gateway did not answer: {type(e).__name__}"
+            if problem is not None:
+                failed.append({"id": candidate["id"], "error": problem})
+                events.log(f"question {i + 1} ({candidate['id']}) skipped: {problem}")
+                if len(failed) >= MAX_FAILED:
+                    stopped = "failures"
+                    break
+                continue
             data = resp.json()
             router = data.get("router") or {}
             content = ((data.get("choices") or [{}])[0].get("message") or {}).get("content")
@@ -154,7 +166,8 @@ def main(argv: list[str] | None = None) -> int:
                 **totals(),
             )
     if done == 0:
-        events.error("the live-test budget does not cover one request", **totals())
+        reason = failed[-1]["error"] if failed else "the live-test budget does not cover one request"
+        events.error(reason, failures=failed, **totals())
         return 1
     saved = if_strong - spent
     events.done(
@@ -167,6 +180,7 @@ def main(argv: list[str] | None = None) -> int:
         strong_share=round(to_strong / done, 4),
         savings_cny=round(saved, 6),
         savings_pct=round(100 * saved / if_strong, 2) if if_strong else None,
+        failures=failed,
         **totals(),
     )
     return 0

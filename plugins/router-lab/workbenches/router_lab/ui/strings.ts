@@ -194,6 +194,7 @@ export interface Strings {
     replayStart: string;
     replayAcc: string;
     recordedStrong: (t: TierNames, acc: string) => string;
+    replayFailed: (n: number) => string;
     replaySavings: string;
     needDeploy: string;
   };
@@ -455,6 +456,7 @@ const zh: Strings = {
     replayStart: "开始回放",
     replayAcc: "准确率",
     recordedStrong: (t, acc) => `同一批题目记录的 ${t.strong} 准确率 ${acc}`,
+    replayFailed: (n) => `${n} 题网关未答出，已跳过`,
     replaySavings: "节省",
     needDeploy: "部署后可用。",
   },
@@ -715,6 +717,7 @@ const en: Strings = {
     replayStart: "Replay",
     replayAcc: "Accuracy",
     recordedStrong: (t, acc) => `recorded ${t.strong} accuracy on the same questions: ${acc}`,
+    replayFailed: (n) => `${n} skipped: the gateway did not answer`,
     replaySavings: "Savings",
     needDeploy: "Available once deployed.",
   },

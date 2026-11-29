@@ -274,3 +274,8 @@ p.rl-muted {
 .rl-grid-3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+
+/* A heading that follows a table in the same column. */
+.rl-after-table {
+  margin-top: 20px;
+}
