@@ -63,12 +63,14 @@ Send the Agent one message:
 > on test, deploy it, and report the cost savings.
 
 Guided by the `router-lab` Skill, it checks the environment, starts from the bundled dataset,
-trains a full fine-tune baseline in a LlamaFactory container, predicts the validation and test
-splits, and evaluates on validation. If the router separates poorly or saves little, it changes
-one thing — epochs, learning rate, full or LoRA, the threshold — and retrains, for at most three
-rounds, logging each round's validation numbers. Then it evaluates the chosen checkpoint on test
-once, deploys it (LlamaFactory's OpenAI-compatible API behind the pipeline's routing gateway),
-asks a few live questions and reports the savings and the accuracy delta in a table.
+trains a full fine-tune baseline in a LlamaFactory container (keeping the checkpoint with the
+lowest validation loss), scores the validation and test splits, and evaluates on validation. The
+score is the expected value over the four label strings under the fine-tuned model, by teacher
+forcing. If the router separates poorly, overfits or saves little, it changes one thing —
+epochs, learning rate, full or LoRA, label balancing, the threshold — and retrains, for at most
+three rounds, logging each round's validation numbers. Then it evaluates the chosen checkpoint on
+test once, deploys it (the scorer in the LlamaFactory image behind the pipeline's routing
+gateway), asks a few live questions and reports the savings and the accuracy delta in a table.
 
 Every step is also a button in the workbench, for doing it by hand.
 

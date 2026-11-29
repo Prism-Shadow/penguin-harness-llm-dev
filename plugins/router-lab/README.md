@@ -9,6 +9,17 @@ table; the other preset is DeepSeek V4.1 Flash at `reasoning_effort` low and hig
 measures what routing saves against always using the strong tier, on questions with verifiable
 answers, and checks that accuracy does not drop.
 
+The score is the expected value over the four label strings `0.00`, `0.33`, `0.67` and `1.00`:
+each label is appended to the question as the router's answer, up to and including its
+end-of-turn token, and the fine-tuned model's probability of that whole sequence (renormalised
+over the four) weights the label's value. It is deterministic and continuous, and the same in
+prediction and in the deployed router. Greedy generation of the answer is kept as a second
+readout, for comparison only (`predict {"mode":"generate"}`, evaluated with
+`{"readout":"generate"}`).
+
+A training run with a validation split computes the validation loss every half epoch and keeps
+the checkpoint with the lowest one, not the last.
+
 The plugin carries:
 
 | Part | What it is |
@@ -16,6 +27,7 @@ The plugin carries:
 | `workbenches/router_lab/` | The workbench: a handler that runs every step as a job, and a four-tab page laid out like LlamaBoard: Data, Train, Evaluate, Deploy & Test. |
 | `skills/router-lab/` | The Agent Skill that drives the whole loop through the workbench's API: data, a baseline, up to three rounds of improvement on validation, one test evaluation, deployment and a report. |
 | `pipeline/` | The Python CLI (`router-lab collect | answer | label | evaluate | serve`) the jobs run. |
+| `tools/score.py` | The router's scorer: the expected-value score by teacher forcing, run inside the LlamaFactory image for prediction and as the router's server. |
 | `tools/replay.py` | A live replay of test questions through the deployed gateway, graded by the pipeline's graders. |
 | `data/` | The bundled dataset snapshot (the LlamaFactory files, outcomes, stats and dataset card), copied from the repository's `data/router-lab/` by `npm run pack-data`. |
 
@@ -64,8 +76,9 @@ Ask the Agent, in a new chat:
 
 The `router-lab` Skill has it check the environment (`GET /doctor`), start from the bundled
 dataset, train a full fine-tune baseline, predict validation and test, and evaluate on
-validation. It then changes one thing at a time — epochs, learning rate, full or LoRA, the
-threshold — for at most three rounds, keeping a log of each round's validation numbers. The test
+validation. It then changes one thing at a time — epochs, learning rate, full or LoRA, label
+balancing, the threshold — for at most three rounds, reading the loss curve as well as the
+routing numbers and keeping a log of each round's validation numbers. The test
 split is read once, for the chosen checkpoint. Then it deploys the router, asks the playground a
 few questions and reports a table of accuracy and cost for always cheap, always strong, routed and
 the oracle.
@@ -75,8 +88,9 @@ the oracle.
 | Kind | Runs as | Where |
 | --- | --- | --- |
 | `collect`, `answer`, `label`, `evaluate` | `uv run --project pipeline router-lab <command>` | a detached process |
-| `train`, `predict` | `llamafactory-cli train <yaml>` | container `router-lab-<kind>-<run>-<job>` on the train GPU |
-| `api` | `llamafactory-cli api <yaml>` | container on the serve GPU, port 18601 on 127.0.0.1 |
+| `train` | `llamafactory-cli train <yaml>` | container `router-lab-train-<run>-<job>` on the train GPU |
+| `predict` | `python score.py predict` (greedy: `llamafactory-cli train <yaml>` with `do_predict`) | container `router-lab-predict-<run>-<job>` on the train GPU |
+| `api` | `python score.py serve`, OpenAI-shaped: the score as the message content | container on the serve GPU, port 18601 on 127.0.0.1 |
 | `serve` | `router-lab serve` (the OpenAI-compatible gateway) | a detached process, port 18600 on 127.0.0.1 |
 | `replay` | `tools/replay.py` through the gateway | a detached process |
 

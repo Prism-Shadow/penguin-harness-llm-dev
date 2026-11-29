@@ -97,7 +97,10 @@ export function TrainTab({ s, overview, selection, checkpoints, refresh }: TabPr
   const run = overview.runs.find((r) => r.id === selection.run);
 
   const trainJobs = useMemo(() => overview.jobs.filter((j) => j.kind === "train" && j.run === run?.id), [overview.jobs, run?.id]);
-  const current: Job | undefined = trainJobs[trainJobs.length - 1];
+  const latest: Job | undefined = trainJobs[trainJobs.length - 1];
+  // The output follows the selected checkpoint's own training run; a run in progress comes first.
+  const current: Job | undefined =
+    latest?.status === "running" ? latest : (trainJobs.filter((j) => (j.args as { name?: string }).name === selection.checkpoint).at(-1) ?? latest);
 
   if (!run) return <EmptyState title={s.train.needRun} dashed />;
   if (!run.ready.dataset) return <EmptyState title={s.train.needDataset} dashed />;
@@ -171,7 +174,7 @@ export function TrainTab({ s, overview, selection, checkpoints, refresh }: TabPr
           <Button size="sm" variant="secondary" onClick={() => void call("preview")} loading={busy === "preview"}>
             {s.train.preview}
           </Button>
-          <Button size="sm" variant="primary" onClick={() => void call("start")} loading={busy === "start"} disabled={current?.status === "running"}>
+          <Button size="sm" variant="primary" onClick={() => void call("start")} loading={busy === "start"} disabled={latest?.status === "running"}>
             {s.train.start}
           </Button>
         </div>
@@ -283,6 +286,7 @@ function TrainOutput({ s, job }: { s: TabProps["s"]; job: Job }) {
       <div className="rl-cell">
         <h3 className="rl-h3">
           {s.train.loss}
+          {typeof (job.args as { name?: unknown }).name === "string" ? <span className="rl-muted"> · {(job.args as { name: string }).name}</span> : null}
           {running && loss.state === "ready" && loss.value.percentage !== null ? (
             <span className="rl-muted rl-num">
               {" "}

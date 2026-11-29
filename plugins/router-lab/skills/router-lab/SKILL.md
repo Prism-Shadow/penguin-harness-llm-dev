@@ -1,7 +1,7 @@
 ---
 name: router-lab
 description: Drive the Router Lab workbench end to end — train Qwen3.5-0.8B with LlamaFactory into a difficulty router (question in, a score in [0, 1] out; above the threshold goes to the strong tier, the rest to the cheap tier), improve it on the validation split, evaluate it once on test, deploy it and report the cost savings against always using the strong tier. Use whenever the user asks to train, improve, evaluate, deploy or test the router, or to build its dataset.
-version: 2026.11.28.5
+version: 2026.11.29.1
 ---
 
 # Router Lab
@@ -11,6 +11,8 @@ The Router Lab workbench (id `router_lab`) belongs to this Agent. It runs every 
 ## The two tiers
 
 The router chooses between two tiers, set in the workbench's settings (`GET /settings` → `settings.tiers`): by default TokenDance's **hy4-flash with thinking off** (the cheap tier) and **hy4 in its default thinking mode** (the strong tier), each priced from its own table. The other preset is DeepSeek V4.1 Flash at reasoning effort low and high. The labels, the gateway, the playground and the replay all use exactly these tiers. Never change the tiers yourself: they must match how the dataset was labeled.
+
+The router's score is the expected value over the four label strings (0.00, 0.33, 0.67, 1.00), each weighted by the fine-tuned model's probability of answering it: a continuous number in [0, 1], the same in prediction and in the deployed router.
 
 ## How to call the API
 
@@ -62,12 +64,12 @@ All paths are relative to the workbench's API; `<run>` is a dataset id such as `
 | `POST /runs/<run>/steps/train` | see *Training* | `{job}`; the checkpoint is `job.args.name` |
 | `POST /runs/<run>/steps/train/preview` | same body | `{command, files}`: the docker line and the YAML, nothing started; with `balance`, the YAML opens with how many rows each label gets repeated |
 | `GET /runs/<run>/checkpoints` | | `{checkpoints: [{name, method, status, args, finalLoss, complete, predictions, metrics}]}` |
-| `POST /runs/<run>/steps/predict` | `{"checkpoint"}` | `{job}`: predicts validation and test |
+| `POST /runs/<run>/steps/predict` | `{"checkpoint"}` | `{job}`: scores validation and test by expected value |
 | `POST /runs/<run>/steps/evaluate` | `{"checkpoint","split":"val","tuneOnVal":true}` (tuned within `maxAccDrop`, 0.01 by default); `"threshold":0.4` instead of `tuneOnVal` fixes it; `"split":"test"` for the one test evaluation | `{job}` |
 | `GET /runs/<run>/metrics` | | `{metrics: [names]}`: `<checkpoint>.val` and `<checkpoint>`, with `.t0.40` before `.val` for a fixed threshold (or `.d2.0` for a `maxAccDrop` other than the default) |
 | `GET /runs/<run>/metrics/<checkpoint>?split=val` | | `{summary, metrics}`: the validation numbers — what you tune on (`<checkpoint>.t0.40?split=val` for a fixed threshold). Read `summary` (see *Metrics*); `metrics` is the pipeline's file as written |
 | `GET /runs/<run>/metrics/<checkpoint>?split=test` | | the same for the test split — read once, at the end |
-| `GET /jobs?run=&kind=&status=`, `GET /jobs/<id>` | | `{jobs}`, `{job}` (a train job adds `train: {points, percentage, remaining}`) |
+| `GET /jobs?run=&kind=&status=`, `GET /jobs/<id>` | | `{jobs}`, `{job}` (a train job adds `train: {points, percentage, remaining, best}`: `points` holds the training `loss` and the validation `evalLoss` by step; `best` is the step whose checkpoint is kept) |
 | `GET /jobs/<id>/wait?timeout=30` | | holds up to 30 s, then `{job}` |
 | `GET /jobs/<id>/logs?cursor=-4000` | | `{text, cursor}`: the last 4000 bytes; pass `cursor` back for more |
 | `POST /jobs/<id>/abort` | | `{job}` |
@@ -86,15 +88,16 @@ All paths are relative to the workbench's API; `<run>` is a dataset id such as `
    - *Bundled* (the default, costs nothing): `POST /runs {"from":"bundled"}` → run `bundled-v1`. Never relabel it.
    - *A new dataset*, only when the user asks: `POST /runs {"from":"new","id":…}`, then `collect`, then `answer {"mode":"pilot"}`, then `label`, and read `GET /runs/<run>/stats`: `gates.ok` must be true (the cheap tier wrong at least once while the strong tier is right ≥ 25%; the cheap tier always right ≤ 65%). If it is false, stop and report the gate numbers. Otherwise `answer {"mode":"full"}` (it stops before crossing the labeling budget) and `label` again.
 3. **Baseline.** `POST /runs/<run>/steps/train {"method":"full"}` — the defaults are the baseline: learning rate 1e-5, 3 epochs, batch 2 with gradient accumulation 8 (an effective 16), cutoff 2048, cosine, warmup 0.1, no label balancing. `wait` for it, then `predict` the checkpoint, `wait`, then `evaluate {"checkpoint","split":"val","tuneOnVal":true}`, `wait`.
-4. **Read validation.** `GET /runs/<run>/metrics/<checkpoint>?split=val` and take its `summary` (see *Metrics*).
+4. **Read validation.** `GET /runs/<run>/metrics/<checkpoint>?split=val` and take its `summary` (see *Metrics*). Read the train job's curve too (`GET /jobs/<train job id>` → `train.points` and `train.best`): every run with a validation split keeps the checkpoint with the lowest validation loss, evaluated every half epoch, not the last one.
 5. **Improve, at most 3 rounds.** A round is needed when, on validation, `summary.accuracyDelta` is below −0.01 (the routed accuracy more than 1 point below always-strong), `summary.savingsPercent` is under 20, or `summary.auc` is under 0.65 or `null`. Change **one** thing per round — one of these moves — train under a new name, predict, evaluate with `tuneOnVal`, read `?split=val`:
-   - `learningRate`: 2e-5 when AUC is under 0.6 (more signal); 5e-6 when training loss is far below validation loss (overfitting).
-   - `epochs`: 5 when AUC is under 0.6.
+   - Read the curve first: **validation loss rising while training loss falls means overfitting** — reduce `epochs` or `learningRate`, or switch to LoRA. When both losses are still falling at the end, the run stopped too early: more `epochs`.
+   - `learningRate`: 2e-5 when AUC is under 0.6 and the curve shows no overfitting (more signal); 5e-6 when overfitting.
+   - `epochs`: fewer when overfitting; more when both losses still fall at the end.
    - full ↔ LoRA: `"method":"lora"` (learning rate 1e-4) when overfitting, or back to `full`.
    - `balance`: `"balance":"oversample"` when the router gives (nearly) every question one score — `auc` `null` or about 0.5, `strongShare` 0 — because most labels are 0.00 (`GET /runs/<run>/stats` histogram). It trains on a copy of the training split with the rare labels repeated; `balanceRatio` below 1 lifts them only part of the way. Validation and test are untouched. Preview first to see how many rows each label gets.
    - the threshold: when AUC is fine but accuracy is below always-strong, evaluate the same checkpoint on validation with a lower fixed `threshold` (`{"checkpoint","split":"val","threshold":0.3}`) and read `<checkpoint>.t0.30?split=val`. This round trains nothing.
    Keep the round's checkpoint only if it is better on validation: `accuracyDelta` at least −0.01 first, then larger `savingsPercent`, then higher `auc`.
-6. **Round log.** Every round's numbers come from that round's own validation evaluation, even when its predictions look like the last round's. After each round write one line in your reply: round, the one change (for example `balance oversample`), checkpoint name, and on validation the routed accuracy, the always-strong accuracy, `savingsPercent`, `auc` and `threshold`.
+6. **Round log.** Every round's numbers come from that round's own validation evaluation, even when its predictions look like the last round's. After each round write one line in your reply: round, the one change (for example `balance oversample`), checkpoint name, and on validation the routed accuracy, the always-strong accuracy, `savingsPercent`, `auc` and `threshold`; add "overfitting" with the best step when the validation loss rose while the training loss fell.
 7. **Test once.** For the chosen checkpoint, the same way it was chosen on validation: `evaluate {"checkpoint","split":"test","tuneOnVal":true}` (or the same fixed `threshold`), `wait`, then `GET /runs/<run>/metrics/<checkpoint>?split=test` (or `<checkpoint>.t0.30?split=test`).
 8. **Deploy.** `POST /deploy {"run","checkpoint","threshold"}`, then `GET /deploy` every 20 seconds until `ready` (loading the model takes a minute or two; give up after 10 minutes and report the `api` job's log). Ask two or three playground questions — one easy (arithmetic), one hard (an olympiad problem) — and note each score, tier, reasoning tokens, latency and cost. The live-test budget (CNY 5 by default) covers them; `live_budget` means stop asking.
 9. **Report** a final table, test numbers only:
@@ -140,7 +143,8 @@ The body of `POST /runs/<run>/steps/train`; every field is optional and defaults
 | `warmupRatio` | 0.1 | |
 | `scheduler` | `cosine` | `linear`, `constant_with_warmup`, `cosine_with_restarts` |
 | `loraRank`, `loraAlpha`, `loraDropout` | 16, 32, 0.05 | LoRA only |
-| `weightDecay`, `maxGradNorm`, `loggingSteps`, `seed`, `evalOnVal` | 0, 1, 5, 42, true | |
+| `weightDecay`, `maxGradNorm`, `loggingSteps`, `seed` | 0, 1, 5, 42 | |
+| `evalOnVal` | true | validation loss every half epoch, and the checkpoint kept is the one with the lowest validation loss |
 | `balance` | `none` | `oversample` trains on a copy of the training split in which every label rarer than the most common one is repeated up to a target count; the baseline keeps `none` |
 | `balanceRatio` | 1 | with `oversample`: the target as a share of the most common label's count (0.05–1); 1 balances fully |
 
