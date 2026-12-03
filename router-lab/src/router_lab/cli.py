@@ -163,9 +163,11 @@ def run_command(args: argparse.Namespace, events: Events) -> dict[str, Any]:
     if args.command == "repro":
         from . import repro
 
-        project, name = args.project, args.config.stem
+        # base-1.yaml and best.yaml link into sweep/: the run is named after the file they link to.
+        project, config = args.project, args.config.resolve()
+        name = config.stem
         if args.step == "prepare":
-            return repro.prepare(args.config, project / "data", project / "tools", args.work)
+            return repro.prepare(config, project / "data", project / "tools", args.work)
         if args.step == "collect":
             return repro.collect(args.work, name)
         return repro.report(args.work, name, project / "data", project / "results", args.checkpoint)

@@ -59,3 +59,11 @@ def test_a_config_must_train_into_its_own_directory(tmp_path: Path) -> None:
     shutil.copyfile(PROJECT / "configs" / "train" / "sweep" / "base-1.yaml", cfg)
     with pytest.raises(CommandError):
         prepare(cfg, PROJECT / "data", PROJECT / "tools", tmp_path / "w")
+
+
+def test_a_link_to_a_sweep_config_stands_for_that_run(tmp_path: Path) -> None:
+    out = prepare(PROJECT / "configs" / "train" / "best.yaml", PROJECT / "data", PROJECT / "tools", tmp_path / "w")
+    best = (PROJECT / "configs" / "train" / "best.yaml").resolve().stem
+    assert out["name"] == best
+    select = json.loads((tmp_path / "w" / "job" / "select.json").read_text())
+    assert select["output_dir"] == f"/work/run/checkpoints/{best}"
