@@ -3,6 +3,7 @@
 #   IMAGE=llamafactory:router-lab built from docker/Dockerfile
 #   HF_HOME=~/.cache/huggingface  where LlamaFactory's own download keeps Qwen/Qwen3.5-0.8B
 #   HF_ENDPOINT, HTTPS_PROXY      passed to the container when set (a mirror, a proxy)
+#   HF_HUB_OFFLINE=1              use the cached model only (no network from the container)
 set -euo pipefail
 PROJECT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GPU="${GPU:-0}"
@@ -20,6 +21,7 @@ in_image() { # <run dir> <job dir> <command> [extra docker args...]
   local env=(-e USER=lf -e LOGNAME=lf -e HOME=/tmp -e MPLCONFIGDIR=/tmp -e DISABLE_VERSION_CHECK=1
              -e PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True -e HF_HOME=/hf)
   [ -n "${HF_ENDPOINT:-}" ] && env+=(-e "HF_ENDPOINT=$HF_ENDPOINT")
+  [ -n "${HF_HUB_OFFLINE:-}" ] && env+=(-e "HF_HUB_OFFLINE=$HF_HUB_OFFLINE" -e "TRANSFORMERS_OFFLINE=$HF_HUB_OFFLINE")
   [ -n "${HTTPS_PROXY:-}" ] && env+=(-e "HTTPS_PROXY=$HTTPS_PROXY" -e "HTTP_PROXY=${HTTP_PROXY:-$HTTPS_PROXY}")
   docker run --rm --gpus "device=$GPU" --ipc=host --user "$(id -u):$(id -g)" "${env[@]}" \
     -v "$HF_HOME:/hf" -v "$run:/work/run" -v "$job:/work/job" "$@" \
