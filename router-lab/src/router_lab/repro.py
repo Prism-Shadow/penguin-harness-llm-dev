@@ -46,6 +46,8 @@ def _dump(path: Path, value: Any) -> None:
 
 
 def prepare(config: Path, data: Path, tools: Path, work: Path) -> dict[str, Any]:
+    # A link (configs/train/best.yaml) stands for the sweep file it points to, whose name the run has.
+    config = config.resolve()
     text = config.read_text(encoding="utf-8")
     head = parse_header(text)
     name = config.stem

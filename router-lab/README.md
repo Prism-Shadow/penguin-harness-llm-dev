@@ -93,21 +93,25 @@ The scripts and the `router-lab` CLI are documented in [`scripts/README.md`](scr
 
 ## Agent route
 
-The same retraining, done by a PenguinHarness Agent:
+The same retraining, done by a PenguinHarness Agent with the `@penguinharness/use-llamafactory`
+plugin: a LlamaFactory Skill (`use-llamafactory`; the Agent runs `llamafactory-cli` itself) and a
+read-only LlamaBoard-style workbench (`llamaboard`, the "LlamaFactory" tab) that shows every run
+under its runs root: curves, config, results and log.
 
-1. In PenguinHarness, install the `@penguinharness/use-llamafactory` plugin. Its workbench shows a
-   LlamaBoard-style view of every LlamaFactory run under its runs root (`GET <workbench api>/paths`
-   gives `runsRoot`); its Skill tells the Agent how to train there.
+1. Install `@penguinharness/use-llamafactory` in PenguinHarness.
 2. Ask the Agent: *Clone https://github.com/Prism-Shadow/penguin-harness-llm-dev and reproduce
-   router-lab's best config (L1).*
-3. The Agent prepares the data with
-   `uv run --project router-lab router-lab repro prepare --project router-lab --config router-lab/configs/train/best.yaml --work router-lab/work/best`,
-   then trains with the config as it is, pointing it at the prepared data and the runs root:
-   `llamafactory-cli train router-lab/configs/train/best.yaml dataset_dir=router-lab/work/best/run/llamafactory output_dir=<runsRoot>/best`,
-   saving the YAML as `<runsRoot>/best/config.yaml`.
-4. It watches the loss curves in the workbench while the run trains.
-5. It runs `router-lab/scripts/04_evaluate.sh router-lab/configs/train/best.yaml <runsRoot>/best`
-   for the savings table.
+   router-lab's best config (L1).* The Skill guides the rest.
+3. The Agent prepares the data the config names:
+   `uv run --project router-lab router-lab repro prepare --project router-lab --config router-lab/configs/train/best.yaml --work router-lab/work/best`.
+4. It gets the runs root with `node <skill dir>/scripts/lf.mjs paths`, saves the config as
+   `<runsRoot>/best/config.yaml` with `output_dir: <runsRoot>/best` and
+   `dataset_dir: router-lab/work/best/run/llamafactory` (absolute paths), and launches
+   `llamafactory-cli train <runsRoot>/best/config.yaml` with its output redirected to
+   `<runsRoot>/best/running_log.txt` followed by the line `llamafactory-cli exited with status $?`.
+5. It follows the run with `lf.mjs watch best` while the curves fill in the workbench.
+6. It runs `router-lab/scripts/04_evaluate.sh router-lab/configs/train/best.yaml <runsRoot>/best`
+   for the savings table: the checkpoint with the best validation AUC is kept, validation and test
+   are scored, and the rerun is compared with `results/sweep.json`.
 
 ## Sweep / ablations
 
