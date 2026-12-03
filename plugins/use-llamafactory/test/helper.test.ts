@@ -1,0 +1,112 @@
+/**
+ * The Skill's helper, `scripts/lf.mjs`, against a fake PenguinHarness server.
+ *
+ * Given a Session's injected server URL, token, Project and Agent,
+ * when the Agent asks for the runs root or watches a run,
+ * then the helper reads the workbench's routes with the token in a header only — never printing
+ * it — and its exit code says how the run ended.
+ */
+import { spawn } from "node:child_process";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, describe, expect, it } from "vitest";
+
+const HELPER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../skills/use-llamafactory/scripts/lf.mjs");
+const TOKEN = "test-token-0123456789abcdef";
+const PREFIX = "/api/projects/proj1/agents/agent1/workbenches/llamaboard/api";
+
+type Route = (url: string) => { status: number; body: unknown };
+
+const servers: http.Server[] = [];
+afterEach(async () => {
+  await Promise.all(servers.splice(0).map((s) => new Promise((resolve) => s.close(resolve))));
+});
+
+async function fakeServer(route: Route): Promise<{ url: string; seen: { url: string; auth: string | undefined }[] }> {
+  const seen: { url: string; auth: string | undefined }[] = [];
+  const server = http.createServer((req, res) => {
+    seen.push({ url: req.url ?? "", auth: req.headers.authorization });
+    const { status, body } = route(req.url ?? "");
+    res.writeHead(status, { "content-type": "application/json" });
+    res.end(JSON.stringify(body));
+  });
+  servers.push(server);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, seen };
+}
+
+function run(args: string[], env: Record<string, string>): Promise<{ code: number | null; out: string; err: string }> {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [HELPER, ...args], { env: { PATH: process.env.PATH ?? "", ...env } });
+    let out = "";
+    let err = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (err += d));
+    child.on("close", (code) => resolve({ code, out, err }));
+  });
+}
+
+const sessionEnv = (url: string) => ({
+  PENGUIN_API_URL: url,
+  PENGUIN_API_TOKEN: TOKEN,
+  PENGUIN_PROJECT_ID: "proj1",
+  PENGUIN_AGENT_ID: "agent1",
+  LF_WATCH_INTERVAL_MS: "10",
+});
+
+const summary = (status: string, step: number) => ({
+  name: "demo",
+  status,
+  statusDetail: status === "failed" ? "torch.OutOfMemoryError: CUDA out of memory." : null,
+  step,
+  totalSteps: 30,
+  latestLoss: 1.5,
+  bestEvalLoss: null,
+  remaining: status === "running" ? "0:01:00" : null,
+});
+
+describe("the helper", () => {
+  it("prints the runs root the workbench names, sending the token only in a header", async () => {
+    const server = await fakeServer((url) =>
+      url === `${PREFIX}/paths` ? { status: 200, body: { runsRoot: "/data/app/data/llamaboard/runs" } } : { status: 404, body: {} },
+    );
+    const { code, out, err } = await run(["paths"], sessionEnv(server.url));
+    expect(code).toBe(0);
+    expect(JSON.parse(out)).toEqual({ runsRoot: "/data/app/data/llamaboard/runs" });
+    expect(server.seen).toEqual([{ url: `${PREFIX}/paths`, auth: `Bearer ${TOKEN}` }]);
+    expect(out + err).not.toContain(TOKEN);
+  });
+
+  it("watches a run until it is done and exits 0", async () => {
+    let calls = 0;
+    const server = await fakeServer(() => {
+      calls++;
+      return { status: 200, body: { run: summary(calls < 3 ? "running" : "done", calls * 10) } };
+    });
+    const { code, out } = await run(["watch", "demo", "1"], sessionEnv(server.url));
+    expect(code).toBe(0);
+    expect(out).toContain("demo: running · step 10/30 · loss 1.5000 · 0:01:00 left");
+    expect(out).toContain("demo: done · step 30/30");
+  });
+
+  it("exits 1 for a failed run and prints the error and the end of its log", async () => {
+    const server = await fakeServer((url) =>
+      url.includes("/log")
+        ? { status: 200, body: { run: "demo", file: "running_log.txt", lines: ["Traceback (most recent call last):", "torch.OutOfMemoryError: CUDA out of memory."] } }
+        : { status: 200, body: { run: summary("failed", 3) } },
+    );
+    const { code, out } = await run(["watch", "demo", "1"], sessionEnv(server.url));
+    expect(code).toBe(1);
+    expect(out).toContain("failed · step 3/30");
+    expect(out).toContain("CUDA out of memory");
+    expect(out).toContain("--- the end of demo/running_log.txt ---");
+  });
+
+  it("refuses to run outside a Session", async () => {
+    const { code, err } = await run(["paths"], {});
+    expect(code).toBe(2);
+    expect(err).toContain("PENGUIN_API_URL");
+  });
+});

@@ -1,0 +1,191 @@
+#!/usr/bin/env node
+// The use-llamafactory Skill's helper. Two halves:
+//
+// - Workbench reads, through the LlamaFactory workbench's API with this Session's injected server
+//   URL, token, Project and Agent (the token goes in a header only and is never printed):
+//     node lf.mjs paths                   {"runsRoot": "..."}: where every run's output_dir goes
+//     node lf.mjs runs                    every run: status, step, loss, best eval loss
+//     node lf.mjs run <run>               one run's summary
+//     node lf.mjs log <run> [lines=60]    the end of its running_log.txt
+//     node lf.mjs watch <run> [minutes=60]
+//                                         polls until the run is done, failed or stopped, printing
+//                                         a line whenever it moves; exit 0 done, 1 failed or
+//                                         stopped, 3 still running when the time is up
+// - A look at this machine, run in your own shell (nothing goes through the workbench):
+//     node lf.mjs check                   llamafactory-cli, Docker and its LlamaFactory images (the
+//                                         torch and CUDA inside each), the GPUs
+//
+// LF_AGENT reaches another Agent's workbench, LF_WORKBENCH another workbench id.
+import { spawnSync } from "node:child_process";
+import http from "node:http";
+import https from "node:https";
+
+const env = process.env;
+const workbench = env.LF_WORKBENCH ?? "llamaboard";
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function apiPrefix() {
+  const { PENGUIN_API_URL: base, PENGUIN_API_TOKEN: token, PENGUIN_PROJECT_ID: project } = env;
+  const agent = env.LF_AGENT ?? env.PENGUIN_AGENT_ID;
+  if (!base || !token || !project || !agent) {
+    console.error(
+      "lf.mjs reads the workbench from inside a PenguinHarness Session: it needs PENGUIN_API_URL, PENGUIN_API_TOKEN, PENGUIN_PROJECT_ID and PENGUIN_AGENT_ID.",
+    );
+    process.exit(2);
+  }
+  const path = `/api/projects/${encodeURIComponent(project)}/agents/${encodeURIComponent(agent)}/workbenches/${encodeURIComponent(workbench)}/api`;
+  return { base, token, path };
+}
+
+const redact = (text) => (env.PENGUIN_API_TOKEN ? text.replaceAll(env.PENGUIN_API_TOKEN, "[redacted]") : text);
+
+function get(route) {
+  const { base, token, path } = apiPrefix();
+  const url = new URL(path + route, base);
+  return new Promise((resolve, reject) => {
+    // Straight to the injected server: a shell proxy must not carry loopback requests.
+    const req = (url.protocol === "https:" ? https : http).request(
+      url,
+      { method: "GET", headers: { authorization: `Bearer ${token}` }, timeout: 30000 },
+      (res) => {
+        let text = "";
+        res.setEncoding("utf8");
+        res.on("data", (chunk) => (text += chunk));
+        res.on("end", () => {
+          let json = null;
+          try {
+            json = text === "" ? null : JSON.parse(text);
+          } catch {
+            json = { raw: text.slice(0, 2000) };
+          }
+          resolve({ status: res.statusCode ?? 0, json });
+        });
+      },
+    );
+    req.on("timeout", () => req.destroy(new Error(`GET ${route} timed out`)));
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+async function getOk(route) {
+  const { status, json } = await get(route);
+  if (status < 200 || status >= 300) {
+    const message = json?.error?.message ?? `HTTP ${status}`;
+    if (status === 404 && json?.error?.code !== "no_such_run")
+      throw new Error(`${message} — is the LlamaFactory workbench installed on this Agent? (workbench id: ${workbench})`);
+    throw new Error(message);
+  }
+  return json;
+}
+
+const runRoute = (run, rest = "") => `/runs/${encodeURIComponent(run)}${rest}`;
+const fmt = (n, digits = 4) => (typeof n === "number" ? n.toFixed(digits) : "-");
+
+function line(run) {
+  const parts = [run.status];
+  if (run.step !== null) parts.push(run.totalSteps !== null ? `step ${run.step}/${run.totalSteps}` : `step ${run.step}`);
+  if (run.latestLoss !== null) parts.push(`loss ${fmt(run.latestLoss)}`);
+  if (run.bestEvalLoss !== null) parts.push(`best eval_loss ${fmt(run.bestEvalLoss)}`);
+  if (run.remaining) parts.push(`${run.remaining} left`);
+  if (run.statusDetail && run.status !== "running") parts.push(run.statusDetail);
+  return parts.join(" · ");
+}
+
+async function watch(run, minutes) {
+  const until = Date.now() + minutes * 60000;
+  let last = "";
+  for (;;) {
+    const { run: summary } = await getOk(runRoute(run));
+    const now = line(summary);
+    if (now !== last) console.log(`${new Date().toISOString().slice(11, 19)} ${run}: ${now}`);
+    last = now;
+    if (summary.status === "done") return 0;
+    if (summary.status === "failed" || summary.status === "stopped") {
+      const log = await getOk(runRoute(run, "/log?lines=30"));
+      if (log.lines.length > 0) console.log(`--- the end of ${run}/running_log.txt ---\n${log.lines.join("\n")}`);
+      return 1;
+    }
+    if (Date.now() > until) {
+      console.log(`${run} is still running after ${minutes} min; run watch again to keep waiting.`);
+      return 3;
+    }
+    await sleep(Number(env.LF_WATCH_INTERVAL_MS ?? 15000));
+  }
+}
+
+function sh(cmd, args, timeout = 20000) {
+  const r = spawnSync(cmd, args, { encoding: "utf8", timeout });
+  return r.error || r.status !== 0 ? null : r.stdout.trim();
+}
+
+/**
+ * The torch and CUDA versions inside an image, read without a GPU. A torch built for CUDA 12.8 or
+ * newer runs on compute capability 12.x (Blackwell); `torch.cuda.get_arch_list()` would need a GPU
+ * in the container to answer, so it is not asked.
+ */
+function probeImage(image) {
+  const out = sh("docker", ["run", "--rm", "--entrypoint", "python", image, "-c", "import torch; print(torch.__version__, torch.version.cuda)"], 120000);
+  const [torch = null, cuda = null] = (out?.split("\n").pop() ?? "").split(" ");
+  const [major = 0, minor = 0] = (cuda ?? "").split(".").map(Number);
+  return { torch, cuda: cuda === "None" ? null : cuda, runsOnComputeCapability12: major > 12 || (major === 12 && minor >= 8) };
+}
+
+function check() {
+  const which = sh("sh", ["-c", "command -v llamafactory-cli"]);
+  const docker = sh("docker", ["version", "--format", "{{.Server.Version}}"]);
+  const images = docker
+    ? (sh("docker", ["images", "--format", "{{.Repository}}:{{.Tag}}\t{{.Size}}"]) ?? "")
+        .split("\n")
+        .filter((row) => /llama-?factory/i.test(row))
+        .slice(0, 8)
+        .map((row) => {
+          const [image, size] = row.split("\t");
+          return { image, size, ...probeImage(image) };
+        })
+    : [];
+  const gpus = (sh("nvidia-smi", ["--query-gpu=index,name,compute_cap,memory.used,memory.total", "--format=csv,noheader,nounits"]) ?? "")
+    .split("\n")
+    .filter((row) => row.trim() !== "")
+    .map((row) => {
+      const [index, name, cap, used, total] = row.split(",").map((x) => x.trim());
+      return { index: Number(index), name, computeCapability: cap, memoryUsedMiB: Number(used), memoryTotalMiB: Number(total) };
+    });
+  const blackwell = gpus.some((g) => Number.parseFloat(g.computeCapability) >= 12);
+  console.log(
+    JSON.stringify(
+      {
+        llamafactoryCli: which || null,
+        llamafactoryVersion: which ? (sh("llamafactory-cli", ["version"])?.match(/\d+\.\d+\.\d+[\w.]*/)?.[0] ?? null) : null,
+        docker: docker || null,
+        images,
+        gpus,
+        needsCu128Image: blackwell,
+      },
+      null,
+      2,
+    ),
+  );
+}
+
+const [cmd, a, b] = process.argv.slice(2);
+try {
+  if (cmd === "paths") console.log(JSON.stringify(await getOk("/paths"), null, 2));
+  else if (cmd === "runs") {
+    const { runs } = await getOk("/runs");
+    if (runs.length === 0) console.log("No runs yet.");
+    for (const run of runs) console.log(`${run.name}: ${line(run)}`);
+  } else if (cmd === "run" && a) console.log(redact(JSON.stringify((await getOk(runRoute(a))).run, null, 2)));
+  else if (cmd === "log" && a) {
+    const log = await getOk(runRoute(a, `/log?lines=${Number(b ?? 60)}`));
+    console.log(log.file === null ? `${a} has no running_log.txt.` : log.lines.join("\n"));
+  } else if (cmd === "watch" && a) process.exitCode = await watch(a, Number(b ?? 60));
+  else if (cmd === "check") check();
+  else {
+    console.error("usage: node lf.mjs paths | runs | run <run> | log <run> [lines] | watch <run> [minutes] | check");
+    process.exitCode = 2;
+  }
+} catch (error) {
+  console.error(redact(error instanceof Error ? error.message : String(error)));
+  process.exitCode = 1;
+}

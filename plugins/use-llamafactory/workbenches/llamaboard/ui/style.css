@@ -1,0 +1,282 @@
+/* The workbench's own elements only; the components bring their own styles. Every colour is a token. */
+.lf-page {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 0.75rem 1rem 2.5rem;
+  color: var(--ui-fg);
+}
+.lf-center {
+  display: flex;
+  min-height: 60vh;
+  align-items: center;
+  justify-content: center;
+}
+.lf-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.lf-top-run {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 14rem;
+}
+.lf-main {
+  padding-top: 1rem;
+}
+.lf-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.lf-block {
+  display: block;
+}
+.lf-example {
+  margin-top: 0.375rem;
+}
+.lf-muted {
+  color: var(--ui-fg-muted);
+  font-size: 0.8125rem;
+}
+.lf-note {
+  margin: 0;
+}
+.lf-num {
+  font-variant-numeric: tabular-nums;
+}
+.lf-mono {
+  font-family: var(--ui-font-mono);
+}
+/* Raw text shown as it is: no ligatures turning `<|` or `->` into glyphs. */
+.lf-mono,
+.lf-cell-text,
+.lf-log {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+.lf-clip {
+  display: inline-block;
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.lf-scroll-x {
+  overflow-x: auto;
+}
+.lf-root {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+.lf-root-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+}
+.lf-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-accent);
+  font: inherit;
+  font-family: var(--ui-font-mono);
+  cursor: pointer;
+}
+.lf-link:hover {
+  text-decoration: underline;
+}
+.lf-link:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.lf-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+.lf-chips {
+  display: flex;
+  flex: 1 1 24rem;
+  flex-wrap: wrap;
+  gap: 0.375rem 1rem;
+}
+.lf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.lf-swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.1875rem;
+  border-radius: 1px;
+  flex: none;
+}
+.lf-smooth {
+  width: 14rem;
+}
+.lf-runline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+}
+.lf-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.lf-cell {
+  min-width: 0;
+}
+.lf-h3 {
+  margin: 0 0 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.lf-chart-wrap {
+  position: relative;
+}
+.lf-chart {
+  display: block;
+  overflow: visible;
+}
+.lf-chart-grid {
+  stroke: var(--ui-line);
+  stroke-width: 1;
+}
+.lf-chart-axis {
+  stroke: var(--ui-line);
+  stroke-width: 1;
+}
+.lf-chart-tick {
+  fill: var(--ui-fg-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.lf-chart-caption {
+  fill: var(--ui-fg-muted);
+  font-size: 11px;
+}
+.lf-chart-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lf-chart-raw {
+  fill: none;
+  stroke-width: 1;
+  opacity: 0.28;
+}
+.lf-chart-cursor {
+  stroke: var(--ui-fg-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.lf-chart-hit {
+  stroke: var(--ui-surface);
+  stroke-width: 2;
+}
+.lf-chart-empty {
+  display: flex;
+  height: 210px;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--ui-line);
+  border-radius: var(--ui-radius-md);
+}
+.lf-tip {
+  position: absolute;
+  z-index: 1;
+  min-width: 9rem;
+  max-width: 18rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+  font-size: 0.75rem;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
+}
+.lf-tip-head {
+  margin-bottom: 0.25rem;
+  color: var(--ui-fg-muted);
+}
+.lf-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.lf-tip-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--ui-font-mono);
+}
+.lf-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+.lf-cell-text {
+  margin: 0;
+  max-height: 8rem;
+  max-width: 28rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--ui-font-mono);
+  font-size: 0.75rem;
+}
+.lf-prompt {
+  max-width: 34rem;
+}
+.lf-log {
+  margin: 0;
+  max-height: 70vh;
+  min-height: 12rem;
+  overflow: auto;
+  padding: 0.75rem;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  font-family: var(--ui-font-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 45rem) {
+  .lf-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lf-smooth {
+    width: 100%;
+  }
+  .lf-top-run {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+}

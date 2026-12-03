@@ -1,0 +1,152 @@
+---
+name: use-llamafactory
+description: Fine-tune, evaluate, export and serve language models with LlamaFactory (llamafactory-cli) yourself — write the YAML, launch the run in the background on a GPU through the local CLI or Docker (RTX 50xx / Blackwell included), follow it, and read its failures — while the LlamaFactory workbench shows the runs and their curves. Use whenever the user asks to fine-tune, SFT, LoRA, QLoRA, DPO or otherwise train a model with LlamaFactory, to predict or evaluate with a trained model, to merge a LoRA adapter, to serve a model, or to see training curves.
+version: 2026.12.03.1
+---
+
+# LlamaFactory
+
+You run LlamaFactory yourself, from your shell: `llamafactory-cli train | export | api` with a YAML you write. The **LlamaFactory workbench** (the *LlamaFactory* tab beside the chat, workbench id `llamaboard`) only reads what each run writes and draws it the way LlamaBoard does — Runs, Curves, Config, Results, Log. It launches nothing and has no start button, so a run exists only once you start it.
+
+Use the helper that ships with this Skill for everything that touches the workbench and for the machine check:
+
+```bash
+LF="node <this skill directory>/scripts/lf.mjs"
+$LF paths            # {"runsRoot": "..."} — where every run goes
+$LF check            # llamafactory-cli, Docker and its LlamaFactory images, the GPUs
+$LF runs             # every run: status, step, loss, best eval loss
+$LF watch <run> 60   # follow one run until it ends (60 minutes at most)
+$LF log <run> 80     # the end of its running_log.txt
+```
+
+## 1. Where runs go
+
+Run `$LF paths` and use the `runsRoot` it prints, exactly; never work a path out from the Environment block or guess one. A **run** is one folder `<runsRoot>/<run>/`, and that folder is the run's LlamaFactory `output_dir`. The workbench lists every folder under the runs root as a run.
+
+- Name a run with letters, digits, `.`, `_` and `-` only (at most 128 characters), saying what it is: `qwen3.5-0.8b-lora-alpaca`. A new attempt gets a new name (`…-2`) rather than reusing a folder, so both stay comparable on the Curves tab.
+- Only runs go in the runs root: no datasets, no code, no downloaded models.
+
+## 2. Check the machine
+
+Run `$LF check`. It prints whether `llamafactory-cli` is on PATH, the Docker server version, the local LlamaFactory images with the torch and CUDA versions inside each, and every GPU with its compute capability and memory. Then choose how to run:
+
+| What `check` shows | How to run LlamaFactory |
+| --- | --- |
+| `llamafactoryCli` is set | the local CLI (section 5, *Local*) |
+| Docker, GPUs below compute capability 12 | Docker with the official image `hiyouga/llamafactory:latest` |
+| Docker, any GPU at compute capability 12.x (`needsCu128Image: true`: RTX 50xx, Blackwell) | Docker with an image built from this Skill's `reference/docker/Dockerfile` (torch for CUDA 12.8) |
+| no GPU | stop and tell the user: training on CPU is not practical |
+
+The official image cannot run on compute capability 12.x: its torch is built for CUDA 12.4 and stops at sm_90. Before building, see whether a local image already works there — `check` marks an image `runsOnComputeCapability12: true` when its torch is built for CUDA 12.8 or newer. Use such an image (for Qwen3.5, not one with torch 2.9). Otherwise build one (a few minutes, about 13 GB), and tell the user you are doing it:
+
+```bash
+docker build -t llamafactory:cu128 "<this skill directory>/reference/docker"
+```
+
+Pick a GPU whose `memoryUsedMiB` is small, and use one GPU unless the user asks for more or the model does not fit on one.
+
+## 3. Data
+
+Datasets live with the user's files, in your workspace, or in a repository you clone — never in the runs root. LlamaFactory reads a dataset by its name in `dataset_info.json` inside `dataset_dir`:
+
+- **alpaca** (the default): a JSON list or JSONL of `{"instruction", "input", "output"}` (plus optional `system`, `history`); other column names are mapped with `columns`.
+- **sharegpt**: `{"conversations": [{"from": "human", "value": …}, {"from": "gpt", "value": …}]}`, with `"formatting": "sharegpt"`; OpenAI-style `messages` with `role`/`content` take `tags`.
+- **preference** data for DPO/ORPO/KTO adds `"ranking": true` with `chosen` and `rejected` columns.
+
+`reference/examples/dataset_info.json` has an entry of each kind. `file_name` is relative to `dataset_dir`; a Hugging Face dataset uses `"hf_hub_url": "<org>/<name>"` instead. Read a few rows of the data before training and check that the columns you map exist.
+
+LlamaFactory's own demo datasets (`alpaca_en_demo`, `alpaca_zh_demo`, `identity`, `dpo_en_demo`, …) are in its `data/` folder, which is `/app/data` inside the Docker images: `dataset_dir: /app/data` uses them with nothing to mount.
+
+## 4. Write the YAML
+
+Make the run's folder and write its YAML **as `<runsRoot>/<run>/config.yaml`** — the workbench shows that file as the run's Config. Start from `reference/examples/sft_lora.yaml` (LoRA SFT of `Qwen/Qwen3.5-0.8B`) or from a YAML the user or a repository supplies, and keep it plain LlamaFactory:
+
+- `output_dir: <runsRoot>/<run>` — absolute, exactly the run's folder. With a YAML from elsewhere, copy it to `config.yaml` and change only `output_dir` (and paths that must be absolute).
+- `model_name_or_path:` a Hugging Face model id such as `Qwen/Qwen3.5-0.8B`. LlamaFactory downloads the model itself on first use into the Hugging Face cache (`HF_HOME`, by default `~/.cache/huggingface`). Do not download models yourself or point at a local copy unless the user gives you one. For a mirror, set LlamaFactory's own environment variables when you launch: `HF_ENDPOINT=<mirror URL>`, or `USE_MODELSCOPE_HUB=1` with the model's ModelScope id.
+- `template:` the model family's template — the same one in training, prediction, export and serving. For Qwen3.5 it is `qwen3_5` with `enable_thinking: false` for data without a thinking part (or `qwen3_5_nothink`).
+- `logging_steps:` small enough for a curve (1 for short runs, up to about 1% of the steps for long ones), `plot_loss: true`, `report_to: none`.
+- An eval loss curve needs `val_size` (or `eval_dataset`) with `eval_strategy: steps` and `eval_steps`.
+- Never put a token or key in the YAML; a gated model reads `HF_TOKEN` from the environment.
+
+## 5. Launch in the background
+
+Every launch sends LlamaFactory's output to `running_log.txt` in the run's folder and ends with an exit marker line, which the workbench reads for the Log tab and for the run's status:
+
+```bash
+RUN="<runsRoot>/<run>"
+```
+
+*Local:*
+
+```bash
+cd "$RUN" && CUDA_VISIBLE_DEVICES=0 setsid nohup sh -c \
+  'llamafactory-cli train config.yaml > running_log.txt 2>&1; echo "llamafactory-cli exited with status $?" >> running_log.txt' \
+  > /dev/null 2>&1 &
+```
+
+*Docker* — the runs root and the dataset folder are mounted at the same paths inside the container, so every path in the YAML is the same inside and out:
+
+```bash
+HF_CACHE="${HF_HOME:-$HOME/.cache/huggingface}"; mkdir -p "$HF_CACHE"
+docker run -d --rm --name "lf-<run>" --gpus device=0 --ipc=host \
+  --user "$(id -u):$(id -g)" -e HOME=/tmp -e USER=lf -e LOGNAME=lf -e MPLCONFIGDIR=/tmp \
+  -e HF_HOME=/hf -v "$HF_CACHE:/hf" \
+  -v "<runsRoot>:<runsRoot>" -v "<dataset_dir>:<dataset_dir>:ro" -w "$RUN" \
+  <image> sh -c 'llamafactory-cli train config.yaml > running_log.txt 2>&1; echo "llamafactory-cli exited with status $?" >> running_log.txt'
+```
+
+- `--user` keeps the outputs yours; `USER` and `LOGNAME` must be set with it, or torch fails with `getpwuid(): uid not found`. Make the cache folder before the first run, or Docker creates it owned by root.
+- Pass `-e HF_ENDPOINT=…`, `-e USE_MODELSCOPE_HUB=1` or `-e HF_TOKEN` when you use them. A download proxy on the host's loopback is reachable from the container only with `--network host` (then `-e HTTPS_PROXY=…`).
+- Leave out the dataset mount when the data is the image's own `/app/data`.
+- `--gpus device=N` picks host GPU N; `docker stop lf-<run>` stops the run.
+
+Then tell the user the run's name and that its curves are on the **LlamaFactory** tab, Curves.
+
+## 6. Follow it
+
+```bash
+$LF watch <run> 60
+```
+
+prints a line whenever the run moves (status, step, loss, best eval loss, time left) and exits 0 when it is done, 1 when it failed or stopped (printing the end of its log), 3 when it is still running after the time you gave — run it again to keep waiting. Do not loop on `sleep` yourself. A run is:
+
+| status | meaning |
+| --- | --- |
+| `running` | no results yet, and the run wrote something in the last 10 minutes (downloading and preprocessing count) |
+| `done` | LlamaFactory saved its results, or exited with status 0 |
+| `failed` | the log ends in an error, or LlamaFactory exited with another status; `statusDetail` is the error line |
+| `stopped` | no results, no error, and nothing written for 10 minutes: the process went away (killed, out of host memory, a container removed) |
+
+## 7. Predict, evaluate, export, serve
+
+Each of these is a run of its own with its own folder and YAML, launched the same way (`llamafactory-cli train` for prediction and evaluation):
+
+- **Predict** with a LoRA run: `stage: sft`, `do_predict: true`, `predict_with_generate: true`, `model_name_or_path:` the base model, `adapter_name_or_path: <runsRoot>/<train run>`, `finetuning_type: lora`, the same `template`, `eval_dataset:` the data to predict, `max_new_tokens`, `output_dir: <runsRoot>/<train run>-predict`. It writes `generated_predictions.jsonl` (`{"prompt", "predict", "label"}` per line, in the dataset's order and without ids: line *i* is row *i*) and `predict_results.json`; the Results tab shows both.
+- **Evaluate** the loss on held-out data: `do_eval: true` with `eval_dataset`; it writes `eval_results.json`.
+- **Export** (merge a LoRA into the base): `llamafactory-cli export export.yaml` with `model_name_or_path`, `adapter_name_or_path`, `template`, `finetuning_type: lora` and `export_dir: <runsRoot>/<train run>/merged` (inside the training run's folder, so it is not listed as a run of its own).
+- **Serve**: `API_PORT=8000 llamafactory-cli api serve.yaml` with `model_name_or_path` (and the adapter) and `template` answers OpenAI-style `POST /v1/chat/completions`; in Docker run it detached as `lf-api-<run>` with `-p 127.0.0.1:<port>:8000 -e API_PORT=8000`. The first request after it starts is slow (kernels compile); `GET /v1/models` answers once it is ready.
+
+## 8. Read failures
+
+When `watch` reports `failed`, read the error line and the end of the log (`$LF log <run> 120`), fix the cause, and start a new run under a new name:
+
+| In the log | Fix |
+| --- | --- |
+| `CUDA out of memory`, `torch.OutOfMemoryError` | lower `per_device_train_batch_size` and raise `gradient_accumulation_steps` to keep the effective batch; lower `cutoff_len`; LoRA instead of full; `quantization_bit: 4` (QLoRA); or a GPU with free memory |
+| `no kernel image is available for execution on the device` | the image's torch predates the GPU: the cu128 image (section 2) |
+| `Unsupported torch version` … `Conv3D` | torch 2.9 with Qwen3.5: an image with torch 2.10 (the cu128 image) |
+| `KeyError: 'getpwuid(): uid not found'` | add `-e USER=lf -e LOGNAME=lf` to `docker run` |
+| `Template … does not exist`, or training targets or outputs in the wrong format | the template of the model family, the same in every stage; for Qwen3.5 `qwen3_5` with `enable_thinking: false` |
+| `Undefined dataset … in dataset_info.json`, `File … not found`, a `KeyError` on a column | the entry's name, `file_name` relative to `dataset_dir`, `formatting` and `columns` (section 3) |
+| `Cannot find valid samples` | the columns or the formatting do not match the data, or `cutoff_len` is too short for it |
+| cannot connect to the Hugging Face Hub, timeouts while downloading | a mirror through `HF_ENDPOINT`, `USE_MODELSCOPE_HUB=1`, or a proxy |
+| `Output directory … already exists and is not empty` | a new run name |
+| `stopped`, no error in the log | the process was killed (often host memory): fewer `preprocessing_num_workers` and `dataloader_num_workers`, or a smaller batch |
+
+If the cause is none of these, stop and report the run's name, the error line and the last lines of its log rather than guessing.
+
+## Rules
+
+- The workbench only reads. Never edit a run's files after it started, and never delete a run unless the user asks.
+- Paths come from `$LF paths`; datasets and code stay outside the runs root.
+- Never print or write a token or key: not in a YAML, not in a command line you echo, not in a log.

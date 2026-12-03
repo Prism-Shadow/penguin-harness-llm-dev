@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "noEmit": true,
+    "rootDir": ".",
+    // The handler imports the host's types by the name the host resolves for it: the
+    // `.harness/plugin.d.ts` a server wrote when it loaded this workbench, kept as a fixture.
+    "paths": {
+      "@prismshadow/penguin-server/plugin": ["./test/fixtures/plugin.d.ts"]
+    }
+  },
+  // The pages are checked by the server that serves them (strict, with React and the app's
+  // components); only their one DOM-free module, the series math, is checked here as well.
+  "include": ["workbenches/llamaboard/index.ts", "workbenches/llamaboard/lib", "workbenches/llamaboard/ui/series.ts", "test"]
+}

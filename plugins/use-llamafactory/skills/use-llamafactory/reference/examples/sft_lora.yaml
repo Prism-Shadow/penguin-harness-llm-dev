@@ -1,0 +1,50 @@
+# Supervised fine-tuning with LoRA: Qwen3.5-0.8B on a dataset of your own.
+# Copy it to <runsRoot>/<run>/config.yaml, then replace every <...>.
+
+### model
+model_name_or_path: Qwen/Qwen3.5-0.8B   # a Hugging Face id: LlamaFactory downloads it
+trust_remote_code: true
+
+### method
+stage: sft
+do_train: true
+finetuning_type: lora
+lora_rank: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lora_target: all
+
+### dataset
+dataset_dir: <folder holding dataset_info.json>   # absolute; /app/data in the Docker image holds LlamaFactory's demo datasets
+dataset: <name in dataset_info.json>              # e.g. alpaca_en_demo
+template: qwen3_5                                 # the model family's template
+enable_thinking: false                            # Qwen3.5 trained on answers without a thinking part
+cutoff_len: 1024
+max_samples: 1000
+preprocessing_num_workers: 4
+dataloader_num_workers: 2
+
+### output
+output_dir: <runsRoot>/<run>                      # absolute, exactly this run's folder
+logging_steps: 1                                  # dense curves; a step's line in trainer_log.jsonl
+save_steps: 200
+plot_loss: true
+overwrite_output_dir: false
+save_only_model: false
+report_to: none
+
+### train
+per_device_train_batch_size: 4
+gradient_accumulation_steps: 4
+learning_rate: 1.0e-4
+num_train_epochs: 3.0                             # or max_steps: 30 for a quick check
+lr_scheduler_type: cosine
+warmup_ratio: 0.1
+bf16: true
+ddp_timeout: 180000000
+
+### eval (an eval_loss curve)
+val_size: 0.1
+per_device_eval_batch_size: 4
+eval_strategy: steps
+eval_steps: 50
