@@ -1,0 +1,57 @@
+# Router Lab training config: b1-lora16 (dataset v1.1, LlamaFactory train YAML as the sweep ran it).
+# router-lab: target=binary binary_cut=1 balance=none balance_ratio=1
+# `router-lab derive` writes the datasets named below into dataset_dir before training;
+# scripts/reproduce_train.sh runs it in the LlamaFactory image with /work/run and /work/job mounted.
+### model
+model_name_or_path: Qwen/Qwen3.5-0.8B
+trust_remote_code: false
+
+### method
+stage: sft
+do_train: true
+finetuning_type: lora
+freeze_vision_tower: true
+lora_rank: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lora_target: all
+
+### dataset
+dataset_dir: /work/run/llamafactory
+dataset: router_train_binary1
+template: qwen3_5
+enable_thinking: false
+cutoff_len: 2048
+overwrite_cache: true
+preprocessing_num_workers: 4
+dataloader_num_workers: 2
+
+### output
+output_dir: /work/run/checkpoints/b1-lora16
+logging_steps: 5
+save_strategy: steps
+save_steps: 25
+save_total_limit: 6
+save_only_model: true
+plot_loss: true
+overwrite_output_dir: true
+report_to: none
+
+### train
+per_device_train_batch_size: 2
+gradient_accumulation_steps: 8
+learning_rate: 1.0e-4
+num_train_epochs: 3
+lr_scheduler_type: cosine
+warmup_ratio: 0.1
+weight_decay: 0
+max_grad_norm: 1
+bf16: true
+seed: 42
+ddp_timeout: 180000000
+
+### eval
+eval_dataset: router_val_binary1
+per_device_eval_batch_size: 2
+eval_strategy: steps
+eval_steps: 25

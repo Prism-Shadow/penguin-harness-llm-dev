@@ -1,0 +1,27 @@
+# Shared by the scripts: the project directory, the pipeline, and the LlamaFactory image.
+#   GPU=0                         the GPU a container uses
+#   IMAGE=llamafactory:router-lab built from docker/Dockerfile
+#   HF_HOME=~/.cache/huggingface  where LlamaFactory's own download keeps Qwen/Qwen3.5-0.8B
+#   HF_ENDPOINT, HTTPS_PROXY      passed to the container when set (a mirror, a proxy)
+set -euo pipefail
+PROJECT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+GPU="${GPU:-0}"
+IMAGE="${IMAGE:-llamafactory:router-lab}"
+HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}"
+
+# The pipeline CLI, from the project's own locked environment.
+rl() { uv run --project "$PROJECT" --frozen router-lab "$@"; }
+
+# A command in the LlamaFactory image, as this user, with the run at /work/run and the job at
+# /work/job, and the Hugging Face cache at /hf.
+in_image() { # <run dir> <job dir> <command> [extra docker args...]
+  local run="$1" job="$2" cmd="$3"; shift 3
+  mkdir -p "$HF_HOME"
+  local env=(-e USER=lf -e LOGNAME=lf -e HOME=/tmp -e MPLCONFIGDIR=/tmp -e DISABLE_VERSION_CHECK=1
+             -e PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True -e HF_HOME=/hf)
+  [ -n "${HF_ENDPOINT:-}" ] && env+=(-e "HF_ENDPOINT=$HF_ENDPOINT")
+  [ -n "${HTTPS_PROXY:-}" ] && env+=(-e "HTTPS_PROXY=$HTTPS_PROXY" -e "HTTP_PROXY=${HTTP_PROXY:-$HTTPS_PROXY}")
+  docker run --rm --gpus "device=$GPU" --ipc=host --user "$(id -u):$(id -g)" "${env[@]}" \
+    -v "$HF_HOME:/hf" -v "$run:/work/run" -v "$job:/work/job" "$@" \
+    --entrypoint /bin/sh "$IMAGE" -c "$cmd"
+}

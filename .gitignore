@@ -155,3 +155,6 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Router Lab L1 reruns write here (scripts/reproduce_train.sh); results/ is committed.
+router-lab/work/

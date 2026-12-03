@@ -1,0 +1,6 @@
+# Labels and splits of dataset v1.1: 300 test questions, then 20% of the rest for validation
+# (800 train / 200 validation).
+#   scripts/02_label.sh <run dir>
+test_size: 300
+val_frac: 0.2
+seed: 0

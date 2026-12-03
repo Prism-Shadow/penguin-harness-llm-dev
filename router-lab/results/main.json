@@ -1,0 +1,61 @@
+{
+  "split": "test",
+  "n": 300,
+  "max_acc_drop": 0.01,
+  "rows": [
+    {
+      "policy": "All hy4-flash (no thinking)",
+      "accuracy": 0.6067,
+      "delta_pt": -11.7,
+      "cost_cny": 0.043,
+      "savings_pct": 99.71,
+      "strong_share": 0.0,
+      "auc": null
+    },
+    {
+      "policy": "All hy4 (thinking)",
+      "accuracy": 0.7233,
+      "delta_pt": 0.0,
+      "cost_cny": 14.757,
+      "savings_pct": 0.0,
+      "strong_share": 1.0,
+      "auc": null
+    },
+    {
+      "policy": "Oracle (hy4-flash when its first sample is right)",
+      "accuracy": 0.81,
+      "delta_pt": 8.7,
+      "cost_cny": 8.467,
+      "savings_pct": 42.62,
+      "strong_share": 0.3933,
+      "auc": null
+    },
+    {
+      "policy": "Router base-1: strings target, full fine-tune",
+      "accuracy": 0.72,
+      "delta_pt": -0.3,
+      "cost_cny": 11.798,
+      "savings_pct": 20.06,
+      "strong_share": 0.6867,
+      "auc": 0.6987
+    },
+    {
+      "policy": "Router b1-l64-lr5e5-e5: val-AUC best of the sweep",
+      "accuracy": 0.7067,
+      "delta_pt": -1.7,
+      "cost_cny": 11.671,
+      "savings_pct": 20.92,
+      "strong_share": 0.6433,
+      "auc": 0.7054
+    },
+    {
+      "policy": "Ceiling: the labels as scores",
+      "accuracy": 0.7533,
+      "delta_pt": 3.0,
+      "cost_cny": 6.912,
+      "savings_pct": 53.16,
+      "strong_share": 0.3133,
+      "auc": 0.9898
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# How every run is evaluated (scripts/04_evaluate.sh, reproduce_tables.sh): the threshold is the
+# cheapest whose validation accuracy is within 1 point of always hy4; test is read once.
+tune_on: val
+max_acc_drop: 0.01
+seed: 0
