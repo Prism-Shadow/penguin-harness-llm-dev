@@ -1,0 +1,6 @@
+# The routing gateway in front of the router (scripts/05_serve.sh). The threshold is the val-AUC
+# best run's validation-tuned threshold (results/sweep.json); answers are paid API calls.
+port: 18600
+router_url: http://127.0.0.1:18601/v1
+cheap_model: tokendance/hy4-flash@none
+strong_model: tokendance/hy4

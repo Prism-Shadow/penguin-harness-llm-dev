@@ -1,0 +1,32 @@
+# The candidate pool of dataset v1.1, as data/collect.json records it: 1500 questions from six
+# sources at pinned revisions (src/router_lab/sources.py), mixed by these weights.
+#   scripts/00_collect.sh <run dir>
+size: 1500
+seed: 0
+mix:
+  supergpqa:
+    weight: 0.3
+    difficulty_weights:
+      "easy": 0.5
+  mmlu_pro:
+    weight: 0.15
+    difficulty_weights:
+      "ori_mmlu": 0.7
+  math500:
+    weight: 0.1
+    difficulty_weights:
+      "level 1": 0.3
+      "level 2": 0.6
+  aime2025:
+    weight: 0.02
+    difficulty_weights: {}
+  bigmath:
+    weight: 0.2
+    difficulty_weights:
+      "0.6-0.8": 0.6
+      "0.8-1.0": 0.3
+  webinstruct:
+    weight: 0.23
+    difficulty_weights:
+      "Primary School": 0.3
+      "Junior High School": 0.6

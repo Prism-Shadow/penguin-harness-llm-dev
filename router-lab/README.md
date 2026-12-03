@@ -1,0 +1,169 @@
+# RSI with LlamaFactory: Autonomous Qwen3.5 Post-Training on Domain Tasks
+
+A 0.8B model can learn which questions a cheap LLM will get wrong. We fine-tune `Qwen/Qwen3.5-0.8B`
+with [LlamaFactory](https://github.com/hiyouga/LlamaFactory) into a **difficulty router**: it reads
+a question and gives a score in [0, 1]; above a threshold the question goes to a strong model with
+thinking (`hy4`), otherwise to a cheap one without (`hy4-flash`). On 300 held-out questions with
+verifiable answers, the router chosen on validation keeps accuracy within 1.7 points of always
+using the strong model while cutting the bill by about a fifth, and the gap to a router that knew
+the labels (+3.0 points at 53% savings) is the router's ranking quality. Every table below is
+rebuilt from the released predictions by one script; every run can be retrained from its
+committed config.
+
+![Test cost against accuracy for the routers, the baselines and the ceiling](results/figures/cost_accuracy.svg)
+
+## Main results (test)
+
+Test split, n = 300. A router's threshold is tuned on validation: the cheapest whose validation accuracy is within 1 point of always hy4.
+
+| Policy | Accuracy | Δ vs all-hy4 | Cost (CNY) | Savings | hy4 share | AUC |
+| --- | --- | --- | --- | --- | --- | --- |
+| All hy4-flash (no thinking) | 60.7% | -11.7 pt | 0.043 | 99.7% | 0.0% | – |
+| All hy4 (thinking) | 72.3% | +0.0 pt | 14.757 | 0.0% | 100.0% | – |
+| Oracle (hy4-flash when its first sample is right) | 81.0% | +8.7 pt | 8.467 | 42.6% | 39.3% | – |
+| Router base-1: strings target, full fine-tune | 72.0% | -0.3 pt | 11.798 | 20.1% | 68.7% | 0.699 |
+| Router b1-l64-lr5e5-e5: val-AUC best of the sweep | 70.7% | -1.7 pt | 11.671 | 20.9% | 64.3% | 0.705 |
+| Ceiling: the labels as scores | 75.3% | +3.0 pt | 6.912 | 53.2% | 31.3% | 0.990 |
+
+`base-1` is the first router (the label strings as its target, a full fine-tune); the val-AUC best
+is the best of the 14-run sweep below by validation AUC. The oracle sends a question to hy4 exactly
+when hy4-flash's first sample is wrong; the ceiling uses the true labels as scores. Numbers:
+`results/main.json`.
+
+## Setup
+
+- **Task.** Route each question to one of two tiers so that accuracy stays near the strong tier's
+  while the cost falls. A question's label is the share of the cheap tier's three samples that were
+  wrong (0, 0.33, 0.67 or 1); grading is by rule (multiple choice, numbers, short answers), with no
+  LLM judge.
+- **Tiers.** Both on TokenDance, billed per token at the rates read on 2026-11-28 (CNY per million
+  tokens, input / cached / output): **hy4-flash** with thinking off (`reasoning_effort: "none"`),
+  0.25 / 0.01 / 1; **hy4** in its default thinking mode, 3 / 0.15 / 9. On the test set, always
+  hy4-flash costs CNY 0.043 and always hy4 CNY 14.757 (main table).
+- **Router.** `Qwen/Qwen3.5-0.8B` (fetched by LlamaFactory's own download), fine-tuned with
+  LlamaFactory 0.9.6 in the image of [`docker/Dockerfile`](docker/Dockerfile) (pinned by digest),
+  template `qwen3_5` with thinking off, on one 32 GB GPU.
+
+## Dataset
+
+Dataset v1.1: 1,500 questions from SuperGPQA, MMLU-Pro, MATH-500, AIME 2025, Big-Math and
+WebInstruct, each answered three times by hy4-flash and once by hy4; 800 train, 200 validation and
+300 test. Sources and licences, sampling, prompt, grading, splits, per-source statistics and the
+CNY 81.56 labeling spend are in the [data card](data/README.md).
+
+## Method
+
+- **Expected-value scoring.** The router's score is the expected value over its target's answers,
+  each weighted by the fine-tuned model's probability of it by teacher forcing, renormalised over
+  the answers ([`tools/score.py`](tools/score.py)). It is deterministic and continuous; reading the
+  greedy answer instead collapses to a single score for most questions.
+- **Target.** What the router is trained to answer: the label strings (`strings`), the number of
+  hy4-flash's wrong samples as one token 0–3 (`count`), or one token 1 when at least one (or two)
+  were wrong (`binary`). Count and binary are scored from the first answer token
+  ([`src/router_lab/derive.py`](src/router_lab/derive.py)).
+- **Checkpoint by validation AUC.** Each run saves a checkpoint every half epoch and keeps the one
+  with the best validation AUC (ties by validation loss); validation loss remains the overfitting
+  signal.
+- **Threshold on validation.** The threshold is the cheapest whose validation accuracy is within
+  1 point of always hy4, chosen among every distinct validation score.
+- **Test read once.** Each run's test numbers are computed once, at the validation-tuned threshold,
+  and never used to choose anything.
+
+## Reproduce
+
+Three levels, from cheapest to most expensive. Run them from the repository root with
+[uv](https://docs.astral.sh/uv/) installed.
+
+| Level | What it redoes | Command | Time | Cost |
+| --- | --- | --- | --- | --- |
+| L0 | every metrics file, table and the figure, from the released predictions | `router-lab/scripts/reproduce_tables.sh` | seconds, CPU | none |
+| L1 | one run: train, keep the best checkpoint, score, evaluate | `router-lab/scripts/reproduce_train.sh router-lab/configs/train/best.yaml` | 5–10 min per run on one 32 GB GPU, once the image is built | none |
+| L2 | the dataset: collect, answer with both tiers, label | `router-lab/scripts/00_collect.sh`, `01_answer.sh`, `02_label.sh` | hours (rate-limited calls) | about CNY 80 |
+
+- **L0** writes `results/` again; `git diff --exit-code router-lab/results/` shows the files are
+  byte-identical.
+- **L1** needs Docker with the NVIDIA runtime and the image
+  (`docker build -t llamafactory:router-lab router-lab/docker`). It writes to `router-lab/work/`,
+  never to `results/`, and prints the rerun's validation and test numbers beside the committed row
+  of `results/sweep.json`. Any config under `configs/train/` works, `base-1.yaml` included.
+- **L2** needs a TokenDance key (`TOKENDANCE_KEY_FILE`); `DRY_RUN=1 router-lab/scripts/01_answer.sh
+  <run dir>` prints the calls and their cost estimate without sending anything.
+
+The scripts and the `router-lab` CLI are documented in [`scripts/README.md`](scripts/README.md).
+
+## Agent route
+
+The same retraining, done by a PenguinHarness Agent:
+
+1. In PenguinHarness, install the `@penguinharness/use-llamafactory` plugin. Its workbench shows a
+   LlamaBoard-style view of every LlamaFactory run under its runs root (`GET <workbench api>/paths`
+   gives `runsRoot`); its Skill tells the Agent how to train there.
+2. Ask the Agent: *Clone https://github.com/Prism-Shadow/penguin-harness-llm-dev and reproduce
+   router-lab's best config (L1).*
+3. The Agent prepares the data with
+   `uv run --project router-lab router-lab repro prepare --project router-lab --config router-lab/configs/train/best.yaml --work router-lab/work/best`,
+   then trains with the config as it is, pointing it at the prepared data and the runs root:
+   `llamafactory-cli train router-lab/configs/train/best.yaml dataset_dir=router-lab/work/best/run/llamafactory output_dir=<runsRoot>/best`,
+   saving the YAML as `<runsRoot>/best/config.yaml`.
+4. It watches the loss curves in the workbench while the run trains.
+5. It runs `router-lab/scripts/04_evaluate.sh router-lab/configs/train/best.yaml <runsRoot>/best`
+   for the savings table.
+
+## Sweep / ablations
+
+Sorted by validation AUC. Test columns use the validation-tuned threshold; always hy4 scores 72.3% on test.
+
+| Run | Target | Method | LR | Epochs | Balance | Kept step | Val AUC | Val threshold | Test AUC | Test acc (Δ) | Test savings | hy4 share |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| b1-l64-lr5e5-e5 | binary>=1 | LoRA r64 | 5.0e-5 | 5 | none | 150 | 0.741 | 0.3486 | 0.705 | 70.7% (-1.7 pt) | 20.9% | 64.3% |
+| b1-l64-lr5e5 | binary>=1 | LoRA r64 | 5.0e-5 | 3 | none | 150 | 0.736 | 0.0293 | 0.741 | 71.7% (-0.7 pt) | 10.2% | 76.0% |
+| b1-l64-lr5e5-bal | binary>=1 | LoRA r64 | 5.0e-5 | 3 | oversample | 160 | 0.736 | 0.0293 | 0.723 | 70.0% (-2.3 pt) | 35.9% | 49.3% |
+| b1-l64-lr5e5-e2 | binary>=1 | LoRA r64 | 5.0e-5 | 2 | none | 100 | 0.708 | 0.2689 | 0.737 | 71.3% (-1.0 pt) | 22.5% | 58.3% |
+| b1-lora64 | binary>=1 | LoRA r64 | 1.0e-4 | 3 | none | 125 | 0.703 | 0.0036 | 0.693 | 70.0% (-2.3 pt) | 16.0% | 68.7% |
+| t-bin1 | binary>=1 | full | 1.0e-5 | 3 | none | 150 | 0.698 | 0.0534 | 0.689 | 69.7% (-2.7 pt) | 22.2% | 59.7% |
+| b1-l64-lr5e5-e5-bal | binary>=1 | LoRA r64 | 5.0e-5 | 5 | oversample | 160 | 0.697 | 0.0017 | 0.683 | 70.3% (-2.0 pt) | 20.1% | 65.7% |
+| s-lora16 | strings | LoRA r16 | 1.0e-4 | 3 | none | 125 | 0.688 | 0.1920 | 0.711 | 70.7% (-1.7 pt) | 17.4% | 70.7% |
+| base-1 | strings | full | 1.0e-5 | 3 | none | 125 | 0.683 | 0.1268 | 0.699 | 72.0% (-0.3 pt) | 20.1% | 68.7% |
+| bal-1 | strings | full | 1.0e-5 | 3 | oversample | 192 | 0.677 | 0.0012 | 0.669 | 71.0% (-1.3 pt) | 19.7% | 70.7% |
+| t-count | count | full | 1.0e-5 | 3 | none | 150 | 0.655 | 0.1743 | 0.685 | 71.3% (-1.0 pt) | 12.1% | 74.3% |
+| b1-lora16 | binary>=1 | LoRA r16 | 1.0e-4 | 3 | none | 125 | 0.653 | 0.2227 | 0.683 | 72.3% (+0.0 pt) | 4.1% | 87.7% |
+| b1-l64-lr2e4 | binary>=1 | LoRA r64 | 2.0e-4 | 3 | none | 125 | 0.632 | 0.0759 | 0.693 | 71.3% (-1.0 pt) | 7.2% | 79.7% |
+| t-bin2 | binary>=2 | full | 1.0e-5 | 3 | none | 50 | 0.599 | 0.2018 | 0.576 | 72.7% (+0.3 pt) | 3.5% | 95.7% |
+
+Each run changes one thing from the best so far, in order: target, method and LoRA rank, learning
+rate, epochs, label balancing. Configs: `configs/train/sweep/<run>.yaml`; predictions, the kept
+checkpoint's selection and the trainer log: `results/predictions/<run>/`; numbers:
+`results/sweep.json`.
+
+## Limitations
+
+- **Validation optimism.** With 200 validation questions the validation AUC moves by about 0.04 from
+  sampling alone, so the top runs are tied on validation; the run chosen on validation scores 0.741
+  there and 0.705 on test.
+- **The val-best costs accuracy.** At its validation-tuned threshold it is 1.7 points below always
+  hy4 on test. Chosen on test, its scores reach always-hy4 accuracy only at 7.0% savings
+  (`test_reference` in `results/sweep.json`), for reference only.
+- **Small n.** 300 test questions: one question is a third of a point of accuracy.
+- **Upstream hangs.** In live tests some hy4 calls returned nothing within the gateway's 900 s upstream
+  timeout; `tools/replay.py` records each with its request id and skips it.
+
+## Citation
+
+```bibtex
+@misc{router_lab_2026,
+  title        = {RSI with LlamaFactory: Autonomous Qwen3.5 Post-Training on Domain Tasks},
+  author       = {Prism-Shadow},
+  year         = {2026},
+  howpublished = {\url{https://github.com/Prism-Shadow/penguin-harness-llm-dev/tree/main/router-lab}},
+  note         = {PyTorch Day talk; difficulty router between hy4-flash and hy4}
+}
+```
+
+## License and acknowledgements
+
+The code is Apache-2.0 ([`LICENSE`](../LICENSE)). Training and serving use
+[LlamaFactory](https://github.com/hiyouga/LlamaFactory) (Apache-2.0) and
+[Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) (Apache-2.0). The questions come from
+SuperGPQA (ODC-BY), MMLU-Pro (MIT), MATH-500 (MIT), AIME 2025 (MIT), Big-Math (Apache-2.0) and
+WebInstruct (Apache-2.0); each candidate records its licence, and the data card lists the sources
+and revisions. The two tiers are TokenDance's hy4 and hy4-flash.

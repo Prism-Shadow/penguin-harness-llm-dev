@@ -1,0 +1,9 @@
+# The labeling calls of dataset v1.1, as data/answer.json records them: hy4-flash with thinking off
+# answers each question 3 times, hy4 in its default thinking mode once. Prices are TokenDance's,
+# read on 2026-11-28 (src/router_lab/prices.py); the full run cost CNY 81.56.
+#   scripts/01_answer.sh <run dir>             needs TOKENDANCE_KEY_FILE; spends money
+#   DRY_RUN=1 scripts/01_answer.sh <run dir>   prints the calls and the cost estimate only
+plan: tokendance/hy4-flash@none:3,tokendance/hy4:1
+max_tokens: 16384
+concurrency: 8
+budget_cny: 100

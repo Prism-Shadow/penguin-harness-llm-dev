@@ -1,0 +1,2425 @@
+{
+  "name": "t-bin1",
+  "predictions": "results/predictions/t-bin1/t-bin1.jsonl",
+  "split": "test",
+  "threshold_from": "val",
+  "n": 300,
+  "threshold": 0.053403,
+  "auc": 0.6889,
+  "savings_cny": 3.283834,
+  "savings_pct": 22.25,
+  "accuracy_delta_vs_strong": -0.0267,
+  "strong_share": 0.5967,
+  "policies": {
+    "all_cheap": {
+      "accuracy": 0.6067,
+      "cost_cny": 0.042753,
+      "strong_share": 0.0,
+      "savings_cny": 14.714671,
+      "savings_pct": 99.71,
+      "accuracy_delta_vs_strong": -0.1167
+    },
+    "all_strong": {
+      "accuracy": 0.7233,
+      "cost_cny": 14.757425,
+      "strong_share": 1.0,
+      "savings_cny": 0.0,
+      "savings_pct": 0.0,
+      "accuracy_delta_vs_strong": 0.0
+    },
+    "routed": {
+      "accuracy": 0.6967,
+      "cost_cny": 11.473591,
+      "strong_share": 0.5967,
+      "savings_cny": 3.283834,
+      "savings_pct": 22.25,
+      "accuracy_delta_vs_strong": -0.0267
+    },
+    "oracle": {
+      "accuracy": 0.81,
+      "cost_cny": 8.467159,
+      "strong_share": 0.3933,
+      "savings_cny": 6.290266,
+      "savings_pct": 42.62,
+      "accuracy_delta_vs_strong": 0.0867
+    },
+    "random": {
+      "accuracy": 0.6769,
+      "cost_cny": 8.765376,
+      "strong_share": 0.5967,
+      "savings_cny": 5.992049,
+      "savings_pct": 40.6,
+      "accuracy_delta_vs_strong": -0.0465,
+      "draws": 100
+    }
+  },
+  "sweep": [
+    {
+      "threshold": 0.0,
+      "on_grid": true,
+      "accuracy": 0.7233,
+      "cost_cny": 14.757425,
+      "strong_share": 1.0,
+      "savings_cny": 0.0,
+      "savings_pct": 0.0,
+      "accuracy_delta_vs_strong": 0.0
+    },
+    {
+      "threshold": 0.001032,
+      "on_grid": false,
+      "accuracy": 0.7233,
+      "cost_cny": 14.755545,
+      "strong_share": 0.9967,
+      "savings_cny": 0.00188,
+      "savings_pct": 0.01,
+      "accuracy_delta_vs_strong": 0.0
+    },
+    {
+      "threshold": 0.00117,
+      "on_grid": false,
+      "accuracy": 0.7233,
+      "cost_cny": 14.751701,
+      "strong_share": 0.99,
+      "savings_cny": 0.005724,
+      "savings_pct": 0.04,
+      "accuracy_delta_vs_strong": 0.0
+    },
+    {
+      "threshold": 0.001325,
+      "on_grid": false,
+      "accuracy": 0.7233,
+      "cost_cny": 14.651991,
+      "strong_share": 0.9867,
+      "savings_cny": 0.105434,
+      "savings_pct": 0.71,
+      "accuracy_delta_vs_strong": 0.0
+    },
+    {
+      "threshold": 0.001501,
+      "on_grid": false,
+      "accuracy": 0.72,
+      "cost_cny": 14.625139,
+      "strong_share": 0.9767,
+      "savings_cny": 0.132286,
+      "savings_pct": 0.9,
+      "accuracy_delta_vs_strong": -0.0033
+    },
+    {
+      "threshold": 0.001927,
+      "on_grid": false,
+      "accuracy": 0.72,
+      "cost_cny": 14.605235,
+      "strong_share": 0.9633,
+      "savings_cny": 0.15219,
+      "savings_pct": 1.03,
+      "accuracy_delta_vs_strong": -0.0033
+    },
+    {
+      "threshold": 0.002183,
+      "on_grid": false,
+      "accuracy": 0.72,
+      "cost_cny": 14.599995,
+      "strong_share": 0.96,
+      "savings_cny": 0.157429,
+      "savings_pct": 1.07,
+      "accuracy_delta_vs_strong": -0.0033
+    },
+    {
+      "threshold": 0.002473,
+      "on_grid": false,
+      "accuracy": 0.72,
+      "cost_cny": 14.434755,
+      "strong_share": 0.9333,
+      "savings_cny": 0.32267,
+      "savings_pct": 2.19,
+      "accuracy_delta_vs_strong": -0.0033
+    },
+    {
+      "threshold": 0.002801,
+      "on_grid": false,
+      "accuracy": 0.72,
+      "cost_cny": 14.196635,
+      "strong_share": 0.9067,
+      "savings_cny": 0.56079,
+      "savings_pct": 3.8,
+      "accuracy_delta_vs_strong": -0.0033
+    },
+    {
+      "threshold": 0.003173,
+      "on_grid": false,
+      "accuracy": 0.72,
+      "cost_cny": 14.094697,
+      "strong_share": 0.8867,
+      "savings_cny": 0.662728,
+      "savings_pct": 4.49,
+      "accuracy_delta_vs_strong": -0.0033
+    },
+    {
+      "threshold": 0.003594,
+      "on_grid": false,
+      "accuracy": 0.7167,
+      "cost_cny": 14.006771,
+      "strong_share": 0.87,
+      "savings_cny": 0.750654,
+      "savings_pct": 5.09,
+      "accuracy_delta_vs_strong": -0.0067
+    },
+    {
+      "threshold": 0.00407,
+      "on_grid": false,
+      "accuracy": 0.7167,
+      "cost_cny": 13.99069,
+      "strong_share": 0.86,
+      "savings_cny": 0.766735,
+      "savings_pct": 5.2,
+      "accuracy_delta_vs_strong": -0.0067
+    },
+    {
+      "threshold": 0.00461,
+      "on_grid": false,
+      "accuracy": 0.71,
+      "cost_cny": 13.963854,
+      "strong_share": 0.85,
+      "savings_cny": 0.793571,
+      "savings_pct": 5.38,
+      "accuracy_delta_vs_strong": -0.0133
+    },
+    {
+      "threshold": 0.00522,
+      "on_grid": false,
+      "accuracy": 0.71,
+      "cost_cny": 13.937647,
+      "strong_share": 0.8433,
+      "savings_cny": 0.819777,
+      "savings_pct": 5.56,
+      "accuracy_delta_vs_strong": -0.0133
+    },
+    {
+      "threshold": 0.005911,
+      "on_grid": false,
+      "accuracy": 0.71,
+      "cost_cny": 13.880028,
+      "strong_share": 0.8267,
+      "savings_cny": 0.877397,
+      "savings_pct": 5.95,
+      "accuracy_delta_vs_strong": -0.0133
+    },
+    {
+      "threshold": 0.006693,
+      "on_grid": false,
+      "accuracy": 0.71,
+      "cost_cny": 13.791496,
+      "strong_share": 0.8033,
+      "savings_cny": 0.965929,
+      "savings_pct": 6.55,
+      "accuracy_delta_vs_strong": -0.0133
+    },
+    {
+      "threshold": 0.007577,
+      "on_grid": false,
+      "accuracy": 0.7133,
+      "cost_cny": 13.643791,
+      "strong_share": 0.7933,
+      "savings_cny": 1.113634,
+      "savings_pct": 7.55,
+      "accuracy_delta_vs_strong": -0.01
+    },
+    {
+      "threshold": 0.008577,
+      "on_grid": false,
+      "accuracy": 0.7133,
+      "cost_cny": 13.634108,
+      "strong_share": 0.79,
+      "savings_cny": 1.123316,
+      "savings_pct": 7.61,
+      "accuracy_delta_vs_strong": -0.01
+    },
+    {
+      "threshold": 0.009708,
+      "on_grid": false,
+      "accuracy": 0.7133,
+      "cost_cny": 13.583303,
+      "strong_share": 0.78,
+      "savings_cny": 1.174122,
+      "savings_pct": 7.96,
+      "accuracy_delta_vs_strong": -0.01
+    },
+    {
+      "threshold": 0.010987,
+      "on_grid": false,
+      "accuracy": 0.7133,
+      "cost_cny": 13.228008,
+      "strong_share": 0.76,
+      "savings_cny": 1.529417,
+      "savings_pct": 10.36,
+      "accuracy_delta_vs_strong": -0.01
+    },
+    {
+      "threshold": 0.012432,
+      "on_grid": false,
+      "accuracy": 0.7133,
+      "cost_cny": 13.14816,
+      "strong_share": 0.7533,
+      "savings_cny": 1.609265,
+      "savings_pct": 10.9,
+      "accuracy_delta_vs_strong": -0.01
+    },
+    {
+      "threshold": 0.014064,
+      "on_grid": false,
+      "accuracy": 0.7133,
+      "cost_cny": 12.916319,
+      "strong_share": 0.7333,
+      "savings_cny": 1.841106,
+      "savings_pct": 12.48,
+      "accuracy_delta_vs_strong": -0.01
+    },
+    {
+      "threshold": 0.015906,
+      "on_grid": false,
+      "accuracy": 0.7133,
+      "cost_cny": 12.854925,
+      "strong_share": 0.7267,
+      "savings_cny": 1.9025,
+      "savings_pct": 12.89,
+      "accuracy_delta_vs_strong": -0.01
+    },
+    {
+      "threshold": 0.017986,
+      "on_grid": false,
+      "accuracy": 0.71,
+      "cost_cny": 12.719651,
+      "strong_share": 0.7133,
+      "savings_cny": 2.037774,
+      "savings_pct": 13.81,
+      "accuracy_delta_vs_strong": -0.0133
+    },
+    {
+      "threshold": 0.020332,
+      "on_grid": false,
+      "accuracy": 0.71,
+      "cost_cny": 12.645227,
+      "strong_share": 0.7033,
+      "savings_cny": 2.112198,
+      "savings_pct": 14.31,
+      "accuracy_delta_vs_strong": -0.0133
+    },
+    {
+      "threshold": 0.022977,
+      "on_grid": false,
+      "accuracy": 0.7033,
+      "cost_cny": 12.458733,
+      "strong_share": 0.6867,
+      "savings_cny": 2.298692,
+      "savings_pct": 15.58,
+      "accuracy_delta_vs_strong": -0.02
+    },
+    {
+      "threshold": 0.025957,
+      "on_grid": false,
+      "accuracy": 0.7,
+      "cost_cny": 12.406455,
+      "strong_share": 0.67,
+      "savings_cny": 2.35097,
+      "savings_pct": 15.93,
+      "accuracy_delta_vs_strong": -0.0233
+    },
+    {
+      "threshold": 0.029312,
+      "on_grid": false,
+      "accuracy": 0.7,
+      "cost_cny": 12.372079,
+      "strong_share": 0.66,
+      "savings_cny": 2.385346,
+      "savings_pct": 16.16,
+      "accuracy_delta_vs_strong": -0.0233
+    },
+    {
+      "threshold": 0.033086,
+      "on_grid": false,
+      "accuracy": 0.7,
+      "cost_cny": 11.949378,
+      "strong_share": 0.64,
+      "savings_cny": 2.808047,
+      "savings_pct": 19.03,
+      "accuracy_delta_vs_strong": -0.0233
+    },
+    {
+      "threshold": 0.037327,
+      "on_grid": false,
+      "accuracy": 0.7,
+      "cost_cny": 11.804195,
+      "strong_share": 0.6333,
+      "savings_cny": 2.95323,
+      "savings_pct": 20.01,
+      "accuracy_delta_vs_strong": -0.0233
+    },
+    {
+      "threshold": 0.042088,
+      "on_grid": false,
+      "accuracy": 0.7033,
+      "cost_cny": 11.711403,
+      "strong_share": 0.62,
+      "savings_cny": 3.046022,
+      "savings_pct": 20.64,
+      "accuracy_delta_vs_strong": -0.02
+    },
+    {
+      "threshold": 0.047426,
+      "on_grid": false,
+      "accuracy": 0.7033,
+      "cost_cny": 11.669822,
+      "strong_share": 0.6167,
+      "savings_cny": 3.087603,
+      "savings_pct": 20.92,
+      "accuracy_delta_vs_strong": -0.02
+    },
+    {
+      "threshold": 0.05,
+      "on_grid": true,
+      "accuracy": 0.7033,
+      "cost_cny": 11.669822,
+      "strong_share": 0.6167,
+      "savings_cny": 3.087603,
+      "savings_pct": 20.92,
+      "accuracy_delta_vs_strong": -0.02
+    },
+    {
+      "threshold": 0.053403,
+      "on_grid": false,
+      "accuracy": 0.6967,
+      "cost_cny": 11.473591,
+      "strong_share": 0.5967,
+      "savings_cny": 3.283834,
+      "savings_pct": 22.25,
+      "accuracy_delta_vs_strong": -0.0267
+    },
+    {
+      "threshold": 0.060087,
+      "on_grid": false,
+      "accuracy": 0.6933,
+      "cost_cny": 11.232735,
+      "strong_share": 0.5867,
+      "savings_cny": 3.52469,
+      "savings_pct": 23.88,
+      "accuracy_delta_vs_strong": -0.03
+    },
+    {
+      "threshold": 0.067547,
+      "on_grid": false,
+      "accuracy": 0.6933,
+      "cost_cny": 11.153109,
+      "strong_share": 0.5767,
+      "savings_cny": 3.604316,
+      "savings_pct": 24.42,
+      "accuracy_delta_vs_strong": -0.03
+    },
+    {
+      "threshold": 0.075858,
+      "on_grid": false,
+      "accuracy": 0.6967,
+      "cost_cny": 10.827607,
+      "strong_share": 0.5567,
+      "savings_cny": 3.929818,
+      "savings_pct": 26.63,
+      "accuracy_delta_vs_strong": -0.0267
+    },
+    {
+      "threshold": 0.085099,
+      "on_grid": false,
+      "accuracy": 0.6967,
+      "cost_cny": 10.818964,
+      "strong_share": 0.5533,
+      "savings_cny": 3.938461,
+      "savings_pct": 26.69,
+      "accuracy_delta_vs_strong": -0.0267
+    },
+    {
+      "threshold": 0.095349,
+      "on_grid": false,
+      "accuracy": 0.7,
+      "cost_cny": 10.799924,
+      "strong_share": 0.5433,
+      "savings_cny": 3.9575,
+      "savings_pct": 26.82,
+      "accuracy_delta_vs_strong": -0.0233
+    },
+    {
+      "threshold": 0.1,
+      "on_grid": true,
+      "accuracy": 0.7,
+      "cost_cny": 10.799924,
+      "strong_share": 0.5433,
+      "savings_cny": 3.9575,
+      "savings_pct": 26.82,
+      "accuracy_delta_vs_strong": -0.0233
+    },
+    {
+      "threshold": 0.106691,
+      "on_grid": false,
+      "accuracy": 0.6933,
+      "cost_cny": 10.440108,
+      "strong_share": 0.53,
+      "savings_cny": 4.317317,
+      "savings_pct": 29.26,
+      "accuracy_delta_vs_strong": -0.03
+    },
+    {
+      "threshold": 0.119203,
+      "on_grid": false,
+      "accuracy": 0.69,
+      "cost_cny": 10.429085,
+      "strong_share": 0.5267,
+      "savings_cny": 4.32834,
+      "savings_pct": 29.33,
+      "accuracy_delta_vs_strong": -0.0333
+    },
+    {
+      "threshold": 0.132964,
+      "on_grid": false,
+      "accuracy": 0.69,
+      "cost_cny": 10.201936,
+      "strong_share": 0.5167,
+      "savings_cny": 4.555489,
+      "savings_pct": 30.87,
+      "accuracy_delta_vs_strong": -0.0333
+    },
+    {
+      "threshold": 0.148047,
+      "on_grid": false,
+      "accuracy": 0.69,
+      "cost_cny": 10.043365,
+      "strong_share": 0.5033,
+      "savings_cny": 4.71406,
+      "savings_pct": 31.94,
+      "accuracy_delta_vs_strong": -0.0333
+    },
+    {
+      "threshold": 0.15,
+      "on_grid": true,
+      "accuracy": 0.69,
+      "cost_cny": 10.043365,
+      "strong_share": 0.5033,
+      "savings_cny": 4.71406,
+      "savings_pct": 31.94,
+      "accuracy_delta_vs_strong": -0.0333
+    },
+    {
+      "threshold": 0.164516,
+      "on_grid": false,
+      "accuracy": 0.69,
+      "cost_cny": 9.805822,
+      "strong_share": 0.4867,
+      "savings_cny": 4.951602,
+      "savings_pct": 33.55,
+      "accuracy_delta_vs_strong": -0.0333
+    },
+    {
+      "threshold": 0.182426,
+      "on_grid": false,
+      "accuracy": 0.69,
+      "cost_cny": 9.629529,
+      "strong_share": 0.48,
+      "savings_cny": 5.127895,
+      "savings_pct": 34.75,
+      "accuracy_delta_vs_strong": -0.0333
+    },
+    {
+      "threshold": 0.2,
+      "on_grid": true,
+      "accuracy": 0.69,
+      "cost_cny": 9.629529,
+      "strong_share": 0.48,
+      "savings_cny": 5.127895,
+      "savings_pct": 34.75,
+      "accuracy_delta_vs_strong": -0.0333
+    },
+    {
+      "threshold": 0.201813,
+      "on_grid": false,
+      "accuracy": 0.7033,
+      "cost_cny": 9.123284,
+      "strong_share": 0.46,
+      "savings_cny": 5.634141,
+      "savings_pct": 38.18,
+      "accuracy_delta_vs_strong": -0.02
+    },
+    {
+      "threshold": 0.2227,
+      "on_grid": false,
+      "accuracy": 0.7,
+      "cost_cny": 8.875873,
+      "strong_share": 0.45,
+      "savings_cny": 5.881551,
+      "savings_pct": 39.85,
+      "accuracy_delta_vs_strong": -0.0233
+    },
+    {
+      "threshold": 0.245085,
+      "on_grid": false,
+      "accuracy": 0.6933,
+      "cost_cny": 8.837308,
+      "strong_share": 0.44,
+      "savings_cny": 5.920117,
+      "savings_pct": 40.12,
+      "accuracy_delta_vs_strong": -0.03
+    },
+    {
+      "threshold": 0.25,
+      "on_grid": true,
+      "accuracy": 0.6933,
+      "cost_cny": 8.837308,
+      "strong_share": 0.44,
+      "savings_cny": 5.920117,
+      "savings_pct": 40.12,
+      "accuracy_delta_vs_strong": -0.03
+    },
+    {
+      "threshold": 0.268941,
+      "on_grid": false,
+      "accuracy": 0.69,
+      "cost_cny": 8.484462,
+      "strong_share": 0.4167,
+      "savings_cny": 6.272963,
+      "savings_pct": 42.51,
+      "accuracy_delta_vs_strong": -0.0333
+    },
+    {
+      "threshold": 0.294215,
+      "on_grid": false,
+      "accuracy": 0.69,
+      "cost_cny": 8.321806,
+      "strong_share": 0.4067,
+      "savings_cny": 6.435619,
+      "savings_pct": 43.61,
+      "accuracy_delta_vs_strong": -0.0333
+    },
+    {
+      "threshold": 0.3,
+      "on_grid": true,
+      "accuracy": 0.69,
+      "cost_cny": 8.321806,
+      "strong_share": 0.4067,
+      "savings_cny": 6.435619,
+      "savings_pct": 43.61,
+      "accuracy_delta_vs_strong": -0.0333
+    },
+    {
+      "threshold": 0.320821,
+      "on_grid": false,
+      "accuracy": 0.6933,
+      "cost_cny": 8.020009,
+      "strong_share": 0.4,
+      "savings_cny": 6.737416,
+      "savings_pct": 45.65,
+      "accuracy_delta_vs_strong": -0.03
+    },
+    {
+      "threshold": 0.348645,
+      "on_grid": false,
+      "accuracy": 0.6933,
+      "cost_cny": 7.943199,
+      "strong_share": 0.3933,
+      "savings_cny": 6.814226,
+      "savings_pct": 46.17,
+      "accuracy_delta_vs_strong": -0.03
+    },
+    {
+      "threshold": 0.35,
+      "on_grid": true,
+      "accuracy": 0.6933,
+      "cost_cny": 7.943199,
+      "strong_share": 0.3933,
+      "savings_cny": 6.814226,
+      "savings_pct": 46.17,
+      "accuracy_delta_vs_strong": -0.03
+    },
+    {
+      "threshold": 0.377541,
+      "on_grid": false,
+      "accuracy": 0.6933,
+      "cost_cny": 7.876244,
+      "strong_share": 0.39,
+      "savings_cny": 6.881181,
+      "savings_pct": 46.63,
+      "accuracy_delta_vs_strong": -0.03
+    },
+    {
+      "threshold": 0.4,
+      "on_grid": true,
+      "accuracy": 0.6933,
+      "cost_cny": 7.876244,
+      "strong_share": 0.39,
+      "savings_cny": 6.881181,
+      "savings_pct": 46.63,
+      "accuracy_delta_vs_strong": -0.03
+    },
+    {
+      "threshold": 0.407333,
+      "on_grid": false,
+      "accuracy": 0.6867,
+      "cost_cny": 7.137911,
+      "strong_share": 0.3667,
+      "savings_cny": 7.619514,
+      "savings_pct": 51.63,
+      "accuracy_delta_vs_strong": -0.0367
+    },
+    {
+      "threshold": 0.437823,
+      "on_grid": false,
+      "accuracy": 0.6867,
+      "cost_cny": 6.88933,
+      "strong_share": 0.3567,
+      "savings_cny": 7.868094,
+      "savings_pct": 53.32,
+      "accuracy_delta_vs_strong": -0.0367
+    },
+    {
+      "threshold": 0.45,
+      "on_grid": true,
+      "accuracy": 0.6867,
+      "cost_cny": 6.88933,
+      "strong_share": 0.3567,
+      "savings_cny": 7.868094,
+      "savings_pct": 53.32,
+      "accuracy_delta_vs_strong": -0.0367
+    },
+    {
+      "threshold": 0.468791,
+      "on_grid": false,
+      "accuracy": 0.69,
+      "cost_cny": 6.695405,
+      "strong_share": 0.35,
+      "savings_cny": 8.06202,
+      "savings_pct": 54.63,
+      "accuracy_delta_vs_strong": -0.0333
+    },
+    {
+      "threshold": 0.5,
+      "on_grid": true,
+      "accuracy": 0.6867,
+      "cost_cny": 6.527602,
+      "strong_share": 0.3433,
+      "savings_cny": 8.229823,
+      "savings_pct": 55.77,
+      "accuracy_delta_vs_strong": -0.0367
+    },
+    {
+      "threshold": 0.531209,
+      "on_grid": false,
+      "accuracy": 0.6833,
+      "cost_cny": 6.347781,
+      "strong_share": 0.33,
+      "savings_cny": 8.409644,
+      "savings_pct": 56.99,
+      "accuracy_delta_vs_strong": -0.04
+    },
+    {
+      "threshold": 0.55,
+      "on_grid": true,
+      "accuracy": 0.6833,
+      "cost_cny": 6.347781,
+      "strong_share": 0.33,
+      "savings_cny": 8.409644,
+      "savings_pct": 56.99,
+      "accuracy_delta_vs_strong": -0.04
+    },
+    {
+      "threshold": 0.562177,
+      "on_grid": false,
+      "accuracy": 0.6833,
+      "cost_cny": 5.973304,
+      "strong_share": 0.3133,
+      "savings_cny": 8.784121,
+      "savings_pct": 59.52,
+      "accuracy_delta_vs_strong": -0.04
+    },
+    {
+      "threshold": 0.592667,
+      "on_grid": false,
+      "accuracy": 0.6833,
+      "cost_cny": 5.934145,
+      "strong_share": 0.3067,
+      "savings_cny": 8.82328,
+      "savings_pct": 59.79,
+      "accuracy_delta_vs_strong": -0.04
+    },
+    {
+      "threshold": 0.6,
+      "on_grid": true,
+      "accuracy": 0.6833,
+      "cost_cny": 5.934145,
+      "strong_share": 0.3067,
+      "savings_cny": 8.82328,
+      "savings_pct": 59.79,
+      "accuracy_delta_vs_strong": -0.04
+    },
+    {
+      "threshold": 0.622459,
+      "on_grid": false,
+      "accuracy": 0.6733,
+      "cost_cny": 5.591772,
+      "strong_share": 0.28,
+      "savings_cny": 9.165652,
+      "savings_pct": 62.11,
+      "accuracy_delta_vs_strong": -0.05
+    },
+    {
+      "threshold": 0.65,
+      "on_grid": true,
+      "accuracy": 0.6733,
+      "cost_cny": 5.591772,
+      "strong_share": 0.28,
+      "savings_cny": 9.165652,
+      "savings_pct": 62.11,
+      "accuracy_delta_vs_strong": -0.05
+    },
+    {
+      "threshold": 0.651355,
+      "on_grid": false,
+      "accuracy": 0.6733,
+      "cost_cny": 5.321755,
+      "strong_share": 0.27,
+      "savings_cny": 9.435669,
+      "savings_pct": 63.94,
+      "accuracy_delta_vs_strong": -0.05
+    },
+    {
+      "threshold": 0.679179,
+      "on_grid": false,
+      "accuracy": 0.6733,
+      "cost_cny": 5.321755,
+      "strong_share": 0.27,
+      "savings_cny": 9.435669,
+      "savings_pct": 63.94,
+      "accuracy_delta_vs_strong": -0.05
+    },
+    {
+      "threshold": 0.7,
+      "on_grid": true,
+      "accuracy": 0.6733,
+      "cost_cny": 5.321755,
+      "strong_share": 0.27,
+      "savings_cny": 9.435669,
+      "savings_pct": 63.94,
+      "accuracy_delta_vs_strong": -0.05
+    },
+    {
+      "threshold": 0.705785,
+      "on_grid": false,
+      "accuracy": 0.6733,
+      "cost_cny": 4.976158,
+      "strong_share": 0.2567,
+      "savings_cny": 9.781266,
+      "savings_pct": 66.28,
+      "accuracy_delta_vs_strong": -0.05
+    },
+    {
+      "threshold": 0.731059,
+      "on_grid": false,
+      "accuracy": 0.6667,
+      "cost_cny": 4.896519,
+      "strong_share": 0.2433,
+      "savings_cny": 9.860906,
+      "savings_pct": 66.82,
+      "accuracy_delta_vs_strong": -0.0567
+    },
+    {
+      "threshold": 0.75,
+      "on_grid": true,
+      "accuracy": 0.6667,
+      "cost_cny": 4.896519,
+      "strong_share": 0.2433,
+      "savings_cny": 9.860906,
+      "savings_pct": 66.82,
+      "accuracy_delta_vs_strong": -0.0567
+    },
+    {
+      "threshold": 0.754915,
+      "on_grid": false,
+      "accuracy": 0.6667,
+      "cost_cny": 4.591546,
+      "strong_share": 0.2333,
+      "savings_cny": 10.165879,
+      "savings_pct": 68.89,
+      "accuracy_delta_vs_strong": -0.0567
+    },
+    {
+      "threshold": 0.7773,
+      "on_grid": false,
+      "accuracy": 0.6633,
+      "cost_cny": 4.445705,
+      "strong_share": 0.23,
+      "savings_cny": 10.31172,
+      "savings_pct": 69.87,
+      "accuracy_delta_vs_strong": -0.06
+    },
+    {
+      "threshold": 0.798187,
+      "on_grid": false,
+      "accuracy": 0.66,
+      "cost_cny": 4.026336,
+      "strong_share": 0.21,
+      "savings_cny": 10.731088,
+      "savings_pct": 72.72,
+      "accuracy_delta_vs_strong": -0.0633
+    },
+    {
+      "threshold": 0.8,
+      "on_grid": true,
+      "accuracy": 0.66,
+      "cost_cny": 4.026336,
+      "strong_share": 0.21,
+      "savings_cny": 10.731088,
+      "savings_pct": 72.72,
+      "accuracy_delta_vs_strong": -0.0633
+    },
+    {
+      "threshold": 0.817574,
+      "on_grid": false,
+      "accuracy": 0.66,
+      "cost_cny": 3.602486,
+      "strong_share": 0.19,
+      "savings_cny": 11.154939,
+      "savings_pct": 75.59,
+      "accuracy_delta_vs_strong": -0.0633
+    },
+    {
+      "threshold": 0.835484,
+      "on_grid": false,
+      "accuracy": 0.66,
+      "cost_cny": 3.602486,
+      "strong_share": 0.19,
+      "savings_cny": 11.154939,
+      "savings_pct": 75.59,
+      "accuracy_delta_vs_strong": -0.0633
+    },
+    {
+      "threshold": 0.85,
+      "on_grid": true,
+      "accuracy": 0.66,
+      "cost_cny": 3.602486,
+      "strong_share": 0.19,
+      "savings_cny": 11.154939,
+      "savings_pct": 75.59,
+      "accuracy_delta_vs_strong": -0.0633
+    },
+    {
+      "threshold": 0.851953,
+      "on_grid": false,
+      "accuracy": 0.6533,
+      "cost_cny": 3.54378,
+      "strong_share": 0.1767,
+      "savings_cny": 11.213645,
+      "savings_pct": 75.99,
+      "accuracy_delta_vs_strong": -0.07
+    },
+    {
+      "threshold": 0.867036,
+      "on_grid": false,
+      "accuracy": 0.6533,
+      "cost_cny": 3.385642,
+      "strong_share": 0.17,
+      "savings_cny": 11.371783,
+      "savings_pct": 77.06,
+      "accuracy_delta_vs_strong": -0.07
+    },
+    {
+      "threshold": 0.880797,
+      "on_grid": false,
+      "accuracy": 0.6467,
+      "cost_cny": 2.989149,
+      "strong_share": 0.1467,
+      "savings_cny": 11.768276,
+      "savings_pct": 79.74,
+      "accuracy_delta_vs_strong": -0.0767
+    },
+    {
+      "threshold": 0.893309,
+      "on_grid": false,
+      "accuracy": 0.6467,
+      "cost_cny": 2.646781,
+      "strong_share": 0.1367,
+      "savings_cny": 12.110644,
+      "savings_pct": 82.06,
+      "accuracy_delta_vs_strong": -0.0767
+    },
+    {
+      "threshold": 0.9,
+      "on_grid": true,
+      "accuracy": 0.6467,
+      "cost_cny": 2.646781,
+      "strong_share": 0.1367,
+      "savings_cny": 12.110644,
+      "savings_pct": 82.06,
+      "accuracy_delta_vs_strong": -0.0767
+    },
+    {
+      "threshold": 0.904651,
+      "on_grid": false,
+      "accuracy": 0.64,
+      "cost_cny": 2.029996,
+      "strong_share": 0.1133,
+      "savings_cny": 12.727429,
+      "savings_pct": 86.24,
+      "accuracy_delta_vs_strong": -0.0833
+    },
+    {
+      "threshold": 0.914901,
+      "on_grid": false,
+      "accuracy": 0.6333,
+      "cost_cny": 1.852583,
+      "strong_share": 0.0967,
+      "savings_cny": 12.904842,
+      "savings_pct": 87.45,
+      "accuracy_delta_vs_strong": -0.09
+    },
+    {
+      "threshold": 0.924142,
+      "on_grid": false,
+      "accuracy": 0.6233,
+      "cost_cny": 1.590408,
+      "strong_share": 0.0733,
+      "savings_cny": 13.167017,
+      "savings_pct": 89.22,
+      "accuracy_delta_vs_strong": -0.1
+    },
+    {
+      "threshold": 0.932453,
+      "on_grid": false,
+      "accuracy": 0.6233,
+      "cost_cny": 1.590408,
+      "strong_share": 0.0733,
+      "savings_cny": 13.167017,
+      "savings_pct": 89.22,
+      "accuracy_delta_vs_strong": -0.1
+    },
+    {
+      "threshold": 0.939913,
+      "on_grid": false,
+      "accuracy": 0.6267,
+      "cost_cny": 1.405545,
+      "strong_share": 0.06,
+      "savings_cny": 13.35188,
+      "savings_pct": 90.48,
+      "accuracy_delta_vs_strong": -0.0967
+    },
+    {
+      "threshold": 0.946597,
+      "on_grid": false,
+      "accuracy": 0.63,
+      "cost_cny": 0.895359,
+      "strong_share": 0.0467,
+      "savings_cny": 13.862066,
+      "savings_pct": 93.93,
+      "accuracy_delta_vs_strong": -0.0933
+    },
+    {
+      "threshold": 0.95,
+      "on_grid": true,
+      "accuracy": 0.63,
+      "cost_cny": 0.895359,
+      "strong_share": 0.0467,
+      "savings_cny": 13.862066,
+      "savings_pct": 93.93,
+      "accuracy_delta_vs_strong": -0.0933
+    },
+    {
+      "threshold": 0.952574,
+      "on_grid": false,
+      "accuracy": 0.63,
+      "cost_cny": 0.794562,
+      "strong_share": 0.04,
+      "savings_cny": 13.962863,
+      "savings_pct": 94.62,
+      "accuracy_delta_vs_strong": -0.0933
+    },
+    {
+      "threshold": 0.957912,
+      "on_grid": false,
+      "accuracy": 0.6233,
+      "cost_cny": 0.599243,
+      "strong_share": 0.0267,
+      "savings_cny": 14.158182,
+      "savings_pct": 95.94,
+      "accuracy_delta_vs_strong": -0.1
+    },
+    {
+      "threshold": 0.962673,
+      "on_grid": false,
+      "accuracy": 0.6167,
+      "cost_cny": 0.424082,
+      "strong_share": 0.02,
+      "savings_cny": 14.333343,
+      "savings_pct": 97.13,
+      "accuracy_delta_vs_strong": -0.1067
+    },
+    {
+      "threshold": 0.966914,
+      "on_grid": false,
+      "accuracy": 0.61,
+      "cost_cny": 0.357585,
+      "strong_share": 0.0133,
+      "savings_cny": 14.39984,
+      "savings_pct": 97.58,
+      "accuracy_delta_vs_strong": -0.1133
+    },
+    {
+      "threshold": 0.970688,
+      "on_grid": false,
+      "accuracy": 0.61,
+      "cost_cny": 0.209807,
+      "strong_share": 0.01,
+      "savings_cny": 14.547618,
+      "savings_pct": 98.58,
+      "accuracy_delta_vs_strong": -0.1133
+    },
+    {
+      "threshold": 0.974043,
+      "on_grid": false,
+      "accuracy": 0.6067,
+      "cost_cny": 0.104663,
+      "strong_share": 0.0033,
+      "savings_cny": 14.652762,
+      "savings_pct": 99.29,
+      "accuracy_delta_vs_strong": -0.1167
+    },
+    {
+      "threshold": 0.977023,
+      "on_grid": false,
+      "accuracy": 0.6067,
+      "cost_cny": 0.104663,
+      "strong_share": 0.0033,
+      "savings_cny": 14.652762,
+      "savings_pct": 99.29,
+      "accuracy_delta_vs_strong": -0.1167
+    },
+    {
+      "threshold": 0.982014,
+      "on_grid": false,
+      "accuracy": 0.6067,
+      "cost_cny": 0.104663,
+      "strong_share": 0.0033,
+      "savings_cny": 14.652762,
+      "savings_pct": 99.29,
+      "accuracy_delta_vs_strong": -0.1167
+    },
+    {
+      "threshold": 0.985936,
+      "on_grid": false,
+      "accuracy": 0.6067,
+      "cost_cny": 0.104663,
+      "strong_share": 0.0033,
+      "savings_cny": 14.652762,
+      "savings_pct": 99.29,
+      "accuracy_delta_vs_strong": -0.1167
+    },
+    {
+      "threshold": 0.987568,
+      "on_grid": false,
+      "accuracy": 0.6067,
+      "cost_cny": 0.104663,
+      "strong_share": 0.0033,
+      "savings_cny": 14.652762,
+      "savings_pct": 99.29,
+      "accuracy_delta_vs_strong": -0.1167
+    },
+    {
+      "threshold": 0.989013,
+      "on_grid": false,
+      "accuracy": 0.6067,
+      "cost_cny": 0.104663,
+      "strong_share": 0.0033,
+      "savings_cny": 14.652762,
+      "savings_pct": 99.29,
+      "accuracy_delta_vs_strong": -0.1167
+    },
+    {
+      "threshold": 0.990292,
+      "on_grid": false,
+      "accuracy": 0.6067,
+      "cost_cny": 0.042753,
+      "strong_share": 0.0,
+      "savings_cny": 14.714671,
+      "savings_pct": 99.71,
+      "accuracy_delta_vs_strong": -0.1167
+    },
+    {
+      "threshold": 1.0,
+      "on_grid": true,
+      "accuracy": 0.6067,
+      "cost_cny": 0.042753,
+      "strong_share": 0.0,
+      "savings_cny": 14.714671,
+      "savings_pct": 99.71,
+      "accuracy_delta_vs_strong": -0.1167
+    }
+  ],
+  "per_source": {
+    "aime2025": {
+      "n": 5,
+      "all_cheap": {
+        "accuracy": 0.2,
+        "cost_cny": 0.001155,
+        "strong_share": 0.0,
+        "savings_cny": 0.306784,
+        "savings_pct": 99.63,
+        "accuracy_delta_vs_strong": -0.6
+      },
+      "all_strong": {
+        "accuracy": 0.8,
+        "cost_cny": 0.307939,
+        "strong_share": 1.0,
+        "savings_cny": 0.0,
+        "savings_pct": 0.0,
+        "accuracy_delta_vs_strong": 0.0
+      },
+      "routed": {
+        "accuracy": 0.8,
+        "cost_cny": 0.277682,
+        "strong_share": 0.8,
+        "savings_cny": 0.030257,
+        "savings_pct": 9.83,
+        "accuracy_delta_vs_strong": 0.0
+      },
+      "oracle": {
+        "accuracy": 0.8,
+        "cost_cny": 0.277682,
+        "strong_share": 0.8,
+        "savings_cny": 0.030257,
+        "savings_pct": 9.83,
+        "accuracy_delta_vs_strong": 0.0
+      }
+    },
+    "bigmath": {
+      "n": 60,
+      "all_cheap": {
+        "accuracy": 0.7333,
+        "cost_cny": 0.011534,
+        "strong_share": 0.0,
+        "savings_cny": 1.604032,
+        "savings_pct": 99.29,
+        "accuracy_delta_vs_strong": -0.1
+      },
+      "all_strong": {
+        "accuracy": 0.8333,
+        "cost_cny": 1.615567,
+        "strong_share": 1.0,
+        "savings_cny": 0.0,
+        "savings_pct": 0.0,
+        "accuracy_delta_vs_strong": 0.0
+      },
+      "routed": {
+        "accuracy": 0.7833,
+        "cost_cny": 0.950899,
+        "strong_share": 0.2833,
+        "savings_cny": 0.664667,
+        "savings_pct": 41.14,
+        "accuracy_delta_vs_strong": -0.05
+      },
+      "oracle": {
+        "accuracy": 0.8667,
+        "cost_cny": 0.958648,
+        "strong_share": 0.2667,
+        "savings_cny": 0.656918,
+        "savings_pct": 40.66,
+        "accuracy_delta_vs_strong": 0.0333
+      }
+    },
+    "math500": {
+      "n": 29,
+      "all_cheap": {
+        "accuracy": 0.7931,
+        "cost_cny": 0.006833,
+        "strong_share": 0.0,
+        "savings_cny": 0.559214,
+        "savings_pct": 98.79,
+        "accuracy_delta_vs_strong": -0.2069
+      },
+      "all_strong": {
+        "accuracy": 1.0,
+        "cost_cny": 0.566047,
+        "strong_share": 1.0,
+        "savings_cny": 0.0,
+        "savings_pct": 0.0,
+        "accuracy_delta_vs_strong": 0.0
+      },
+      "routed": {
+        "accuracy": 0.8621,
+        "cost_cny": 0.203536,
+        "strong_share": 0.3103,
+        "savings_cny": 0.362511,
+        "savings_pct": 64.04,
+        "accuracy_delta_vs_strong": -0.1379
+      },
+      "oracle": {
+        "accuracy": 1.0,
+        "cost_cny": 0.243806,
+        "strong_share": 0.2069,
+        "savings_cny": 0.322241,
+        "savings_pct": 56.93,
+        "accuracy_delta_vs_strong": 0.0
+      }
+    },
+    "mmlu_pro": {
+      "n": 46,
+      "all_cheap": {
+        "accuracy": 0.7609,
+        "cost_cny": 0.004925,
+        "strong_share": 0.0,
+        "savings_cny": 1.705988,
+        "savings_pct": 99.71,
+        "accuracy_delta_vs_strong": -0.1087
+      },
+      "all_strong": {
+        "accuracy": 0.8696,
+        "cost_cny": 1.710912,
+        "strong_share": 1.0,
+        "savings_cny": 0.0,
+        "savings_pct": 0.0,
+        "accuracy_delta_vs_strong": 0.0
+      },
+      "routed": {
+        "accuracy": 0.8478,
+        "cost_cny": 1.54352,
+        "strong_share": 0.6522,
+        "savings_cny": 0.167392,
+        "savings_pct": 9.78,
+        "accuracy_delta_vs_strong": -0.0217
+      },
+      "oracle": {
+        "accuracy": 0.9348,
+        "cost_cny": 0.70131,
+        "strong_share": 0.2391,
+        "savings_cny": 1.009602,
+        "savings_pct": 59.01,
+        "accuracy_delta_vs_strong": 0.0652
+      }
+    },
+    "supergpqa": {
+      "n": 90,
+      "all_cheap": {
+        "accuracy": 0.4778,
+        "cost_cny": 0.009382,
+        "strong_share": 0.0,
+        "savings_cny": 6.24087,
+        "savings_pct": 99.85,
+        "accuracy_delta_vs_strong": -0.1333
+      },
+      "all_strong": {
+        "accuracy": 0.6111,
+        "cost_cny": 6.250252,
+        "strong_share": 1.0,
+        "savings_cny": 0.0,
+        "savings_pct": 0.0,
+        "accuracy_delta_vs_strong": 0.0
+      },
+      "routed": {
+        "accuracy": 0.6111,
+        "cost_cny": 5.86746,
+        "strong_share": 0.9222,
+        "savings_cny": 0.382792,
+        "savings_pct": 6.12,
+        "accuracy_delta_vs_strong": 0.0
+      },
+      "oracle": {
+        "accuracy": 0.7556,
+        "cost_cny": 3.838206,
+        "strong_share": 0.5222,
+        "savings_cny": 2.412046,
+        "savings_pct": 38.59,
+        "accuracy_delta_vs_strong": 0.1444
+      }
+    },
+    "webinstruct": {
+      "n": 70,
+      "all_cheap": {
+        "accuracy": 0.5143,
+        "cost_cny": 0.008925,
+        "strong_share": 0.0,
+        "savings_cny": 4.297783,
+        "savings_pct": 99.79,
+        "accuracy_delta_vs_strong": -0.0429
+      },
+      "all_strong": {
+        "accuracy": 0.5571,
+        "cost_cny": 4.306708,
+        "strong_share": 1.0,
+        "savings_cny": 0.0,
+        "savings_pct": 0.0,
+        "accuracy_delta_vs_strong": 0.0
+      },
+      "routed": {
+        "accuracy": 0.5571,
+        "cost_cny": 2.630493,
+        "strong_share": 0.5143,
+        "savings_cny": 1.676215,
+        "savings_pct": 38.92,
+        "accuracy_delta_vs_strong": 0.0
+      },
+      "oracle": {
+        "accuracy": 0.6714,
+        "cost_cny": 2.447506,
+        "strong_share": 0.4857,
+        "savings_cny": 1.859202,
+        "savings_pct": 43.17,
+        "accuracy_delta_vs_strong": 0.1143
+      }
+    }
+  },
+  "notes": {
+    "cheap_outcome": "the cheap tier's first sample",
+    "auc_positive": "the cheap tier's first sample is wrong",
+    "costs": "list (peak) prices; off-peak halves both sides and leaves percentages unchanged",
+    "router_cost": "not counted",
+    "random_policy": "same strong share as routed, mean of 100 seeded draws"
+  },
+  "tuning": {
+    "on": "val",
+    "n": 200,
+    "max_acc_drop": 0.01,
+    "threshold": 0.053403,
+    "rule": "lowest cost with accuracy >= all-strong accuracy - max_acc_drop",
+    "candidates": 100,
+    "candidates_from": "distinct val scores, 0, 1 and the 0.05 grid",
+    "val_all_strong_accuracy": 0.86,
+    "chosen": {
+      "threshold": 0.053403,
+      "on_grid": false,
+      "accuracy": 0.85,
+      "cost_cny": 6.363202,
+      "strong_share": 0.615,
+      "savings_cny": 1.903537,
+      "savings_pct": 23.03,
+      "accuracy_delta_vs_strong": -0.01
+    },
+    "sweep": [
+      {
+        "threshold": 0.0,
+        "on_grid": true,
+        "accuracy": 0.86,
+        "cost_cny": 8.266739,
+        "strong_share": 1.0,
+        "savings_cny": 0.0,
+        "savings_pct": 0.0,
+        "accuracy_delta_vs_strong": 0.0
+      },
+      {
+        "threshold": 0.001032,
+        "on_grid": false,
+        "accuracy": 0.86,
+        "cost_cny": 8.261975,
+        "strong_share": 0.995,
+        "savings_cny": 0.004765,
+        "savings_pct": 0.06,
+        "accuracy_delta_vs_strong": 0.0
+      },
+      {
+        "threshold": 0.00117,
+        "on_grid": false,
+        "accuracy": 0.86,
+        "cost_cny": 8.237525,
+        "strong_share": 0.985,
+        "savings_cny": 0.029215,
+        "savings_pct": 0.35,
+        "accuracy_delta_vs_strong": 0.0
+      },
+      {
+        "threshold": 0.001501,
+        "on_grid": false,
+        "accuracy": 0.86,
+        "cost_cny": 8.233923,
+        "strong_share": 0.98,
+        "savings_cny": 0.032816,
+        "savings_pct": 0.4,
+        "accuracy_delta_vs_strong": 0.0
+      },
+      {
+        "threshold": 0.001927,
+        "on_grid": false,
+        "accuracy": 0.86,
+        "cost_cny": 8.200193,
+        "strong_share": 0.97,
+        "savings_cny": 0.066546,
+        "savings_pct": 0.8,
+        "accuracy_delta_vs_strong": 0.0
+      },
+      {
+        "threshold": 0.002183,
+        "on_grid": false,
+        "accuracy": 0.86,
+        "cost_cny": 8.172479,
+        "strong_share": 0.95,
+        "savings_cny": 0.09426,
+        "savings_pct": 1.14,
+        "accuracy_delta_vs_strong": 0.0
+      },
+      {
+        "threshold": 0.002473,
+        "on_grid": false,
+        "accuracy": 0.86,
+        "cost_cny": 8.125556,
+        "strong_share": 0.94,
+        "savings_cny": 0.141184,
+        "savings_pct": 1.71,
+        "accuracy_delta_vs_strong": 0.0
+      },
+      {
+        "threshold": 0.002801,
+        "on_grid": false,
+        "accuracy": 0.86,
+        "cost_cny": 8.037678,
+        "strong_share": 0.9,
+        "savings_cny": 0.229061,
+        "savings_pct": 2.77,
+        "accuracy_delta_vs_strong": 0.0
+      },
+      {
+        "threshold": 0.003173,
+        "on_grid": false,
+        "accuracy": 0.86,
+        "cost_cny": 7.971329,
+        "strong_share": 0.87,
+        "savings_cny": 0.295411,
+        "savings_pct": 3.57,
+        "accuracy_delta_vs_strong": 0.0
+      },
+      {
+        "threshold": 0.003594,
+        "on_grid": false,
+        "accuracy": 0.86,
+        "cost_cny": 7.967562,
+        "strong_share": 0.865,
+        "savings_cny": 0.299177,
+        "savings_pct": 3.62,
+        "accuracy_delta_vs_strong": 0.0
+      },
+      {
+        "threshold": 0.00407,
+        "on_grid": false,
+        "accuracy": 0.865,
+        "cost_cny": 7.817632,
+        "strong_share": 0.855,
+        "savings_cny": 0.449108,
+        "savings_pct": 5.43,
+        "accuracy_delta_vs_strong": 0.005
+      },
+      {
+        "threshold": 0.00522,
+        "on_grid": false,
+        "accuracy": 0.865,
+        "cost_cny": 7.79931,
+        "strong_share": 0.85,
+        "savings_cny": 0.467429,
+        "savings_pct": 5.65,
+        "accuracy_delta_vs_strong": 0.005
+      },
+      {
+        "threshold": 0.005911,
+        "on_grid": false,
+        "accuracy": 0.855,
+        "cost_cny": 7.760519,
+        "strong_share": 0.83,
+        "savings_cny": 0.50622,
+        "savings_pct": 6.12,
+        "accuracy_delta_vs_strong": -0.005
+      },
+      {
+        "threshold": 0.006693,
+        "on_grid": false,
+        "accuracy": 0.85,
+        "cost_cny": 7.691746,
+        "strong_share": 0.815,
+        "savings_cny": 0.574994,
+        "savings_pct": 6.96,
+        "accuracy_delta_vs_strong": -0.01
+      },
+      {
+        "threshold": 0.007577,
+        "on_grid": false,
+        "accuracy": 0.85,
+        "cost_cny": 7.663136,
+        "strong_share": 0.8,
+        "savings_cny": 0.603603,
+        "savings_pct": 7.3,
+        "accuracy_delta_vs_strong": -0.01
+      },
+      {
+        "threshold": 0.008577,
+        "on_grid": false,
+        "accuracy": 0.85,
+        "cost_cny": 7.490988,
+        "strong_share": 0.78,
+        "savings_cny": 0.775752,
+        "savings_pct": 9.38,
+        "accuracy_delta_vs_strong": -0.01
+      },
+      {
+        "threshold": 0.009708,
+        "on_grid": false,
+        "accuracy": 0.85,
+        "cost_cny": 7.430232,
+        "strong_share": 0.755,
+        "savings_cny": 0.836507,
+        "savings_pct": 10.12,
+        "accuracy_delta_vs_strong": -0.01
+      },
+      {
+        "threshold": 0.010987,
+        "on_grid": false,
+        "accuracy": 0.85,
+        "cost_cny": 7.427482,
+        "strong_share": 0.75,
+        "savings_cny": 0.839257,
+        "savings_pct": 10.15,
+        "accuracy_delta_vs_strong": -0.01
+      },
+      {
+        "threshold": 0.012432,
+        "on_grid": false,
+        "accuracy": 0.85,
+        "cost_cny": 7.365189,
+        "strong_share": 0.745,
+        "savings_cny": 0.90155,
+        "savings_pct": 10.91,
+        "accuracy_delta_vs_strong": -0.01
+      },
+      {
+        "threshold": 0.014064,
+        "on_grid": false,
+        "accuracy": 0.85,
+        "cost_cny": 7.092283,
+        "strong_share": 0.72,
+        "savings_cny": 1.174456,
+        "savings_pct": 14.21,
+        "accuracy_delta_vs_strong": -0.01
+      },
+      {
+        "threshold": 0.015906,
+        "on_grid": false,
+        "accuracy": 0.85,
+        "cost_cny": 6.784881,
+        "strong_share": 0.695,
+        "savings_cny": 1.481859,
+        "savings_pct": 17.93,
+        "accuracy_delta_vs_strong": -0.01
+      },
+      {
+        "threshold": 0.017986,
+        "on_grid": false,
+        "accuracy": 0.85,
+        "cost_cny": 6.752204,
+        "strong_share": 0.69,
+        "savings_cny": 1.514535,
+        "savings_pct": 18.32,
+        "accuracy_delta_vs_strong": -0.01
+      },
+      {
+        "threshold": 0.020332,
+        "on_grid": false,
+        "accuracy": 0.855,
+        "cost_cny": 6.604272,
+        "strong_share": 0.685,
+        "savings_cny": 1.662468,
+        "savings_pct": 20.11,
+        "accuracy_delta_vs_strong": -0.005
+      },
+      {
+        "threshold": 0.022977,
+        "on_grid": false,
+        "accuracy": 0.855,
+        "cost_cny": 6.513231,
+        "strong_share": 0.675,
+        "savings_cny": 1.753508,
+        "savings_pct": 21.21,
+        "accuracy_delta_vs_strong": -0.005
+      },
+      {
+        "threshold": 0.025957,
+        "on_grid": false,
+        "accuracy": 0.855,
+        "cost_cny": 6.453694,
+        "strong_share": 0.665,
+        "savings_cny": 1.813046,
+        "savings_pct": 21.93,
+        "accuracy_delta_vs_strong": -0.005
+      },
+      {
+        "threshold": 0.029312,
+        "on_grid": false,
+        "accuracy": 0.855,
+        "cost_cny": 6.406863,
+        "strong_share": 0.655,
+        "savings_cny": 1.859876,
+        "savings_pct": 22.5,
+        "accuracy_delta_vs_strong": -0.005
+      },
+      {
+        "threshold": 0.033086,
+        "on_grid": false,
+        "accuracy": 0.855,
+        "cost_cny": 6.401594,
+        "strong_share": 0.65,
+        "savings_cny": 1.865145,
+        "savings_pct": 22.56,
+        "accuracy_delta_vs_strong": -0.005
+      },
+      {
+        "threshold": 0.037327,
+        "on_grid": false,
+        "accuracy": 0.855,
+        "cost_cny": 6.379496,
+        "strong_share": 0.635,
+        "savings_cny": 1.887243,
+        "savings_pct": 22.83,
+        "accuracy_delta_vs_strong": -0.005
+      },
+      {
+        "threshold": 0.042088,
+        "on_grid": false,
+        "accuracy": 0.85,
+        "cost_cny": 6.374441,
+        "strong_share": 0.63,
+        "savings_cny": 1.892299,
+        "savings_pct": 22.89,
+        "accuracy_delta_vs_strong": -0.01
+      },
+      {
+        "threshold": 0.047426,
+        "on_grid": false,
+        "accuracy": 0.85,
+        "cost_cny": 6.37282,
+        "strong_share": 0.625,
+        "savings_cny": 1.893919,
+        "savings_pct": 22.91,
+        "accuracy_delta_vs_strong": -0.01
+      },
+      {
+        "threshold": 0.05,
+        "on_grid": true,
+        "accuracy": 0.85,
+        "cost_cny": 6.37282,
+        "strong_share": 0.625,
+        "savings_cny": 1.893919,
+        "savings_pct": 22.91,
+        "accuracy_delta_vs_strong": -0.01
+      },
+      {
+        "threshold": 0.053403,
+        "on_grid": false,
+        "accuracy": 0.85,
+        "cost_cny": 6.363202,
+        "strong_share": 0.615,
+        "savings_cny": 1.903537,
+        "savings_pct": 23.03,
+        "accuracy_delta_vs_strong": -0.01
+      },
+      {
+        "threshold": 0.060087,
+        "on_grid": false,
+        "accuracy": 0.845,
+        "cost_cny": 6.263533,
+        "strong_share": 0.595,
+        "savings_cny": 2.003207,
+        "savings_pct": 24.23,
+        "accuracy_delta_vs_strong": -0.015
+      },
+      {
+        "threshold": 0.075858,
+        "on_grid": false,
+        "accuracy": 0.845,
+        "cost_cny": 6.256873,
+        "strong_share": 0.59,
+        "savings_cny": 2.009866,
+        "savings_pct": 24.31,
+        "accuracy_delta_vs_strong": -0.015
+      },
+      {
+        "threshold": 0.085099,
+        "on_grid": false,
+        "accuracy": 0.845,
+        "cost_cny": 6.104365,
+        "strong_share": 0.58,
+        "savings_cny": 2.162374,
+        "savings_pct": 26.16,
+        "accuracy_delta_vs_strong": -0.015
+      },
+      {
+        "threshold": 0.095349,
+        "on_grid": false,
+        "accuracy": 0.84,
+        "cost_cny": 6.070822,
+        "strong_share": 0.575,
+        "savings_cny": 2.195917,
+        "savings_pct": 26.56,
+        "accuracy_delta_vs_strong": -0.02
+      },
+      {
+        "threshold": 0.1,
+        "on_grid": true,
+        "accuracy": 0.84,
+        "cost_cny": 6.070822,
+        "strong_share": 0.575,
+        "savings_cny": 2.195917,
+        "savings_pct": 26.56,
+        "accuracy_delta_vs_strong": -0.02
+      },
+      {
+        "threshold": 0.106691,
+        "on_grid": false,
+        "accuracy": 0.835,
+        "cost_cny": 6.044508,
+        "strong_share": 0.565,
+        "savings_cny": 2.222231,
+        "savings_pct": 26.88,
+        "accuracy_delta_vs_strong": -0.025
+      },
+      {
+        "threshold": 0.119203,
+        "on_grid": false,
+        "accuracy": 0.83,
+        "cost_cny": 5.958089,
+        "strong_share": 0.555,
+        "savings_cny": 2.30865,
+        "savings_pct": 27.93,
+        "accuracy_delta_vs_strong": -0.03
+      },
+      {
+        "threshold": 0.132964,
+        "on_grid": false,
+        "accuracy": 0.83,
+        "cost_cny": 5.680566,
+        "strong_share": 0.535,
+        "savings_cny": 2.586173,
+        "savings_pct": 31.28,
+        "accuracy_delta_vs_strong": -0.03
+      },
+      {
+        "threshold": 0.148047,
+        "on_grid": false,
+        "accuracy": 0.825,
+        "cost_cny": 5.523355,
+        "strong_share": 0.515,
+        "savings_cny": 2.743384,
+        "savings_pct": 33.19,
+        "accuracy_delta_vs_strong": -0.035
+      },
+      {
+        "threshold": 0.15,
+        "on_grid": true,
+        "accuracy": 0.825,
+        "cost_cny": 5.523355,
+        "strong_share": 0.515,
+        "savings_cny": 2.743384,
+        "savings_pct": 33.19,
+        "accuracy_delta_vs_strong": -0.035
+      },
+      {
+        "threshold": 0.164516,
+        "on_grid": false,
+        "accuracy": 0.825,
+        "cost_cny": 5.460089,
+        "strong_share": 0.505,
+        "savings_cny": 2.80665,
+        "savings_pct": 33.95,
+        "accuracy_delta_vs_strong": -0.035
+      },
+      {
+        "threshold": 0.182426,
+        "on_grid": false,
+        "accuracy": 0.83,
+        "cost_cny": 5.288376,
+        "strong_share": 0.495,
+        "savings_cny": 2.978364,
+        "savings_pct": 36.03,
+        "accuracy_delta_vs_strong": -0.03
+      },
+      {
+        "threshold": 0.2,
+        "on_grid": true,
+        "accuracy": 0.83,
+        "cost_cny": 5.288376,
+        "strong_share": 0.495,
+        "savings_cny": 2.978364,
+        "savings_pct": 36.03,
+        "accuracy_delta_vs_strong": -0.03
+      },
+      {
+        "threshold": 0.201813,
+        "on_grid": false,
+        "accuracy": 0.83,
+        "cost_cny": 5.246717,
+        "strong_share": 0.48,
+        "savings_cny": 3.020022,
+        "savings_pct": 36.53,
+        "accuracy_delta_vs_strong": -0.03
+      },
+      {
+        "threshold": 0.2227,
+        "on_grid": false,
+        "accuracy": 0.825,
+        "cost_cny": 5.234476,
+        "strong_share": 0.475,
+        "savings_cny": 3.032263,
+        "savings_pct": 36.68,
+        "accuracy_delta_vs_strong": -0.035
+      },
+      {
+        "threshold": 0.245085,
+        "on_grid": false,
+        "accuracy": 0.82,
+        "cost_cny": 5.117891,
+        "strong_share": 0.47,
+        "savings_cny": 3.148848,
+        "savings_pct": 38.09,
+        "accuracy_delta_vs_strong": -0.04
+      },
+      {
+        "threshold": 0.25,
+        "on_grid": true,
+        "accuracy": 0.82,
+        "cost_cny": 5.117891,
+        "strong_share": 0.47,
+        "savings_cny": 3.148848,
+        "savings_pct": 38.09,
+        "accuracy_delta_vs_strong": -0.04
+      },
+      {
+        "threshold": 0.294215,
+        "on_grid": false,
+        "accuracy": 0.83,
+        "cost_cny": 4.942759,
+        "strong_share": 0.455,
+        "savings_cny": 3.323981,
+        "savings_pct": 40.21,
+        "accuracy_delta_vs_strong": -0.03
+      },
+      {
+        "threshold": 0.3,
+        "on_grid": true,
+        "accuracy": 0.83,
+        "cost_cny": 4.942759,
+        "strong_share": 0.455,
+        "savings_cny": 3.323981,
+        "savings_pct": 40.21,
+        "accuracy_delta_vs_strong": -0.03
+      },
+      {
+        "threshold": 0.320821,
+        "on_grid": false,
+        "accuracy": 0.83,
+        "cost_cny": 4.754876,
+        "strong_share": 0.435,
+        "savings_cny": 3.511864,
+        "savings_pct": 42.48,
+        "accuracy_delta_vs_strong": -0.03
+      },
+      {
+        "threshold": 0.348645,
+        "on_grid": false,
+        "accuracy": 0.835,
+        "cost_cny": 4.606665,
+        "strong_share": 0.43,
+        "savings_cny": 3.660074,
+        "savings_pct": 44.27,
+        "accuracy_delta_vs_strong": -0.025
+      },
+      {
+        "threshold": 0.35,
+        "on_grid": true,
+        "accuracy": 0.835,
+        "cost_cny": 4.606665,
+        "strong_share": 0.43,
+        "savings_cny": 3.660074,
+        "savings_pct": 44.27,
+        "accuracy_delta_vs_strong": -0.025
+      },
+      {
+        "threshold": 0.377541,
+        "on_grid": false,
+        "accuracy": 0.825,
+        "cost_cny": 4.240763,
+        "strong_share": 0.385,
+        "savings_cny": 4.025976,
+        "savings_pct": 48.7,
+        "accuracy_delta_vs_strong": -0.035
+      },
+      {
+        "threshold": 0.4,
+        "on_grid": true,
+        "accuracy": 0.825,
+        "cost_cny": 4.240763,
+        "strong_share": 0.385,
+        "savings_cny": 4.025976,
+        "savings_pct": 48.7,
+        "accuracy_delta_vs_strong": -0.035
+      },
+      {
+        "threshold": 0.407333,
+        "on_grid": false,
+        "accuracy": 0.805,
+        "cost_cny": 3.847952,
+        "strong_share": 0.36,
+        "savings_cny": 4.418787,
+        "savings_pct": 53.45,
+        "accuracy_delta_vs_strong": -0.055
+      },
+      {
+        "threshold": 0.437823,
+        "on_grid": false,
+        "accuracy": 0.805,
+        "cost_cny": 3.70981,
+        "strong_share": 0.35,
+        "savings_cny": 4.556929,
+        "savings_pct": 55.12,
+        "accuracy_delta_vs_strong": -0.055
+      },
+      {
+        "threshold": 0.45,
+        "on_grid": true,
+        "accuracy": 0.805,
+        "cost_cny": 3.70981,
+        "strong_share": 0.35,
+        "savings_cny": 4.556929,
+        "savings_pct": 55.12,
+        "accuracy_delta_vs_strong": -0.055
+      },
+      {
+        "threshold": 0.468791,
+        "on_grid": false,
+        "accuracy": 0.805,
+        "cost_cny": 3.678303,
+        "strong_share": 0.34,
+        "savings_cny": 4.588436,
+        "savings_pct": 55.5,
+        "accuracy_delta_vs_strong": -0.055
+      },
+      {
+        "threshold": 0.5,
+        "on_grid": true,
+        "accuracy": 0.795,
+        "cost_cny": 3.506574,
+        "strong_share": 0.33,
+        "savings_cny": 4.760166,
+        "savings_pct": 57.58,
+        "accuracy_delta_vs_strong": -0.065
+      },
+      {
+        "threshold": 0.531209,
+        "on_grid": false,
+        "accuracy": 0.795,
+        "cost_cny": 3.503074,
+        "strong_share": 0.325,
+        "savings_cny": 4.763665,
+        "savings_pct": 57.62,
+        "accuracy_delta_vs_strong": -0.065
+      },
+      {
+        "threshold": 0.55,
+        "on_grid": true,
+        "accuracy": 0.795,
+        "cost_cny": 3.503074,
+        "strong_share": 0.325,
+        "savings_cny": 4.763665,
+        "savings_pct": 57.62,
+        "accuracy_delta_vs_strong": -0.065
+      },
+      {
+        "threshold": 0.562177,
+        "on_grid": false,
+        "accuracy": 0.79,
+        "cost_cny": 3.40215,
+        "strong_share": 0.32,
+        "savings_cny": 4.864589,
+        "savings_pct": 58.85,
+        "accuracy_delta_vs_strong": -0.07
+      },
+      {
+        "threshold": 0.592667,
+        "on_grid": false,
+        "accuracy": 0.785,
+        "cost_cny": 3.324034,
+        "strong_share": 0.31,
+        "savings_cny": 4.942705,
+        "savings_pct": 59.79,
+        "accuracy_delta_vs_strong": -0.075
+      },
+      {
+        "threshold": 0.6,
+        "on_grid": true,
+        "accuracy": 0.785,
+        "cost_cny": 3.324034,
+        "strong_share": 0.31,
+        "savings_cny": 4.942705,
+        "savings_pct": 59.79,
+        "accuracy_delta_vs_strong": -0.075
+      },
+      {
+        "threshold": 0.622459,
+        "on_grid": false,
+        "accuracy": 0.78,
+        "cost_cny": 3.290423,
+        "strong_share": 0.3,
+        "savings_cny": 4.976316,
+        "savings_pct": 60.2,
+        "accuracy_delta_vs_strong": -0.08
+      },
+      {
+        "threshold": 0.65,
+        "on_grid": true,
+        "accuracy": 0.78,
+        "cost_cny": 3.290423,
+        "strong_share": 0.3,
+        "savings_cny": 4.976316,
+        "savings_pct": 60.2,
+        "accuracy_delta_vs_strong": -0.08
+      },
+      {
+        "threshold": 0.651355,
+        "on_grid": false,
+        "accuracy": 0.78,
+        "cost_cny": 2.994187,
+        "strong_share": 0.285,
+        "savings_cny": 5.272552,
+        "savings_pct": 63.78,
+        "accuracy_delta_vs_strong": -0.08
+      },
+      {
+        "threshold": 0.679179,
+        "on_grid": false,
+        "accuracy": 0.78,
+        "cost_cny": 2.904615,
+        "strong_share": 0.265,
+        "savings_cny": 5.362124,
+        "savings_pct": 64.86,
+        "accuracy_delta_vs_strong": -0.08
+      },
+      {
+        "threshold": 0.7,
+        "on_grid": true,
+        "accuracy": 0.78,
+        "cost_cny": 2.904615,
+        "strong_share": 0.265,
+        "savings_cny": 5.362124,
+        "savings_pct": 64.86,
+        "accuracy_delta_vs_strong": -0.08
+      },
+      {
+        "threshold": 0.731059,
+        "on_grid": false,
+        "accuracy": 0.775,
+        "cost_cny": 2.897998,
+        "strong_share": 0.26,
+        "savings_cny": 5.368741,
+        "savings_pct": 64.94,
+        "accuracy_delta_vs_strong": -0.085
+      },
+      {
+        "threshold": 0.75,
+        "on_grid": true,
+        "accuracy": 0.775,
+        "cost_cny": 2.897998,
+        "strong_share": 0.26,
+        "savings_cny": 5.368741,
+        "savings_pct": 64.94,
+        "accuracy_delta_vs_strong": -0.085
+      },
+      {
+        "threshold": 0.754915,
+        "on_grid": false,
+        "accuracy": 0.775,
+        "cost_cny": 2.79193,
+        "strong_share": 0.245,
+        "savings_cny": 5.474809,
+        "savings_pct": 66.23,
+        "accuracy_delta_vs_strong": -0.085
+      },
+      {
+        "threshold": 0.798187,
+        "on_grid": false,
+        "accuracy": 0.77,
+        "cost_cny": 2.632214,
+        "strong_share": 0.235,
+        "savings_cny": 5.634525,
+        "savings_pct": 68.16,
+        "accuracy_delta_vs_strong": -0.09
+      },
+      {
+        "threshold": 0.8,
+        "on_grid": true,
+        "accuracy": 0.77,
+        "cost_cny": 2.632214,
+        "strong_share": 0.235,
+        "savings_cny": 5.634525,
+        "savings_pct": 68.16,
+        "accuracy_delta_vs_strong": -0.09
+      },
+      {
+        "threshold": 0.817574,
+        "on_grid": false,
+        "accuracy": 0.775,
+        "cost_cny": 2.343095,
+        "strong_share": 0.22,
+        "savings_cny": 5.923644,
+        "savings_pct": 71.66,
+        "accuracy_delta_vs_strong": -0.085
+      },
+      {
+        "threshold": 0.835484,
+        "on_grid": false,
+        "accuracy": 0.755,
+        "cost_cny": 2.121242,
+        "strong_share": 0.19,
+        "savings_cny": 6.145497,
+        "savings_pct": 74.34,
+        "accuracy_delta_vs_strong": -0.105
+      },
+      {
+        "threshold": 0.85,
+        "on_grid": true,
+        "accuracy": 0.755,
+        "cost_cny": 2.121242,
+        "strong_share": 0.19,
+        "savings_cny": 6.145497,
+        "savings_pct": 74.34,
+        "accuracy_delta_vs_strong": -0.105
+      },
+      {
+        "threshold": 0.851953,
+        "on_grid": false,
+        "accuracy": 0.755,
+        "cost_cny": 2.090027,
+        "strong_share": 0.18,
+        "savings_cny": 6.176712,
+        "savings_pct": 74.72,
+        "accuracy_delta_vs_strong": -0.105
+      },
+      {
+        "threshold": 0.867036,
+        "on_grid": false,
+        "accuracy": 0.75,
+        "cost_cny": 1.942832,
+        "strong_share": 0.17,
+        "savings_cny": 6.323907,
+        "savings_pct": 76.5,
+        "accuracy_delta_vs_strong": -0.11
+      },
+      {
+        "threshold": 0.880797,
+        "on_grid": false,
+        "accuracy": 0.75,
+        "cost_cny": 1.720425,
+        "strong_share": 0.145,
+        "savings_cny": 6.546314,
+        "savings_pct": 79.19,
+        "accuracy_delta_vs_strong": -0.11
+      },
+      {
+        "threshold": 0.9,
+        "on_grid": true,
+        "accuracy": 0.75,
+        "cost_cny": 1.720425,
+        "strong_share": 0.145,
+        "savings_cny": 6.546314,
+        "savings_pct": 79.19,
+        "accuracy_delta_vs_strong": -0.11
+      },
+      {
+        "threshold": 0.904651,
+        "on_grid": false,
+        "accuracy": 0.745,
+        "cost_cny": 1.63664,
+        "strong_share": 0.13,
+        "savings_cny": 6.630099,
+        "savings_pct": 80.2,
+        "accuracy_delta_vs_strong": -0.115
+      },
+      {
+        "threshold": 0.914901,
+        "on_grid": false,
+        "accuracy": 0.755,
+        "cost_cny": 1.355066,
+        "strong_share": 0.12,
+        "savings_cny": 6.911673,
+        "savings_pct": 83.61,
+        "accuracy_delta_vs_strong": -0.105
+      },
+      {
+        "threshold": 0.924142,
+        "on_grid": false,
+        "accuracy": 0.75,
+        "cost_cny": 1.253409,
+        "strong_share": 0.11,
+        "savings_cny": 7.013331,
+        "savings_pct": 84.84,
+        "accuracy_delta_vs_strong": -0.11
+      },
+      {
+        "threshold": 0.932453,
+        "on_grid": false,
+        "accuracy": 0.75,
+        "cost_cny": 1.191404,
+        "strong_share": 0.1,
+        "savings_cny": 7.075335,
+        "savings_pct": 85.59,
+        "accuracy_delta_vs_strong": -0.11
+      },
+      {
+        "threshold": 0.939913,
+        "on_grid": false,
+        "accuracy": 0.755,
+        "cost_cny": 0.790324,
+        "strong_share": 0.08,
+        "savings_cny": 7.476415,
+        "savings_pct": 90.44,
+        "accuracy_delta_vs_strong": -0.105
+      },
+      {
+        "threshold": 0.946597,
+        "on_grid": false,
+        "accuracy": 0.745,
+        "cost_cny": 0.713346,
+        "strong_share": 0.07,
+        "savings_cny": 7.553394,
+        "savings_pct": 91.37,
+        "accuracy_delta_vs_strong": -0.115
+      },
+      {
+        "threshold": 0.95,
+        "on_grid": true,
+        "accuracy": 0.745,
+        "cost_cny": 0.713346,
+        "strong_share": 0.07,
+        "savings_cny": 7.553394,
+        "savings_pct": 91.37,
+        "accuracy_delta_vs_strong": -0.115
+      },
+      {
+        "threshold": 0.952574,
+        "on_grid": false,
+        "accuracy": 0.74,
+        "cost_cny": 0.577955,
+        "strong_share": 0.06,
+        "savings_cny": 7.688784,
+        "savings_pct": 93.01,
+        "accuracy_delta_vs_strong": -0.12
+      },
+      {
+        "threshold": 0.957912,
+        "on_grid": false,
+        "accuracy": 0.74,
+        "cost_cny": 0.534596,
+        "strong_share": 0.055,
+        "savings_cny": 7.732143,
+        "savings_pct": 93.53,
+        "accuracy_delta_vs_strong": -0.12
+      },
+      {
+        "threshold": 0.962673,
+        "on_grid": false,
+        "accuracy": 0.73,
+        "cost_cny": 0.298989,
+        "strong_share": 0.035,
+        "savings_cny": 7.96775,
+        "savings_pct": 96.38,
+        "accuracy_delta_vs_strong": -0.13
+      },
+      {
+        "threshold": 0.970688,
+        "on_grid": false,
+        "accuracy": 0.735,
+        "cost_cny": 0.151456,
+        "strong_share": 0.03,
+        "savings_cny": 8.115283,
+        "savings_pct": 98.17,
+        "accuracy_delta_vs_strong": -0.125
+      },
+      {
+        "threshold": 0.977023,
+        "on_grid": false,
+        "accuracy": 0.73,
+        "cost_cny": 0.135206,
+        "strong_share": 0.025,
+        "savings_cny": 8.131534,
+        "savings_pct": 98.36,
+        "accuracy_delta_vs_strong": -0.13
+      },
+      {
+        "threshold": 0.982014,
+        "on_grid": false,
+        "accuracy": 0.725,
+        "cost_cny": 0.083022,
+        "strong_share": 0.02,
+        "savings_cny": 8.183718,
+        "savings_pct": 99.0,
+        "accuracy_delta_vs_strong": -0.135
+      },
+      {
+        "threshold": 0.985936,
+        "on_grid": false,
+        "accuracy": 0.72,
+        "cost_cny": 0.071891,
+        "strong_share": 0.015,
+        "savings_cny": 8.194849,
+        "savings_pct": 99.13,
+        "accuracy_delta_vs_strong": -0.14
+      },
+      {
+        "threshold": 0.987568,
+        "on_grid": false,
+        "accuracy": 0.72,
+        "cost_cny": 0.032927,
+        "strong_share": 0.005,
+        "savings_cny": 8.233812,
+        "savings_pct": 99.6,
+        "accuracy_delta_vs_strong": -0.14
+      },
+      {
+        "threshold": 0.989013,
+        "on_grid": false,
+        "accuracy": 0.72,
+        "cost_cny": 0.026694,
+        "strong_share": 0.0,
+        "savings_cny": 8.240046,
+        "savings_pct": 99.68,
+        "accuracy_delta_vs_strong": -0.14
+      },
+      {
+        "threshold": 1.0,
+        "on_grid": true,
+        "accuracy": 0.72,
+        "cost_cny": 0.026694,
+        "strong_share": 0.0,
+        "savings_cny": 8.240046,
+        "savings_pct": 99.68,
+        "accuracy_delta_vs_strong": -0.14
+      }
+    ]
+  },
+  "tiers": {
+    "cheap": {
+      "provider": "tokendance",
+      "model": "hy4-flash",
+      "mode": "none",
+      "spec": "tokendance/hy4-flash@none",
+      "samples": 3,
+      "prices": {
+        "source": "https://tokendance.space/portal/api/models/<id> (pricing.items)",
+        "read_on": "2026-11-28",
+        "list_tariff": "flat"
+      }
+    },
+    "strong": {
+      "provider": "tokendance",
+      "model": "hy4",
+      "mode": "default",
+      "spec": "tokendance/hy4",
+      "samples": 1,
+      "prices": {
+        "source": "https://tokendance.space/portal/api/models/<id> (pricing.items)",
+        "read_on": "2026-11-28",
+        "list_tariff": "flat"
+      }
+    }
+  }
+}
