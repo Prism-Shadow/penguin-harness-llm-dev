@@ -19,6 +19,10 @@ describe("smoothing", () => {
     for (const [, y] of out) expect(y).toBeCloseTo(5, 10);
   });
 
+  it("starts at exactly the first value, so a run with one logged step draws a flat point", () => {
+    expect(smooth([[1, 3]], 0.6)).toEqual([[1, 3]]);
+  });
+
   it("damps a spike and drops values that are not numbers", () => {
     const out = smooth([[1, 1], [2, 1], [3, 10], [4, Number.NaN], [5, 1]], 0.6);
     expect(out.map(([x]) => x)).toEqual([1, 2, 3, 5]);
@@ -54,5 +58,12 @@ describe("the cursor and the axes", () => {
     expect(niceTicks(1, 30, 5)).toEqual([10, 20, 30]);
     expect(paddedRange([2, 2])).toEqual([1.8, 2.2]);
     expect(paddedRange([])).toBeNull();
+  });
+
+  it("never loops on a range a few rounding steps wide, and caps the tick count", () => {
+    const [lo, hi] = paddedRange([3, 3.0000000000000004])!;
+    expect(hi - lo).toBeGreaterThan(0.5);
+    expect(niceTicks(3, 3.0000000000000004, 4).length).toBeLessThanOrEqual(50);
+    expect(niceTicks(0, 1e9, 1e12).length).toBeLessThanOrEqual(50);
   });
 });

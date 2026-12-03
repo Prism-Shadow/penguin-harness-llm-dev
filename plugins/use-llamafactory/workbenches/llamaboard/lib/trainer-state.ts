@@ -88,7 +88,7 @@ export class TrainerStateCache {
     }
     const cached = this.byFile.get(key);
     if (cached && cached.size === found.stat.size && cached.mtimeMs === found.stat.mtimeMs) return cached.state;
-    const state = parseTrainerState(readJson(found.file, TRAINER_STATE_CAP), parts.join("/"));
+    const state = parseTrainerState(readJson(found, TRAINER_STATE_CAP), parts.join("/"));
     this.byFile.set(key, { size: found.stat.size, mtimeMs: found.stat.mtimeMs, state });
     if (this.byFile.size > 512) this.byFile.delete(this.byFile.keys().next().value as string);
     return state;

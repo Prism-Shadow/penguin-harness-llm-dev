@@ -51,7 +51,7 @@ Datasets live with the user's files, in your workspace, or in a repository you c
 
 - **alpaca** (the default): a JSON list or JSONL of `{"instruction", "input", "output"}` (plus optional `system`, `history`); other column names are mapped with `columns`.
 - **sharegpt**: `{"conversations": [{"from": "human", "value": …}, {"from": "gpt", "value": …}]}`, with `"formatting": "sharegpt"`; OpenAI-style `messages` with `role`/`content` take `tags`.
-- **preference** data for DPO/ORPO/KTO adds `"ranking": true` with `chosen` and `rejected` columns.
+- **preference** data for DPO/ORPO adds `"ranking": true` with `chosen` and `rejected` columns; KTO data instead marks each answer good or bad in a boolean column mapped as `kto_tag`.
 
 `reference/examples/dataset_info.json` has an entry of each kind. `file_name` is relative to `dataset_dir`; a Hugging Face dataset uses `"hf_hub_url": "<org>/<name>"` instead. Read a few rows of the data before training and check that the columns you map exist.
 
@@ -98,7 +98,7 @@ docker run -d --rm --name "lf-<run>" --gpus device=0 --ipc=host \
 - `--user` keeps the outputs yours; `USER` and `LOGNAME` must be set with it, or torch fails with `getpwuid(): uid not found`. Make the cache folder before the first run, or Docker creates it owned by root.
 - Pass `-e HF_ENDPOINT=…`, `-e USE_MODELSCOPE_HUB=1` or `-e HF_TOKEN` when you use them. A download proxy on the host's loopback is reachable from the container only with `--network host` (then `-e HTTPS_PROXY=…`).
 - Leave out the dataset mount when the data is the image's own `/app/data`.
-- `--gpus device=N` picks host GPU N; `docker stop lf-<run>` stops the run.
+- `--gpus device=N` picks host GPU N; `docker stop lf-<run>` stops the run. A stopped run writes no exit marker, so the workbench shows it `running` until it has been quiet for 10 minutes, then `stopped`.
 
 Then tell the user the run's name and that its curves are on the **LlamaFactory** tab, Curves.
 
@@ -108,7 +108,7 @@ Then tell the user the run's name and that its curves are on the **LlamaFactory*
 $LF watch <run> 60
 ```
 
-prints a line whenever the run moves (status, step, loss, best eval loss, time left) and exits 0 when it is done, 1 when it failed or stopped (printing the end of its log), 3 when it is still running after the time you gave — run it again to keep waiting. Do not loop on `sleep` yourself. A run is:
+prints a line whenever the run moves (status, step, loss, best eval loss, time left) and exits 0 when it is done, 1 when it failed or stopped (printing the end of its log), 3 when it is still running after the time you gave — run it again to keep waiting — and 4 when the workbench could not be read for several polls in a row (the run may still be going: run it again). Do not loop on `sleep` yourself. A run is:
 
 | status | meaning |
 | --- | --- |
@@ -119,12 +119,12 @@ prints a line whenever the run moves (status, step, loss, best eval loss, time l
 
 ## 7. Predict, evaluate, export, serve
 
-Each of these is a run of its own with its own folder and YAML, launched the same way (`llamafactory-cli train` for prediction and evaluation):
+Each of these is a run of its own: a new folder under the runs root with its YAML saved as `config.yaml` in it, launched as in section 5 — with `llamafactory-cli train` for prediction and evaluation, and with `export` or `api` in place of `train` for the other two:
 
 - **Predict** with a LoRA run: `stage: sft`, `do_predict: true`, `predict_with_generate: true`, `model_name_or_path:` the base model, `adapter_name_or_path: <runsRoot>/<train run>`, `finetuning_type: lora`, the same `template`, `eval_dataset:` the data to predict, `max_new_tokens`, `output_dir: <runsRoot>/<train run>-predict`. It writes `generated_predictions.jsonl` (`{"prompt", "predict", "label"}` per line, in the dataset's order and without ids: line *i* is row *i*) and `predict_results.json`; the Results tab shows both.
 - **Evaluate** the loss on held-out data: `do_eval: true` with `eval_dataset`; it writes `eval_results.json`.
-- **Export** (merge a LoRA into the base): `llamafactory-cli export export.yaml` with `model_name_or_path`, `adapter_name_or_path`, `template`, `finetuning_type: lora` and `export_dir: <runsRoot>/<train run>/merged` (inside the training run's folder, so it is not listed as a run of its own).
-- **Serve**: `API_PORT=8000 llamafactory-cli api serve.yaml` with `model_name_or_path` (and the adapter) and `template` answers OpenAI-style `POST /v1/chat/completions`; in Docker run it detached as `lf-api-<run>` with `-p 127.0.0.1:<port>:8000 -e API_PORT=8000`. The first request after it starts is slow (kernels compile); `GET /v1/models` answers once it is ready.
+- **Export** (merge a LoRA into the base): `llamafactory-cli export config.yaml` in `<runsRoot>/<train run>-merged/`, with `model_name_or_path`, `adapter_name_or_path`, `template`, `finetuning_type: lora` and `export_dir: <runsRoot>/<train run>-merged` (the merged model lands beside its config and log).
+- **Serve**: `API_HOST=127.0.0.1 API_PORT=8000 llamafactory-cli api config.yaml` in `<runsRoot>/<train run>-api/`, with `model_name_or_path` (and the adapter) and `template`, answers OpenAI-style `POST /v1/chat/completions`. It listens on every interface without `API_HOST` and has no key, so keep it on loopback unless the user asks otherwise; in Docker run it as `lf-api-<run>` with `-p 127.0.0.1:<port>:8000 -e API_PORT=8000`. The first request after it starts is slow (kernels compile); `GET /v1/models` answers once it is ready. A server writes nothing while idle, so its run reads `stopped` after 10 quiet minutes even while it serves: `docker ps` or `GET /v1/models` tells.
 
 ## 8. Read failures
 

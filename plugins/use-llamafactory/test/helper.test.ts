@@ -104,6 +104,20 @@ describe("the helper", () => {
     expect(out).toContain("--- the end of demo/running_log.txt ---");
   });
 
+  it("keeps watching through a server that fails a few polls (a restart), and refuses minutes that are not a number", async () => {
+    let calls = 0;
+    const server = await fakeServer(() => {
+      calls++;
+      if (calls <= 2) return { status: 503, body: { error: { code: "unavailable", message: "restarting" } } };
+      return { status: 200, body: { run: summary("done", 30) } };
+    });
+    const { code, out } = await run(["watch", "demo", "1"], sessionEnv(server.url));
+    expect(code).toBe(0);
+    expect(out).toContain("could not read the workbench (restarting)");
+    expect(out).toContain("demo: done · step 30/30");
+    expect((await run(["watch", "demo", "60m"], sessionEnv(server.url))).code).toBe(2);
+  });
+
   it("refuses to run outside a Session", async () => {
     const { code, err } = await run(["paths"], {});
     expect(code).toBe(2);

@@ -9,7 +9,7 @@ import { CurveChart } from "./curve-chart.js";
 import type { CurveSeries } from "./curve-chart.js";
 import { compact, fixed, progress, rate } from "./format.js";
 import { usePoll, useWidth } from "./hooks.js";
-import { pick, smooth } from "./series.js";
+import { extent, pick, smooth } from "./series.js";
 import type { Strings } from "./strings.js";
 import type { CurvePoint, RunCurves, RunSummary } from "./types.js";
 import { StatusBadge } from "./runs-tab.js";
@@ -65,8 +65,7 @@ export function CurvesTab({
       ];
     });
   // One step axis for the four charts, so a metric logged less often lines up with the rest.
-  const steps = curves.flatMap((c) => c.points.map((p) => p.step));
-  const xDomain: readonly [number, number] | undefined = steps.length > 0 ? [Math.min(...steps), Math.max(...steps)] : undefined;
+  const xDomain: readonly [number, number] | undefined = extent(curves.flatMap((c) => c.points.map((p) => p.step))) ?? undefined;
   const single = shown.length === 1 ? runs.find((r) => r.name === shown[0]) : undefined;
   const notes = [
     curves.some((c) => c.downsampled) ? s.curves.thinned : null,

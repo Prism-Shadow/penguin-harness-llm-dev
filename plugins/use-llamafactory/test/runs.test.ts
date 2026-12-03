@@ -93,6 +93,15 @@ describe("the runs table", () => {
     expect(runs.get("/runs/demo").body.run).toMatchObject({ status: "running", step: 1, latestLoss: 2.4 });
   });
 
+  it("keeps a run running while LlamaFactory still writes after its first results file (final evaluation, prediction)", () => {
+    const runs = new RunsRoot();
+    runs.write("demo", "trainer_log.jsonl", `${logLine(30, 30, { loss: 0.4 })}\n`, 5000);
+    runs.write("demo", "train_results.json", JSON.stringify({ train_loss: 0.6 }), 4000);
+    runs.write("demo", "running_log.txt", "***** Running Evaluation *****\n", 1000);
+    expect(runs.get("/runs/demo").body.run.status).toBe("running");
+    expect(runs.at(60_000).get("/runs/demo").body.run).toMatchObject({ status: "done", statusDetail: "train_results.json" });
+  });
+
   it("reads the exit marker the Skill's launch appends: status 0 is done, any other failed", () => {
     const runs = new RunsRoot();
     runs.write("ok", "running_log.txt", "training...\nllamafactory-cli exited with status 0\n", 1000);
@@ -308,6 +317,17 @@ describe("what the handler refuses", () => {
     expect(runs.get("/runs/real/config").body).toMatchObject({ file: null, text: null });
     expect(runs.get("/runs/real/curves").body.points).toEqual([]);
     expect(runs.get("/runs/real").body.run).toMatchObject({ model: null, files: { config: false, trainerLog: false } });
+  });
+
+  it("refuses a hard link, which could name a file from outside the runs root", () => {
+    const runs = new RunsRoot();
+    const outside = tempDir("lf-outside-");
+    fs.writeFileSync(path.join(outside, "secret.txt"), "api_key: do-not-show-this-value-123456\n");
+    runs.dir("demo");
+    fs.linkSync(path.join(outside, "secret.txt"), path.join(runs.root, "demo", "running_log.txt"));
+    fs.linkSync(path.join(outside, "secret.txt"), path.join(runs.root, "demo", "config.yaml"));
+    expect(runs.get("/runs/demo/log").body).toMatchObject({ file: null, lines: [] });
+    expect(runs.get("/runs/demo/config").body).toMatchObject({ file: null, text: null });
   });
 
   it("refuses a runs root that was replaced by a link", () => {

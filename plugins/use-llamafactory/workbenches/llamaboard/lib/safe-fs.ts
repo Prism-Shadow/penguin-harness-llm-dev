@@ -3,9 +3,12 @@
  * link, and never more than a cap.
  *
  * The Agent's commands write the runs root, so a path there is never trusted: every component
- * from the root down is `lstat`ed and a link anywhere refuses the path, the final file is opened
- * with O_NOFOLLOW where the platform has it and checked again on the open descriptor, and a
- * path that would leave the root is refused before anything is read.
+ * from the root down is `lstat`ed and a link anywhere refuses the path, and a path that would
+ * leave the root is refused before anything is read. A file is then opened without following a
+ * link (O_NOFOLLOW) and without blocking (O_NONBLOCK: a FIFO put in its place cannot hang the
+ * server), and the open descriptor must be the very file the walk found — same device and inode,
+ * so a folder swapped for a link meanwhile is caught — with no second hard link, which could
+ * name a file from outside the root.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -13,7 +16,7 @@ import path from "node:path";
 /** A run directory's name: one path segment, no dot-dot, nothing a shell or a URL mangles. */
 export const RUN_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
-const NOFOLLOW = fs.constants.O_NOFOLLOW ?? 0;
+const OPEN_FLAGS = fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0) | (fs.constants.O_NONBLOCK ?? 0);
 
 function lstatOrNull(p: string): fs.Stats | null {
   try {
@@ -53,10 +56,16 @@ function walk(root: string, parts: readonly string[]): { file: string; stat: fs.
   return stat === null ? null : { file: current, stat };
 }
 
-/** The regular file at `root/...parts`, or null (missing, a link, a directory, outside). */
-export function regularFile(root: string, ...parts: string[]): { file: string; stat: fs.Stats } | null {
+/** A regular file found below the root by `regularFile`, with what `lstat` said of it then. */
+export interface Found {
+  file: string;
+  stat: fs.Stats;
+}
+
+/** The regular file at `root/...parts`, or null (missing, a link, a hard-linked file, a directory, outside). */
+export function regularFile(root: string, ...parts: string[]): Found | null {
   const found = walk(root, parts);
-  return found !== null && found.stat.isFile() ? found : null;
+  return found !== null && found.stat.isFile() && found.stat.nlink === 1 ? found : null;
 }
 
 /** The real directory at `root/...parts`, or null. */
@@ -79,15 +88,16 @@ export function childDirs(dir: string, limit: number): string[] {
     .slice(0, limit);
 }
 
-/** Opens a file found by `regularFile` without following a link put there since. */
-function openChecked(file: string): number | null {
+/** Opens a file `regularFile` found, refusing anything that is no longer that very file. */
+function openChecked(found: Found): number | null {
   let fd: number;
   try {
-    fd = fs.openSync(file, fs.constants.O_RDONLY | NOFOLLOW);
+    fd = fs.openSync(found.file, OPEN_FLAGS);
   } catch {
     return null;
   }
-  if (!fs.fstatSync(fd).isFile()) {
+  const now = fs.fstatSync(fd);
+  if (!now.isFile() || now.nlink !== 1 || now.dev !== found.stat.dev || now.ino !== found.stat.ino) {
     fs.closeSync(fd);
     return null;
   }
@@ -101,7 +111,7 @@ export interface Bytes {
 }
 
 /** Bytes [start, end) of `file`, at most `cap` of them. */
-export function readRange(file: string, start: number, cap: number): Bytes | null {
+export function readRange(file: Found, start: number, cap: number): Bytes | null {
   const fd = openChecked(file);
   if (fd === null) return null;
   try {
@@ -128,14 +138,14 @@ export interface Text {
 }
 
 /** A whole text file up to `cap` bytes; a longer one is cut at the cap. */
-export function readText(file: string, cap: number): Text | null {
+export function readText(file: Found, cap: number): Text | null {
   const got = readRange(file, 0, cap);
   if (got === null) return null;
   return { text: got.buf.toString("utf8"), size: got.size, truncated: got.size > got.buf.length };
 }
 
 /** A JSON file up to `cap` bytes, or null when it is missing, too large or does not parse. */
-export function readJson(file: string, cap: number): unknown {
+export function readJson(file: Found, cap: number): unknown {
   const got = readText(file, cap);
   if (got === null || got.truncated) return null;
   try {
@@ -146,7 +156,7 @@ export function readJson(file: string, cap: number): unknown {
 }
 
 /** The last `cap` bytes of a text file, starting at a line boundary when the file is longer. */
-export function readTail(file: string, cap: number): Text | null {
+export function readTail(file: Found, cap: number): Text | null {
   const fd = openChecked(file);
   if (fd === null) return null;
   let size: number;
@@ -167,7 +177,7 @@ export function readTail(file: string, cap: number): Text | null {
 }
 
 /** The complete lines in the first `cap` bytes of a file (a cut-off last line is dropped). */
-export function readHeadLines(file: string, cap: number): { lines: string[]; size: number; complete: boolean } | null {
+export function readHeadLines(file: Found, cap: number): { lines: string[]; size: number; complete: boolean } | null {
   const got = readRange(file, 0, cap);
   if (got === null) return null;
   const complete = got.size <= got.buf.length;

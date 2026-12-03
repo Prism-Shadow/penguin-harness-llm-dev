@@ -7,7 +7,7 @@
 import { useState } from "react";
 import type { PointerEvent } from "react";
 import type { Point } from "./series.js";
-import { nearest, niceTicks, paddedRange } from "./series.js";
+import { extent, nearest, niceTicks, paddedRange } from "./series.js";
 
 export interface CurveSeries {
   key: string;
@@ -45,7 +45,7 @@ export function CurveChart({
 }) {
   const [hoverX, setHoverX] = useState<number | null>(null);
   const all = series.flatMap((s) => [...s.points, ...(s.raw ?? [])]);
-  const xr = all.length === 0 ? null : (xDomain ?? [Math.min(...all.map((p) => p[0])), Math.max(...all.map((p) => p[0]))]);
+  const xr = all.length === 0 ? null : (xDomain ?? extent(all.map((p) => p[0])));
   const yr = paddedRange(all.map((p) => p[1]));
   if (xr === null || yr === null || width < 160) return null;
   const [x0, x1] = xr[0] === xr[1] ? [xr[0]! - 1, xr[1]! + 1] : [xr[0]!, xr[1]!];

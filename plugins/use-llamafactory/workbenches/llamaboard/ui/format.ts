@@ -14,10 +14,11 @@ export function compact(n: unknown): string {
   return Number(n.toPrecision(4)).toString();
 }
 
-/** A learning rate the way configs write it: 1e-4, 5.5e-5. */
+/** A learning rate the way configs write it: 1e-4, 5.5e-5 (and plain numbers from 0.01 up). */
 export function rate(n: unknown): string {
   if (!ok(n)) return DASH;
   if (n === 0) return "0";
+  if (Math.abs(n) >= 0.01) return compact(n);
   return n.toExponential(1).replace(/\.0e/, "e");
 }
 

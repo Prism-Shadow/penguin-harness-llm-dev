@@ -10,7 +10,8 @@
 //     node lf.mjs watch <run> [minutes=60]
 //                                         polls until the run is done, failed or stopped, printing
 //                                         a line whenever it moves; exit 0 done, 1 failed or
-//                                         stopped, 3 still running when the time is up
+//                                         stopped, 3 still running when the time is up, 4 the
+//                                         workbench could not be read for several polls in a row
 // - A look at this machine, run in your own shell (nothing goes through the workbench):
 //     node lf.mjs check                   llamafactory-cli, Docker and its LlamaFactory images (the
 //                                         torch and CUDA inside each), the GPUs
@@ -92,11 +93,30 @@ function line(run) {
   return parts.join(" · ");
 }
 
+/** Polls in a row that may fail (a server restart, a timeout) before `watch` gives up. */
+const WATCH_RETRIES = 8;
+
 async function watch(run, minutes) {
   const until = Date.now() + minutes * 60000;
+  const interval = Number(env.LF_WATCH_INTERVAL_MS ?? 15000);
   let last = "";
+  let failures = 0;
   for (;;) {
-    const { run: summary } = await getOk(runRoute(run));
+    let summary;
+    try {
+      ({ run: summary } = await getOk(runRoute(run)));
+      failures = 0;
+    } catch (error) {
+      if (error instanceof Error && /^No run /.test(error.message)) throw error;
+      failures++;
+      console.log(`${new Date().toISOString().slice(11, 19)} ${run}: could not read the workbench (${redact(error instanceof Error ? error.message : String(error))})`);
+      if (failures >= WATCH_RETRIES) {
+        console.log(`Gave up after ${failures} failed reads; the run itself may still be going. Run watch again.`);
+        return 4;
+      }
+      await sleep(interval);
+      continue;
+    }
     const now = line(summary);
     if (now !== last) console.log(`${new Date().toISOString().slice(11, 19)} ${run}: ${now}`);
     last = now;
@@ -110,7 +130,7 @@ async function watch(run, minutes) {
       console.log(`${run} is still running after ${minutes} min; run watch again to keep waiting.`);
       return 3;
     }
-    await sleep(Number(env.LF_WATCH_INTERVAL_MS ?? 15000));
+    await sleep(interval);
   }
 }
 
@@ -179,7 +199,13 @@ try {
   else if (cmd === "log" && a) {
     const log = await getOk(runRoute(a, `/log?lines=${Number(b ?? 60)}`));
     console.log(log.file === null ? `${a} has no running_log.txt.` : log.lines.join("\n"));
-  } else if (cmd === "watch" && a) process.exitCode = await watch(a, Number(b ?? 60));
+  } else if (cmd === "watch" && a) {
+    const minutes = Number(b ?? 60);
+    if (!Number.isFinite(minutes) || minutes <= 0) {
+      console.error(`watch takes the minutes to wait as a number, e.g. 60 (got "${b}").`);
+      process.exitCode = 2;
+    } else process.exitCode = await watch(a, minutes);
+  }
   else if (cmd === "check") check();
   else {
     console.error("usage: node lf.mjs paths | runs | run <run> | log <run> [lines] | watch <run> [minutes] | check");

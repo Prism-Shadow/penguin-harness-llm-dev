@@ -6,8 +6,10 @@
  * 1. An exit marker — the line `llamafactory-cli exited with status N` that the Skill's launch
  *    command appends to running_log.txt — settles it: 0 is done, anything else failed.
  * 2. A results file (all_results.json, train_results.json, eval_results.json,
- *    predict_results.json) at least as new as the trainer log means LlamaFactory finished.
- *    An older one belongs to an earlier run in the same folder and is ignored.
+ *    predict_results.json) at least as new as the trainer log, once the run has been quiet for a
+ *    moment, means LlamaFactory finished: it writes train_results.json and then still saves the
+ *    state, runs the final evaluation and any prediction. An older results file belongs to an
+ *    earlier run in the same folder and is ignored.
  * 3. An error at the end of the log (a traceback, CUDA out of memory, `Killed`) once the run
  *    has been quiet for a moment means it failed.
  * 4. Otherwise it is running while something was written within STALL_MS, and stopped after.
@@ -16,7 +18,7 @@ import type { RunStatus } from "./types.js";
 
 /** Quiet this long with no results and no error: the process is gone. */
 export const STALL_MS = 10 * 60 * 1000;
-/** An error line counts once the run has been quiet this long (a crash stops all writes). */
+/** An error line or a results file counts once the run has been quiet this long (a crash or the end stops all writes). */
 export const ERROR_QUIET_MS = 30 * 1000;
 /** Results written within this much before the trainer log's last line still count as this run's. */
 const RESULTS_SLACK_MS = 2000;
@@ -80,9 +82,9 @@ export function runStatus(f: StatusFacts): Status {
     const error = f.logTail === null ? null : lastError(f.logTail);
     return { status: "failed", detail: error ?? `llamafactory-cli exited with status ${code}` };
   }
-  if (f.results !== null && (f.trainerLogMtimeMs === null || f.results.mtimeMs >= f.trainerLogMtimeMs - RESULTS_SLACK_MS))
-    return { status: "done", detail: f.results.file };
   const quietMs = f.activityMs === null ? Number.POSITIVE_INFINITY : f.now - f.activityMs;
+  const current = f.results !== null && (f.trainerLogMtimeMs === null || f.results.mtimeMs >= f.trainerLogMtimeMs - RESULTS_SLACK_MS);
+  if (current && quietMs >= ERROR_QUIET_MS) return { status: "done", detail: f.results!.file };
   const error = f.logTail === null ? null : lastError(f.logTail);
   if (error !== null && quietMs >= ERROR_QUIET_MS) return { status: "failed", detail: error };
   if (quietMs < STALL_MS) return { status: "running", detail: null };

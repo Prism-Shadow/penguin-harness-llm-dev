@@ -115,9 +115,10 @@ function App() {
       />
     );
   else if (!current) body = <EmptyState title={place.run ? s.runGone : s.noRunSelected} dashed />;
-  else if (place.tab === "config") body = <ConfigTab s={s} run={current.name} running={current.status === "running"} />;
-  else if (place.tab === "results") body = <ResultsTab s={s} run={current.name} running={current.status === "running"} />;
-  else body = <LogTab s={s} run={current.name} running={current.status === "running"} />;
+  // Keyed by the run, so switching runs never shows the previous run's content under the new name.
+  else if (place.tab === "config") body = <ConfigTab key={current.name} s={s} run={current.name} running={current.status === "running"} />;
+  else if (place.tab === "results") body = <ResultsTab key={current.name} s={s} run={current.name} running={current.status === "running"} />;
+  else body = <LogTab key={current.name} s={s} run={current.name} running={current.status === "running"} />;
 
   return (
     <div className="lf-page">

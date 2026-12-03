@@ -8,6 +8,7 @@ import { redact } from "./redact.js";
 import { runStatus } from "./run-status.js";
 import { at4, GradNormCache } from "./stdout-metrics.js";
 import { childDirs, readHeadLines, readJson, readRange, readTail, readText, realDir, regularFile, RUN_NAME } from "./safe-fs.js";
+import type { Found } from "./safe-fs.js";
 import { TrainerLogCache } from "./trainer-log.js";
 import type { LogRow } from "./trainer-log.js";
 import { TrainerStateCache } from "./trainer-state.js";
@@ -41,9 +42,16 @@ const CELL_CAP = 4000;
 
 const clip = (text: string, cap = CELL_CAP) => (text.length > cap ? `${text.slice(0, cap)}…` : text);
 const num = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
+/** The largest / smallest of the numbers among `values` (loops: a long array spread into Math.max overflows the stack). */
 const maxOf = (values: readonly (number | null | undefined)[]): number | null => {
-  const real = values.filter((v): v is number => typeof v === "number");
-  return real.length === 0 ? null : Math.max(...real);
+  let best: number | null = null;
+  for (const v of values) if (typeof v === "number" && (best === null || v > best)) best = v;
+  return best;
+};
+const minOf = (values: readonly number[]): number | null => {
+  let best: number | null = null;
+  for (const v of values) if (best === null || v < best) best = v;
+  return best;
 };
 
 /** Terminal control sequences (cursor moves, colours) that progress bars and loggers print. */
@@ -73,20 +81,26 @@ export class Runs {
     return RUN_NAME.test(run) && realDir(this.root, run) !== null;
   }
 
-  /** Every run, the most recently written first. */
+  /**
+   * The runs, the most recently written first: at most MAX_RUNS of them, chosen by a cheap look
+   * at each folder (its own mtime and its trainer log's) before any is read.
+   */
   list(): RunSummary[] {
+    const recent = (name: string) => maxOf([realDir(this.root, name)?.stat.mtimeMs, this.mtime(name, TRAINER_LOG_FILE)]) ?? 0;
     return childDirs(this.root, 10 * MAX_RUNS)
       .filter((name) => RUN_NAME.test(name))
-      .map((name) => this.summary(name))
-      .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "") || a.name.localeCompare(b.name))
-      .slice(0, MAX_RUNS);
+      .map((name) => ({ name, at: recent(name) }))
+      .sort((a, b) => b.at - a.at)
+      .slice(0, MAX_RUNS)
+      .map(({ name }) => this.summary(name))
+      .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "") || a.name.localeCompare(b.name));
   }
 
   private config(run: string): { file: string; text: string; truncated: boolean } | null {
     for (const file of CONFIG_FILES) {
       const found = regularFile(this.root, run, file);
       if (found === null) continue;
-      const got = readText(found.file, CONFIG_CAP);
+      const got = readText(found, CONFIG_CAP);
       if (got !== null) return { file, text: got.text, truncated: got.truncated };
     }
     return null;
@@ -116,7 +130,7 @@ export class Runs {
       if (m !== null && (results === null || m > results.mtimeMs)) results = { mtimeMs: m, file };
     }
     const logFile = regularFile(this.root, run, LOG_FILE);
-    const logTail = logFile === null ? null : (readTail(logFile.file, STATUS_TAIL_CAP)?.text ?? null);
+    const logTail = logFile === null ? null : (readTail(logFile, STATUS_TAIL_CAP)?.text ?? null);
     const configMtime = config === null ? null : this.mtime(run, config.file);
     const predictionsMtime = this.mtime(run, PREDICTIONS_FILE);
     const activityMs = maxOf([log.mtimeMs, logFile?.stat.mtimeMs, configMtime, dir?.stat.mtimeMs, this.mtime(run, "trainer_state.json")]);
@@ -141,7 +155,7 @@ export class Runs {
       percentage: last?.percentage ?? null,
       epoch: last?.epoch ?? stateLosses[stateLosses.length - 1]?.epoch ?? null,
       latestLoss: losses[losses.length - 1]?.loss ?? stateLosses[stateLosses.length - 1]?.loss ?? num(train?.train_loss),
-      bestEvalLoss: evals.length > 0 ? Math.min(...evals) : stateEvals.length > 0 ? Math.min(...stateEvals) : num(evalResults?.eval_loss),
+      bestEvalLoss: minOf(evals) ?? minOf(stateEvals) ?? num(evalResults?.eval_loss),
       elapsed: last?.elapsed ?? null,
       remaining: status.status === "running" ? (last?.remaining ?? null) : null,
       updatedAt: updatedMs === null ? null : new Date(updatedMs).toISOString(),
@@ -224,7 +238,7 @@ export class Runs {
   private predictions(run: string, rows: number): RunResults["predictions"] {
     const found = regularFile(this.root, run, PREDICTIONS_FILE);
     if (found === null) return null;
-    const head = readHeadLines(found.file, PREDICTIONS_HEAD_CAP);
+    const head = readHeadLines(found, PREDICTIONS_HEAD_CAP);
     if (head === null) return null;
     const out: PredictionRow[] = [];
     for (const line of head.lines) {
@@ -241,7 +255,7 @@ export class Runs {
     const total = head.complete
       ? head.lines.filter((line) => line.trim() !== "").length
       : found.stat.size <= PREDICTIONS_COUNT_CAP
-        ? countLines(found.file, found.stat.size)
+        ? countLines(found)
         : null;
     return { file: PREDICTIONS_FILE, rows: out, total };
   }
@@ -249,7 +263,7 @@ export class Runs {
   log(run: string, lines: number): RunLog {
     const found = regularFile(this.root, run, LOG_FILE);
     if (found === null) return { run, file: null, lines: [], size: 0, truncated: false };
-    const tail = readTail(found.file, LOG_TAIL_CAP);
+    const tail = readTail(found, LOG_TAIL_CAP);
     if (tail === null) return { run, file: null, lines: [], size: 0, truncated: false };
     const all = tail.text.split("\n").map(visible);
     while (all.length > 0 && all[all.length - 1] === "") all.pop();
@@ -261,7 +275,7 @@ export class Runs {
 function readJsonObject(root: string, run: string, file: string): Record<string, unknown> | null {
   const found = regularFile(root, run, file);
   if (found === null) return null;
-  const value = readJson(found.file, RESULTS_CAP);
+  const value = readJson(found, RESULTS_CAP);
   return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
 
@@ -290,8 +304,9 @@ function thin(points: CurvePoint[], cap: number): { points: CurvePoint[]; downsa
   return { points: kept, downsampled: true };
 }
 
-/** The lines of a file of `size` bytes (a last line without a newline counted), read a megabyte at a time. */
-function countLines(file: string, size: number): number | null {
+/** The lines of a file (a last line without a newline counted), read a megabyte at a time. */
+function countLines(file: Found): number | null {
+  const size = file.stat.size;
   let lines = 0;
   let lastByte = 10;
   for (let offset = 0; offset < size; ) {

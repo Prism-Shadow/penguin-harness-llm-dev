@@ -11,6 +11,7 @@
  * cap is read from its newest bytes.
  */
 import { readRange, regularFile } from "./safe-fs.js";
+import type { Found } from "./safe-fs.js";
 
 /** The most of a trainer log the handler reads: its newest 64 MiB (about 250,000 steps). */
 export const TRAINER_LOG_CAP = 64 * 1024 * 1024;
@@ -39,6 +40,8 @@ export interface TrainerLog {
 interface Cached {
   dev: number;
   ino: number;
+  /** When the file was created, where the platform says (0 where it does not). */
+  birthtimeMs: number;
   /** Where the next read starts: just past the last complete line parsed. */
   cursor: number;
   size: number;
@@ -77,8 +80,8 @@ export function parseRow(line: string): LogRow | null {
   };
 }
 
-/** The most runs whose parsed logs are kept between polls. */
-const MAX_CACHED = 256;
+/** The most runs whose parsed logs are kept between polls: more than the Runs table lists (runs.ts MAX_RUNS). */
+const MAX_CACHED = 600;
 
 export class TrainerLogCache {
   private readonly byFile = new Map<string, Cached>();
@@ -96,16 +99,23 @@ export class TrainerLogCache {
       this.byFile.delete(key);
       return { rows: [], truncated: false, mtimeMs: null };
     }
-    const { stat, file } = found;
+    const { stat } = found;
     let cached = this.byFile.get(key);
-    const replaced = cached !== undefined && (cached.dev !== stat.dev || cached.ino !== stat.ino || stat.size < cached.cursor);
+    // A new file may reuse the old one's inode: its creation time (where known) or a size below
+    // what was already read tells it apart.
+    const replaced =
+      cached !== undefined &&
+      (cached.dev !== stat.dev ||
+        cached.ino !== stat.ino ||
+        stat.size < Math.abs(cached.cursor) ||
+        (cached.birthtimeMs > 0 && stat.birthtimeMs > 0 && cached.birthtimeMs !== stat.birthtimeMs));
     if (cached === undefined || replaced) {
       const start = stat.size > this.cap ? stat.size - this.cap : 0;
-      cached = { dev: stat.dev, ino: stat.ino, cursor: start, size: -1, mtimeMs: -1, rows: [], truncated: start > 0 };
+      cached = { dev: stat.dev, ino: stat.ino, birthtimeMs: stat.birthtimeMs, cursor: start, size: -1, mtimeMs: -1, rows: [], truncated: start > 0 };
       // A read from the middle starts at the next line.
       if (start > 0) cached.cursor = -start;
     }
-    if (cached.size !== stat.size || cached.mtimeMs !== stat.mtimeMs) this.advance(file, cached);
+    if (cached.size !== stat.size || cached.mtimeMs !== stat.mtimeMs) this.advance(found, cached);
     cached.size = stat.size;
     cached.mtimeMs = stat.mtimeMs;
     this.byFile.delete(key);
@@ -115,7 +125,7 @@ export class TrainerLogCache {
   }
 
   /** Parses what was appended since `cached.cursor`; a negative cursor means "skip to the next line first". */
-  private advance(file: string, cached: Cached): void {
+  private advance(file: Found, cached: Cached): void {
     const skipFirst = cached.cursor < 0;
     const start = Math.abs(cached.cursor);
     const got = readRange(file, start, this.cap);

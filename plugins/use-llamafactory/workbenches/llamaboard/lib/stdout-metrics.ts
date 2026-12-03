@@ -49,7 +49,7 @@ export class GradNormCache {
     }
     const cached = this.byRun.get(key);
     if (cached && cached.size === found.stat.size && cached.mtimeMs === found.stat.mtimeMs) return cached.norms;
-    const norms = parseGradNorms(readTail(found.file, TAIL_CAP)?.text ?? "");
+    const norms = parseGradNorms(readTail(found, TAIL_CAP)?.text ?? "");
     this.byRun.set(key, { size: found.stat.size, mtimeMs: found.stat.mtimeMs, norms });
     if (this.byRun.size > 256) this.byRun.delete(this.byRun.keys().next().value as string);
     return norms;
