@@ -5,23 +5,27 @@ the chat, and a Skill that lets the Agent drive LlamaFactory itself.
 
 - **The workbench `llamaboard`** (the *LlamaFactory* tab, also on the App Center) is where you
   start runs and follow them:
-  - **New run.** Say what you want trained in a sentence and press **Configure with AI**
-    (「AI 帮我配置」): the Agent looks at your data and the GPUs and fills the form. Or set it
-    yourself — model (a Hugging Face id; LlamaFactory downloads it), dataset, stage (SFT, DPO,
-    pre-train), LoRA or full, learning rate, epochs or steps, cutoff, batch and accumulation, an
-    eval split, the GPUs and the run name. The template follows the model (Qwen3.5 →
-    `qwen3_5` with `enable_thinking: false`). **Advanced** shows the YAML itself: the form and the
-    YAML are one config, and the YAML is what is saved. **Start training** checks it, saves it
-    as the run's `config.yaml` and starts the run.
+  - **New run.** The prompt is the page: say what you want trained in a sentence and press
+    **Configure with AI** (「AI 帮我配置」): the Agent looks at your data and the GPUs, fills the
+    plan and says in a few plain lines what it chose and why; the fields it changed carry a mark
+    until you edit them. The plan is six cards — model (a Hugging Face id; LlamaFactory downloads
+    it), dataset with its rows, method (LoRA or full, SFT / DPO / pre-train), length (epochs or
+    steps), GPU and run name — each opening its own small editor in place. **Start training** sits
+    right under the plan and stays in view, with the reason beside it when it is off. **More
+    settings** (「更多参数」) holds the rest — the template (it follows the model: Qwen3.5 →
+    `qwen3_5` with `enable_thinking: false`), learning rate, LoRA rank, cutoff, batch and
+    accumulation, the eval split — and the YAML itself: the plan, the settings and the YAML are one
+    config, and the YAML is what is saved as the run's `config.yaml`.
   - **Tasks.** Every run under the runs root, newest first — the ones you started here and the
     ones the Agent started from its shell — each on one line with its status (queued, running,
     done, failed, stopped), progress and time left, latest loss and start time, and Stop,
     Retrain and Delete.
-  - **A task.** Its curves (training and eval loss, learning rate, gradient norm, smoothed,
-    overlaid with other runs), config, results with sample predictions, and log. A failed run
-    says what went wrong in plain words; **Let AI look at it** (「让 AI 看看」) has the Agent read
-    the log and the config and answer with the cause and a fixed config you take into Retrain
-    with one click.
+  - **A task.** Its curves (training and eval loss, learning rate, gradient norm, smoothed;
+    **Compare** adds other runs as removable chips from a searchable list), config, results with
+    sample predictions, and log; a run with no points yet opens on its log. A failed run says what
+    went wrong in plain words; **Let AI look at it** (「让 AI 看看」) has the Agent read the log and
+    the config and answer with the cause in a few plain lines and a fixed config you take into
+    Retrain with one click (**Analyze again** asks once more).
   - **Retrain** opens the form with the run's config under a new name (`<run>-2`, …). Runs are
     never overwritten.
   - **Datasets.** LlamaFactory's demo datasets, and your own: upload a `.json` / `.jsonl` file
@@ -40,13 +44,14 @@ the chat, and a Skill that lets the Agent drive LlamaFactory itself.
   `scripts/lf.mjs` reads the workbench (`paths`, `runs`, `run`, `log`, `watch`) and checks the
   machine (`check`).
 
-![The launch page filled in by AI](docs/screenshots/launch-ai-zh.png)
+![The launch page after 「AI 帮我配置」](docs/screenshots/launch-ai-zh.png)
 
 | | |
 | --- | --- |
+| ![New run](docs/screenshots/launch-empty-en.png) | ![Configured by AI, dark](docs/screenshots/launch-ai-en-dark.png) |
 | ![Tasks](docs/screenshots/tasks-en.png) | ![Tasks, dark](docs/screenshots/tasks-zh-dark.png) |
-| ![A run training](docs/screenshots/running-en-dark.png) | ![Two runs overlaid](docs/screenshots/after-en.png) |
-| ![A failure, read by AI](docs/screenshots/failure-zh.png) | ![Retrain](docs/screenshots/retrain-en.png) |
+| ![A run training, compared with another](docs/screenshots/running-en-dark.png) | ![A failure, read by AI](docs/screenshots/failure-zh.png) |
+| ![Retrain](docs/screenshots/retrain-en.png) | ![New run at dock width](docs/screenshots/narrow-launch-zh.png) |
 
 ## How runs start
 

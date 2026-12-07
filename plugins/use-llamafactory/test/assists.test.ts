@@ -43,14 +43,18 @@ describe("「AI 帮我配置」", () => {
     expect(prompt).toContain(st.datasetsDir);
     expect(prompt).toContain(path.join(st.draftsDir, `${assist.id}.yaml`));
     expect(prompt).toContain("Simplified Chinese");
+    expect(prompt).toContain("「开始训练」");
+    expect(prompt).toContain("\"summary\"");
 
     expect((await st.get(`/assists/${assist.id}`)).body.assist.status).toBe("running");
-    writeDraft(st, assist.id, FORM_YAML.replace("max_steps: 30", "num_train_epochs: 3").concat("output_dir: /tmp/x\n"), { name: "qwen-support-lora", gpus: [1] });
-    st.host.complete(assist.sessionId, "我选了 LoRA，rank 16，3 个 epoch。");
+    writeDraft(st, assist.id, FORM_YAML.replace("max_steps: 30", "num_train_epochs: 3").concat("output_dir: /tmp/x\n"), { name: "qwen-support-lora", gpus: [1], summary: "用你上传的客服对话（64 条）做 LoRA 微调，\n跑 3 个 epoch，放在空闲的 GPU 1 上。" });
+    st.host.complete(assist.sessionId, "已按要求写好两个文件。");
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     const got = (await st.get(`/assists/${assist.id}`)).body;
-    expect(got.assist).toMatchObject({ status: "completed", answer: "我选了 LoRA，rank 16，3 个 epoch。" });
+    expect(got.assist).toMatchObject({ status: "completed" });
+    // The page shows the summary the Agent wrote for the user, as one paragraph — not its final message.
+    expect(got.summary).toBe("用你上传的客服对话（64 条）做 LoRA 微调， 跑 3 个 epoch，放在空闲的 GPU 1 上。");
     expect(got.draft).toMatchObject({ name: "qwen-support-lora", gpus: [1] });
     expect(got.draft.yaml).toContain("num_train_epochs: 3");
     expect(got.draft.yaml).not.toContain("output_dir");
@@ -87,6 +91,19 @@ describe("「让 AI 看看」", () => {
     expect((await st.get("/assists", { run: "broken", kind: "diagnose" })).body.assists.map((a: { id: string }) => a.id)).toEqual([assist.id]);
     const got = (await st.get(`/assists/${assist.id}`)).body;
     expect(got.draft).toMatchObject({ name: "broken-2", gpus: [0] });
+  });
+
+  it("answers with a summary alone when the fix is not in the config", async () => {
+    const st = await new Studio().ready();
+    await st.launch("oom", [0]);
+    st.append("oom", "running_log.txt", "torch.OutOfMemoryError: CUDA out of memory.\n");
+    st.machine.finish(st.machine.containerOf(path.join(st.runsRoot, "oom"))!.name, 1);
+    const { assist } = (await st.post("/assists", { kind: "diagnose", run: "oom", lang: "en" })).body;
+    expect(st.host.session(assist.sessionId).prompts[0]).toContain("\u201cStart training\u201d");
+    fs.writeFileSync(path.join(st.draftsDir, `${assist.id}.json`), JSON.stringify({ summary: "The GPU is shared with another job; free it and start again." }));
+    st.host.complete(assist.sessionId, "Done.");
+    const got = (await st.get(`/assists/${assist.id}`)).body;
+    expect(got).toMatchObject({ draft: null, summary: "The GPU is shared with another job; free it and start again." });
   });
 
   it("refuses a run that does not exist", async () => {

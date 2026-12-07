@@ -10,14 +10,31 @@ export interface Places {
   draftsDir: string;
 }
 
-/** The answer sits beside the form the drafts filled: plain words, no file paths or ids. */
-const ANSWER_RULES =
-  "The user reads your answer beside the workbench's form, so keep it to at most four short sentences, without lists, headings, file paths, file names or ids.";
+export type Lang = "zh" | "en";
 
-const NO_TRAINING = [
-  "Do NOT start training: do not run `llamafactory-cli train`, `docker run` of a LlamaFactory image, or anything else that trains or occupies a GPU for long.",
-  "The user starts the run with the workbench's 开始训练 (Start training) button after reviewing what you prepared.",
-].join(" ");
+/** The workbench's Start button, as the user sees it. */
+const START = { zh: "「开始训练」", en: "\u201cStart training\u201d" } as const;
+const LANGUAGE = { zh: "Simplified Chinese", en: "English" } as const;
+
+function noTraining(lang: Lang): string {
+  return [
+    "Do NOT start training: do not run `llamafactory-cli train`, `docker run` of a LlamaFactory image, or anything else that trains or occupies a GPU for long.",
+    `The user starts the run with the workbench's ${START[lang]} button after reviewing what you prepared.`,
+  ].join(" ");
+}
+
+/**
+ * What the page shows of an assist is the `summary` it writes, never its final message: plain
+ * words for the user, beside the form it filled.
+ */
+function summaryRules(lang: Lang): string {
+  return [
+    `The "summary" is shown to the user beside the workbench's plan: 2 to 4 short sentences in ${LANGUAGE[lang]}, ${lang === "zh" ? "at most 120 characters" : "at most 60 words"} in all, no lists or headings.`,
+    "Say only what matters to the user and why: the data and how many rows, LoRA or full, how long, which GPU — not every setting.",
+    "Never mention file paths, file names, folders, YAML keys or values in code form, ids, or the files you wrote; never describe this protocol.",
+    `If you refer to the Start button, call it ${START[lang]}.`,
+  ].join(" ");
+}
 
 const CONFIG_RULES = [
   "Rules for the config file:",
@@ -63,13 +80,14 @@ function draftFiles(places: Places, id: string): string {
   return [
     "When you are done, write two files:",
     `1. ${places.draftsDir}/${id}.yaml — the LlamaFactory config, following the rules above;`,
-    `2. ${places.draftsDir}/${id}.json — {"name": "<run name: letters, digits, '.', '_' and '-' only, saying what it is>", "gpus": [<GPU indexes to use>]}.`,
+    `2. ${places.draftsDir}/${id}.json — {"name": "<run name: letters, digits, '.', '_' and '-' only, saying what it is>", "gpus": [<GPU indexes to use>], "summary": "<see below>"}.`,
     "The workbench reads both and fills its launch form with them.",
   ].join("\n");
 }
 
 export function configurePrompt(o: {
   id: string;
+  lang: Lang;
   request: string;
   yaml: string;
   name: string;
@@ -81,7 +99,7 @@ export function configurePrompt(o: {
 }): string {
   return [
     "You are helping the user configure a LlamaFactory fine-tuning run in the LlamaFactory workbench.",
-    NO_TRAINING,
+    noTraining(o.lang),
     "",
     "What the user wants:",
     o.request.trim(),
@@ -99,13 +117,15 @@ export function configurePrompt(o: {
     "",
     draftFiles(o.places, o.id),
     "",
-    "Then answer: what you chose and why. If the request cannot be met (no such data, the model will not fit), say so and still write the closest config.",
-    ANSWER_RULES,
+    "If the request cannot be met (no such data, the model will not fit), say so in the summary and still write the closest config.",
+    summaryRules(o.lang),
+    "Your final message is not shown to the user: one short line is enough.",
   ].join("\n");
 }
 
 export function diagnosePrompt(o: {
   id: string;
+  lang: Lang;
   run: string;
   runDir: string;
   error: string | null;
@@ -117,7 +137,7 @@ export function diagnosePrompt(o: {
 }): string {
   return [
     `A LlamaFactory run started from the workbench failed: ${o.run}. Find out why and propose a fixed config.`,
-    NO_TRAINING,
+    noTraining(o.lang),
     "",
     `The run's folder is ${o.runDir}: \`config.yaml\` is the config it ran with, \`running_log.txt\` its output (read the end of it), \`launch.json\` how it was started.`,
     o.error !== null ? `The error line the workbench found: ${o.error}` : "The workbench found no error line; the log may say more.",
@@ -130,14 +150,15 @@ export function diagnosePrompt(o: {
     "If the fix is in the config:",
     draftFiles(o.places, o.id),
     `Name it after the failed run with the next number (\`${o.run}-2\` or the next free one).`,
-    "If the fix is not in the config (the machine, a driver, an image), write no files and say what the user should do.",
+    `If the fix is not in the config (the machine, a driver, an image), write no YAML: write only ${o.places.draftsDir}/${o.id}.json as {"summary": "<the cause, and what the user should do>"}.`,
     "",
-    "Answer: first the cause in one or two plain sentences, then what you changed.",
-    ANSWER_RULES,
+    "In the summary, say the cause first in one or two plain sentences (what went wrong, not where), then what you changed.",
+    summaryRules(o.lang),
+    "Your final message is not shown to the user: one short line is enough.",
   ].join("\n");
 }
 
-export function preparePrompt(o: { env: EnvReport; dockerfileHint: string }): string {
+export function preparePrompt(o: { env: EnvReport; dockerfileHint: string; lang: Lang }): string {
   const missing =
     o.env.missing === "no_runner"
       ? "neither `llamafactory-cli` nor Docker is available to the PenguinHarness server"
@@ -161,7 +182,6 @@ export function preparePrompt(o: { env: EnvReport; dockerfileHint: string }): st
     "Check the result with `docker run --rm --gpus all <image> python -c \"import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())\"`.",
     "If something needs the user — installing Docker or the NVIDIA driver or container toolkit, sudo, a login — stop and say exactly what they need to do.",
     "",
-    "Finish with a short answer: what you did, and whether the workbench can start runs now.",
-    ANSWER_RULES,
+    `Finish with a short answer in ${LANGUAGE[o.lang]}, at most four sentences without file paths: what you did, and whether the workbench can start runs now.`,
   ].join("\n");
 }

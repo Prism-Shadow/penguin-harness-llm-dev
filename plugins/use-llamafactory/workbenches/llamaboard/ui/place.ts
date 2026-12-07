@@ -4,7 +4,8 @@
  *
  *   /new                      the launch page (`?from=<run>`: Retrain that run; `?draft=<assist>`: an AI fix)
  *   /tasks                    the task list (`?sel=<run>`: that row picked out)
- *   /tasks/<run>[/<tab>]      one task: curves (default), config, results or log
+ *   /tasks/<run>[/<tab>]      one task: curves, config, results or log; with no tab, its curves once
+ *                             it has points, else its log
  *                             (`?compare=a,b`: runs overlaid on the curves; `?smooth=0.6`)
  *
  * No place at all is the home: the task list when there are runs, the launch page when there
@@ -19,7 +20,7 @@ export type Place =
   | { view: "home" }
   | { view: "new"; from: string | null; draft: string | null }
   | { view: "tasks"; sel: string | null }
-  | { view: "task"; run: string; tab: DetailTab; compare: string[]; smoothing: number };
+  | { view: "task"; run: string; tab: DetailTab | null; compare: string[]; smoothing: number };
 
 const smoothingOf = (params: URLSearchParams) => {
   const v = Number(params.get("smooth"));
@@ -47,7 +48,7 @@ export function parsePlace(at: string): Place {
     return {
       view: "task",
       run,
-      tab: (DETAIL_TABS as readonly string[]).includes(tab ?? "") ? (tab as DetailTab) : "curves",
+      tab: (DETAIL_TABS as readonly string[]).includes(tab ?? "") ? (tab as DetailTab) : null,
       compare: compareOf(params),
       smoothing: smoothingOf(params),
     };
@@ -82,9 +83,10 @@ export function placeOf(p: Place): string {
     }
     case "task": {
       const params = new URLSearchParams();
-      if (p.tab === "curves" && p.compare.length > 0 && !(p.compare.length === 1 && p.compare[0] === p.run)) params.set("compare", p.compare.join(","));
+      if (p.tab !== "config" && p.tab !== "results" && p.tab !== "log" && p.compare.length > 0 && !(p.compare.length === 1 && p.compare[0] === p.run))
+        params.set("compare", p.compare.join(","));
       if (p.smoothing !== DEFAULT_SMOOTHING) params.set("smooth", String(p.smoothing));
-      return `/tasks/${encodeURIComponent(p.run)}${p.tab === "curves" ? "" : `/${p.tab}`}${q(params)}`;
+      return `/tasks/${encodeURIComponent(p.run)}${p.tab === null ? "" : `/${p.tab}`}${q(params)}`;
     }
   }
 }

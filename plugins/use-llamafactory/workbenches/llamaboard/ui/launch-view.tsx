@@ -1,43 +1,40 @@
 /**
- * The launch page: a prompt box where the user says what to train and 「AI 帮我配置」 fills the
- * form from it; the form itself, always showing what will run; the YAML under Advanced; the
- * environment line; and 「开始训练」, which the handler checks, writes and starts — then the task
- * list opens with the new run picked out. Retrain and an AI fix open here prefilled.
+ * The launch page. The prompt is the page: say what to train and 「AI 帮我配置」 fills the plan,
+ * answering with a short summary of what it chose and why (the fields it changed carry a mark).
+ * Under it, the plan — the decisions that matter, each a card with its own editor — and right
+ * after, always in view, 「开始训练」 with whatever stands in its way. 「更多参数」 holds the rest
+ * and the YAML. Start checks, writes and starts the run, then opens the task list with it picked
+ * out; Retrain and an AI fix open here prefilled.
  *
- * The unsent draft, the prompt and the AI model picked are kept in this browser, so a reload or a
- * trip to the task list loses nothing.
+ * The draft, the prompt and the AI model picked are kept in this browser, so a reload or a trip
+ * to the task list loses nothing; which AI drafts were taken is kept with the draft, so none
+ * fills the form twice (./launch-state.ts).
  */
 import { useEffect, useRef, useState } from "react";
-import { Button, CollapsibleSection, GlyphIcon, ICONS, Notice, Textarea } from "@prismshadow/penguin-ui";
+import { GlyphIcon, ICONS, Button, Notice, Textarea } from "@prismshadow/penguin-ui";
 import { ApiFailure, get, post, runPath } from "./api.js";
-import { AssistPanel, useAssist } from "./assist-panel.js";
+import { AssistPanel, AssistSummary, useAssist } from "./assist-panel.js";
 import type { AssistResult } from "./assist-panel.js";
-import { ConfigFields } from "./config-fields.js";
-import type { Draft } from "./config-fields.js";
-import { DEFAULT_YAML, readForm } from "./config-form.js";
+import { readForm } from "./config-form.js";
 import type { DatasetCatalog } from "./dataset-field.js";
-import { EnvLine } from "./env-line.js";
 import { usePoll, useStored } from "./hooks.js";
+import { editState, freshState, isLaunchState, resetState, takeDraft } from "./launch-state.js";
+import type { LaunchState, Origin } from "./launch-state.js";
+import { MoreSettings } from "./more-settings.js";
 import type { Place } from "./place.js";
+import { PlanSummary } from "./plan-summary.js";
+import type { Edit } from "./plan-summary.js";
 import { loadSdk } from "./sdk.js";
 import type { ChatModel } from "./sdk.js";
+import { StartBar } from "./start-bar.js";
 import type { Strings } from "./strings.js";
 import type { AssistView, EnvReport, LaunchDraft, Problem, RunSummary } from "./types.js";
 
-type Origin = { kind: "run"; run: string } | { kind: "ai" } | { kind: "fix" } | null;
-interface StoredDraft extends Draft {
-  origin: Origin;
-}
-
 const RUN_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const isDraft = (v: unknown): v is StoredDraft =>
-  isObject(v) && typeof v.yaml === "string" && typeof v.name === "string" && typeof v.nameAuto === "boolean" && Array.isArray(v.gpus) && typeof v.templateManual === "boolean";
 const isString = (v: unknown): v is string => typeof v === "string";
 const isId = (v: unknown): v is string | null => v === null || typeof v === "string";
 const isModel = (v: unknown): v is ChatModel | null => v === null || (isObject(v) && typeof v.provider === "string" && typeof v.modelId === "string" && typeof v.label === "string");
-
-const freshDraft = (): StoredDraft => ({ yaml: DEFAULT_YAML, name: "", nameAuto: true, gpus: [], templateManual: false, origin: null });
 
 /** `qwen3.5-0.8b-lora`, made free against the runs there are. */
 function suggestName(yaml: string, taken: ReadonlySet<string>): string {
@@ -64,59 +61,52 @@ export function LaunchView({
   go: (place: Place) => void;
   refreshEnv: () => void;
 }) {
-  const [draft, setDraft] = useStored<StoredDraft>("lf-launch-draft", freshDraft, isDraft);
+  const [state, setState] = useStored<LaunchState>("lf-launch-state", () => freshState(), isLaunchState);
   const [prompt, setPrompt] = useStored<string>("lf-launch-prompt", () => "", isString);
   const [configureId, setConfigureId] = useStored<string | null>("lf-configure-assist", () => null, isId);
   const [prepareId, setPrepareId] = useStored<string | null>("lf-prepare-assist", () => null, isId);
-  // The AI draft already taken into the form: it fills the form once, not on every visit.
-  const [appliedId, setAppliedId] = useStored<string | null>("lf-configure-applied", () => null, isId);
   const [aiModel, setAiModel] = useStored<ChatModel | null>("lf-ai-model", () => null, isModel);
   const [defaultModel, setDefaultModel] = useState<string | null>(null);
   const [problems, setProblems] = useState<Problem[]>([]);
   const [starting, setStarting] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [notice, setNotice] = useState<{ tone: "danger" | "success"; text: string } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [catalogLoaded, refreshCatalog] = usePoll(() => get<DatasetCatalog>("/datasets"), 0, [env?.builtinDatasets ?? null]);
   const catalog = catalogLoaded.state === "ready" ? catalogLoaded.value : null;
   const taken = new Set(runs.map((r) => r.name));
-  const name = draft.nameAuto ? suggestName(draft.yaml, taken) : draft.name;
+  const name = state.nameAuto ? suggestName(state.yaml, taken) : state.name;
+  const edit: Edit = (patch) => setState((prev) => editState(prev, patch));
+  const fail = (e: unknown) => setNotice(s.actions.failed(e instanceof Error ? e.message : String(e)));
 
-  // Retrain (`?from=`) and an AI fix (`?draft=`) open here prefilled, once; the address then drops them.
+  // Retrain (`?from=`) and an AI fix (`?draft=`) open here prefilled, once; the address then drops
+  // them. Either supersedes the configure assist on screen: its draft must not fill the form later.
   const opened = useRef<string | null>(null);
   useEffect(() => {
     const key = place.from !== null ? `from:${place.from}` : place.draft !== null ? `draft:${place.draft}` : null;
     if (key === null || opened.current === key) return;
     opened.current = key;
     const take = (d: LaunchDraft, origin: Origin) => {
-      setDraft((prev) => ({
-        yaml: d.yaml,
-        name: d.name,
-        nameAuto: d.name === "",
-        gpus: d.gpus.length > 0 ? d.gpus : prev.gpus,
-        templateManual: true,
-        origin,
-      }));
+      setState((prev) => takeDraft(prev, d, origin, configureId));
+      setConfigureId(null);
       go({ view: "new", from: null, draft: null });
     };
     if (place.from !== null) {
       const run = place.from;
-      get<LaunchDraft>(runPath(run, "/retrain")).then(
-        (d) => take(d, { kind: "run", run }),
-        (e: unknown) => setNotice({ tone: "danger", text: s.actions.failed(e instanceof Error ? e.message : String(e)) }),
-      );
+      get<LaunchDraft>(runPath(run, "/retrain")).then((d) => take(d, { kind: "run", run }), fail);
     } else if (place.draft !== null) {
-      get<AssistResult>(`/assists/${encodeURIComponent(place.draft)}`).then(
-        (r) => (r.draft !== null ? take(r.draft, { kind: "fix" }) : setNotice({ tone: "danger", text: s.failure.noDraft })),
-        (e: unknown) => setNotice({ tone: "danger", text: s.actions.failed(e instanceof Error ? e.message : String(e)) }),
+      const assist = place.draft;
+      get<AssistResult>(`/assists/${encodeURIComponent(assist)}`).then(
+        (r) => (r.draft !== null ? take(r.draft, { kind: "fix", assist }) : setNotice(s.failure.noDraft)),
+        fail,
       );
     }
   }, [place.from, place.draft]);
 
   // A first visit picks the first free GPU.
   useEffect(() => {
-    if (env === null || draft.gpus.length > 0 || env.gpus.length === 0) return;
+    if (env === null || state.gpus.length > 0 || env.gpus.length === 0) return;
     const free = env.gpus.find((g) => g.run === null && !g.external) ?? env.gpus[0]!;
-    setDraft((d) => (d.gpus.length > 0 ? d : { ...d, gpus: [free.index] }));
+    setState((prev) => (prev.gpus.length > 0 ? prev : { ...prev, gpus: [free.index] }));
   }, [env]);
 
   // The AI model's name, as the app calls it.
@@ -136,31 +126,19 @@ export function LaunchView({
   // The handler's check of what would start, a moment after each change.
   useEffect(() => {
     const t = setTimeout(() => {
-      post<{ problems: Problem[] }>("/config/check", { yaml: draft.yaml, name, gpus: draft.gpus }).then(
-        (r) => setProblems(r.problems),
+      post<{ problems: Problem[] }>("/config/check", { yaml: state.yaml, name, gpus: state.gpus }).then(
+        (r) => setProblems(r.problems.filter((p) => p.code !== "not_ready")),
         () => undefined,
       );
     }, 400);
     return () => clearTimeout(t);
-  }, [draft.yaml, name, draft.gpus.join(",")]);
+  }, [state.yaml, name, state.gpus.join(",")]);
 
+  // A configure assist that ends with a draft fills the plan — once (launch-state.ts).
   const configure = useAssist(configureId, (r) => {
-    if (r.assist.status !== "completed" || r.draft === null || r.assist.id === appliedId) return;
-    setAppliedId(r.assist.id);
-    const d = r.draft;
-    setDraft((prev) => ({
-      yaml: d.yaml,
-      name: d.name,
-      nameAuto: d.name === "",
-      gpus: d.gpus.length > 0 ? d.gpus : prev.gpus,
-      templateManual: true,
-      origin: { kind: "ai" },
-    }));
-    setNotice({ tone: "success", text: s.assist.applied });
+    if (r.assist.status === "completed" && r.draft !== null) setState((prev) => takeDraft(prev, r.draft!, { kind: "ai", assist: r.assist.id }));
   });
-  const prepareDone = () => {
-    refreshEnv();
-  };
+  const prepare = useAssist(prepareId, () => refreshEnv());
 
   const chooseModel = async () => {
     const sdk = await loadSdk();
@@ -174,13 +152,13 @@ export function LaunchView({
     try {
       const body =
         kind === "configure"
-          ? { kind, lang: s.lang, request: prompt, yaml: draft.yaml, name, gpus: draft.gpus, model: aiModel ?? undefined }
+          ? { kind, lang: s.lang, request: prompt, yaml: state.yaml, name, gpus: state.gpus, model: aiModel ?? undefined }
           : { kind, lang: s.lang, model: aiModel ?? undefined };
       const { assist } = await post<{ assist: AssistView }>("/assists", body);
       if (kind === "configure") setConfigureId(assist.id);
       else setPrepareId(assist.id);
     } catch (e) {
-      setNotice({ tone: "danger", text: s.actions.failed(e instanceof Error ? e.message : String(e)) });
+      fail(e);
     } finally {
       setAsking(false);
     }
@@ -190,106 +168,96 @@ export function LaunchView({
     setStarting(true);
     setNotice(null);
     try {
-      await post("/runs", { name, yaml: draft.yaml, gpus: draft.gpus });
-      setDraft((d) => ({ ...d, name: "", nameAuto: true, origin: null }));
+      await post("/runs", { name, yaml: state.yaml, gpus: state.gpus });
+      setState((prev) => ({ ...prev, name: "", nameAuto: true, origin: null, marks: [] }));
+      setConfigureId(null);
       go({ view: "tasks", sel: name });
     } catch (e) {
-      if (e instanceof ApiFailure && e.problems.length > 0) setProblems(e.problems);
-      else setNotice({ tone: "danger", text: s.actions.failed(e instanceof Error ? e.message : String(e)) });
+      if (e instanceof ApiFailure && e.problems.length > 0) setProblems(e.problems.filter((p) => p.code !== "not_ready"));
+      else fail(e);
     } finally {
       setStarting(false);
     }
   };
 
   const configuring = configure.result?.assist.status === "running";
-  const blocking = problems.filter((p) => p.code !== "not_ready");
-  const canStart = env?.ready === true && blocking.length === 0 && !starting;
+  const origin = state.origin;
+  // The configure result shows while it runs, when it failed, and while its draft is the plan.
+  const showConfigure =
+    configureId !== null &&
+    configure.result !== null &&
+    configure.result.assist.id === configureId &&
+    (configure.result.assist.status !== "completed" || configure.result.draft === null || (origin?.kind === "ai" && origin.assist === configureId));
+  const originNote =
+    origin?.kind === "run" ? s.launch.fromRun(origin.run) : origin?.kind === "fix" ? s.launch.fromDraft : origin?.kind === "ai" ? s.launch.fromAi : null;
 
   return (
     <div className="lf-launch">
       <section className="lf-hero">
         <h1 className="lf-h1">{s.launch.heading}</h1>
-        <p className="lf-muted">{s.launch.sub}</p>
-        <Textarea aria-label={s.launch.promptLabel} rows={3} value={prompt} placeholder={s.launch.promptPlaceholder} onChange={(e) => setPrompt(e.target.value)} />
-        <div className="lf-hero-actions">
-          <button type="button" className="lf-model-chip" data-tooltip={s.launch.aiModel} onClick={() => void chooseModel()}>
-            <GlyphIcon d={ICONS.sparkle} />
-            <span>{aiModel?.label ?? defaultModel ?? s.launch.defaultModel}</span>
-            <GlyphIcon d={ICONS.chevronDown} />
-          </button>
-          <span className="lf-grow" />
-          <Button
-            variant="secondary"
-            loading={asking}
-            disabled={prompt.trim() === "" || configuring}
-            onClick={() => void askAi("configure")}
-            leading={<GlyphIcon d={ICONS.sparkles} />}
-          >
-            {s.launch.aiConfigure}
-          </Button>
+        <p className="lf-muted lf-note">{s.launch.sub}</p>
+        <div className="lf-prompt">
+          <Textarea aria-label={s.launch.promptLabel} rows={4} value={prompt} placeholder={s.launch.promptPlaceholder} onChange={(e) => setPrompt(e.target.value)} />
+          <div className="lf-prompt-actions">
+            <button type="button" className="lf-model-chip" data-tooltip={s.launch.aiModel} onClick={() => void chooseModel()}>
+              <GlyphIcon d={ICONS.sparkle} />
+              <span>{aiModel?.label ?? defaultModel ?? s.launch.defaultModel}</span>
+              <GlyphIcon d={ICONS.chevronDown} />
+            </button>
+            <span className="lf-grow" />
+            <Button variant="secondary" loading={asking} disabled={prompt.trim() === "" || configuring} onClick={() => void askAi("configure")} leading={<GlyphIcon d={ICONS.sparkles} />}>
+              {s.launch.aiConfigure}
+            </Button>
+          </div>
         </div>
-        {configureId !== null ? <AssistPanel s={s} state={configure} /> : null}
+        {showConfigure ? (
+          <AssistPanel
+            s={s}
+            state={configure}
+            working={s.assist.configuring}
+            done={(r) => (
+              <AssistSummary text={r.summary ?? (r.draft !== null ? s.assist.noSummary : s.failure.noDraft)}>
+                {r.problems.length > 0 ? (
+                  <p className="lf-muted lf-note">
+                    {s.assist.problems} {r.problems.map((p) => s.problem(p)).join(" ")}
+                  </p>
+                ) : null}
+              </AssistSummary>
+            )}
+          />
+        ) : null}
       </section>
 
-      <section className="lf-config">
-        <div className="lf-section-head">
-          <h2 className="lf-h2">{s.launch.formTitle}</h2>
-          {draft.origin !== null ? <span className="lf-muted">{draft.origin.kind === "run" ? s.launch.fromRun(draft.origin.run) : draft.origin.kind === "fix" ? s.launch.fromDraft : s.launch.fromAi}</span> : null}
-          <span className="lf-grow" />
-          <Button size="sm" variant="ghost" onClick={() => setDraft(() => ({ ...freshDraft(), gpus: draft.gpus }))} leading={<GlyphIcon d={ICONS.rotateCcw} />}>
-            {s.launch.reset}
-          </Button>
-        </div>
-        <ConfigFields
+      <section className="lf-plan-section" aria-label={s.launch.formTitle}>
+        {originNote !== null ? (
+          <div className="lf-plan-head">
+            <span className="lf-muted">{originNote}</span>
+            <Button size="sm" variant="ghost" onClick={() => setState((prev) => resetState(prev))} leading={<GlyphIcon d={ICONS.rotateCcw} />}>
+              {s.launch.reset}
+            </Button>
+          </div>
+        ) : null}
+        <PlanSummary s={s} state={state} edit={edit} catalog={catalog} gpus={env?.gpus ?? []} name={name} onUploaded={refreshCatalog} />
+        <StartBar
           s={s}
-          draft={draft}
-          setDraft={(fn) => setDraft((d) => ({ ...d, ...fn(d) }))}
-          catalog={catalog}
-          gpus={env?.gpus ?? []}
-          suggestedName={name}
-          onUploaded={refreshCatalog}
+          env={env}
+          problems={problems}
+          starting={starting}
+          preparing={prepare.result?.assist.status === "running"}
+          onStart={() => void start()}
+          onPrepare={() => void askAi("prepare")}
         />
-        <CollapsibleSection title={s.launch.advanced} defaultOpen={false}>
-          <div className="lf-stack-tight">
-            <p className="lf-muted lf-note">{s.launch.advancedHint}</p>
-            <Textarea
-              aria-label={s.launch.advanced}
-              mono
-              rows={22}
-              spellCheck={false}
-              value={draft.yaml}
-              onChange={(e) => {
-                const yaml = e.target.value;
-                setDraft((d) => ({ ...d, yaml }));
-              }}
-            />
-          </div>
-        </CollapsibleSection>
-      </section>
-
-      <footer className="lf-launch-foot">
-        <EnvLine s={s} env={env} prepareId={prepareId} onPrepare={() => void askAi("prepare")} onPrepared={prepareDone} />
-        {blocking.length > 0 ? (
-          <div className="lf-problems" role="status">
-            <span className="lf-muted">{s.launch.checkFirst}</span>
-            <ul>
-              {blocking.map((p, i) => (
-                <li key={`${p.code}-${p.key ?? ""}-${p.line ?? i}`}>{s.problem(p)}</li>
-              ))}
-            </ul>
-          </div>
+        {prepareId !== null ? (
+          <AssistPanel s={s} state={prepare} working={s.assist.preparing} done={(r) => (r.assist.answer ? <AssistSummary text={r.assist.answer} /> : null)} />
         ) : null}
         {notice !== null ? (
-          <Notice tone={notice.tone} variant="inline">
-            {notice.text}
+          <Notice tone="danger" variant="inline">
+            {notice}
           </Notice>
         ) : null}
-        <div className="lf-start-row">
-          <Button variant="primary" disabled={!canStart} loading={starting} loadingLabel={s.launch.starting} onClick={() => void start()} leading={<GlyphIcon d={ICONS.play} />}>
-            {s.launch.start}
-          </Button>
-        </div>
-      </footer>
+      </section>
+
+      <MoreSettings s={s} state={state} edit={edit} />
     </div>
   );
 }

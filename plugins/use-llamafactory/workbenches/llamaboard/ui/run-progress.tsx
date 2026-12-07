@@ -40,7 +40,7 @@ export function RunProgress({ s, run, wide = false }: { s: Strings; run: RunSumm
     <span className={wide ? "lf-progress lf-progress-wide" : "lf-progress"}>
       <ProgressBar label={s.tasks.progress} value={done ? 100 : (pct ?? 0)} size="xs" tone={FILL[run.status]} indeterminate={run.status === "running" && pct === null} />
       <span className="lf-muted lf-num lf-progress-text">
-        {steps}
+        {run.step === null && run.status === "running" ? s.tasks.starting : steps}
         {run.status === "running" && run.remaining ? ` · ${s.tasks.left(run.remaining)}` : ""}
       </span>
     </span>

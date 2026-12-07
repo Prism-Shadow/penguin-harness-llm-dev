@@ -25,10 +25,13 @@ export function DatasetField({
   catalog,
   onChange,
   onUploaded,
+  legend = true,
 }: {
   s: Strings;
   /** `<builtin>:<name>` / `<datasets>:<name>`, as the form keeps it. */
   value: string;
+  /** Name the field (off inside an editor that already does). */
+  legend?: boolean;
   stage: string;
   catalog: DatasetCatalog | null;
   onChange: (value: string) => void;
@@ -74,7 +77,7 @@ export function DatasetField({
 
   return (
     <fieldset className="lf-field-wide lf-fieldset lf-stack-tight">
-      <FieldLegend>{s.field.dataset}</FieldLegend>
+      {legend ? <FieldLegend>{s.field.dataset}</FieldLegend> : null}
       {builtinOffered ? (
         <Segmented
           cols={2}

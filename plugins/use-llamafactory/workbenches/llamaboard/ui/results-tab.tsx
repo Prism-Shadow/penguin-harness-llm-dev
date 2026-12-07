@@ -74,7 +74,7 @@ export function ResultsTab({ s, run, running }: { s: Strings; run: string; runni
                   <TableRow key={i}>
                     <TableCell numeric>{i + 1}</TableCell>
                     <TableCell>
-                      <pre className="lf-cell-text lf-prompt">{row.prompt}</pre>
+                      <pre className="lf-cell-text lf-prompt-cell">{row.prompt}</pre>
                     </TableCell>
                     <TableCell>
                       <pre className="lf-cell-text">{row.predict}</pre>

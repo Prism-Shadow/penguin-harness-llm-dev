@@ -66,13 +66,24 @@ export interface StartAssist {
 
 export interface DraftResult {
   draft: LaunchDraft | null;
+  /** What the Agent says it chose (or found), for the user: plain words, no paths. */
+  summary: string | null;
   problems: Problem[];
 }
 
 const DRAFT_CAP = 64 * 1024;
+const SUMMARY_CAP = 600;
 const ID = /^a-[a-z0-9]{6,32}$/;
 
 const view = (a: Assist): AssistView => ({ ...a });
+
+/** A summary as the page shows it: text only, one paragraph of a few lines at most. */
+function cleanSummary(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const text = v.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").replace(/\s*\n\s*/g, " ").trim();
+  if (text === "") return null;
+  return text.length > SUMMARY_CAP ? `${text.slice(0, SUMMARY_CAP - 1)}…` : text;
+}
 
 export class Assists {
   private readonly watching = new Map<string, () => void>();
@@ -92,11 +103,11 @@ export class Assists {
   async start(input: StartAssist): Promise<AssistView> {
     const id = `a-${this.d.now().toString(36)}${randomBytes(3).toString("hex")}`;
     const [env, data] = [await this.d.env(), this.d.datasets()];
-    const language = input.lang === "zh" ? "Simplified Chinese" : "English";
     let prompt: string;
     if (input.kind === "configure") {
       prompt = configurePrompt({
         id,
+        lang: input.lang,
         request: input.request ?? "",
         yaml: input.yaml ?? "",
         name: input.name ?? "",
@@ -110,6 +121,7 @@ export class Assists {
       const run = input.run ?? "";
       prompt = diagnosePrompt({
         id,
+        lang: input.lang,
         run,
         runDir: path.join(this.d.places.runsRoot, run),
         error: input.error ?? null,
@@ -120,9 +132,8 @@ export class Assists {
         places: this.d.places,
       });
     } else {
-      prompt = preparePrompt({ env, dockerfileHint: "the CUDA 12.8 image from the Dockerfile in your use-llamafactory Skill's reference/docker folder" });
+      prompt = preparePrompt({ env, lang: input.lang, dockerfileHint: "the CUDA 12.8 image from the Dockerfile in your use-llamafactory Skill's reference/docker folder" });
     }
-    prompt += `\n\nWrite your answer in ${language}.`;
 
     const { sessionId } = await this.d.host.createSession({ ...(input.model ? { model: input.model } : {}), approvalMode: "allow-all" });
     const assist: Assist = {
@@ -169,20 +180,21 @@ export class Assists {
 
   /** The draft an assist wrote, as the launch form takes it, with what the handler found wrong with it. */
   draft(id: string, check: (yaml: string, name: string) => Problem[]): DraftResult {
-    if (!ID.test(id)) return { draft: null, problems: [] };
+    if (!ID.test(id)) return { draft: null, summary: null, problems: [] };
     const dir = this.d.places.draftsDir;
-    const yamlFile = regularFile(dir, `${id}.yaml`);
-    const got = yamlFile === null ? null : readText(yamlFile, DRAFT_CAP);
-    if (got === null || got.truncated) return { draft: null, problems: [] };
     const metaFile = regularFile(dir, `${id}.json`);
     const meta = metaFile === null ? null : readJson(metaFile, DRAFT_CAP);
-    const m = typeof meta === "object" && meta !== null ? (meta as Record<string, unknown>) : {};
+    const m = typeof meta === "object" && meta !== null && !Array.isArray(meta) ? (meta as Record<string, unknown>) : {};
+    const summary = cleanSummary(m.summary);
+    const yamlFile = regularFile(dir, `${id}.yaml`);
+    const got = yamlFile === null ? null : readText(yamlFile, DRAFT_CAP);
+    if (got === null || got.truncated) return { draft: null, summary, problems: [] };
     const taken = this.d.runNames();
     let name = typeof m.name === "string" && RUN_NAME.test(m.name) ? m.name : "";
     if (name !== "" && taken.has(name)) name = "";
     const gpus = Array.isArray(m.gpus) ? m.gpus.filter((g): g is number => typeof g === "number" && Number.isInteger(g) && g >= 0) : [];
     const yaml = toFormYaml(got.text, this.d.places.datasetsDir);
-    return { draft: { yaml, name, gpus }, problems: check(yaml, name) };
+    return { draft: { yaml, name, gpus }, summary, problems: check(yaml, name) };
   }
 
   private async save(id: string, patch: Partial<Assist>): Promise<AssistView | null> {

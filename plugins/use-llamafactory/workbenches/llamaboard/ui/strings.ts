@@ -70,6 +70,25 @@ export interface Strings {
     stepUp: string;
     stepDown: string;
   };
+  plan: {
+    model: string;
+    dataset: string;
+    method: string;
+    length: string;
+    gpu: string;
+    name: string;
+    epochs: (n: string) => string;
+    steps: (n: string) => string;
+    rows: (n: number) => string;
+    pickDataset: string;
+    pickGpu: string;
+    aiChanged: string;
+    done: string;
+    edit: (label: string) => string;
+  };
+  more: { title: string; aiChanged: (n: number) => string };
+  startBar: { checking: string; more: (n: number) => string };
+  compare: { add: string; search: string; remove: (run: string) => string; none: string };
   formats: Record<DatasetFormat, string>;
   uploadError: (code: UploadErrorCode, limitMb: number) => string;
   problem: (p: Problem) => string;
@@ -95,6 +114,9 @@ export interface Strings {
     emptyTitle: string;
     emptyBody: string;
     newRun: string;
+    dataset: string;
+    count: (n: number) => string;
+    starting: string;
     left: (time: string) => string;
     waitingFor: (gpus: string) => string;
     byAgent: string;
@@ -117,10 +139,15 @@ export interface Strings {
     askAi: string;
     applyFix: string;
     noDraft: string;
+    fixReady: string;
   };
   assist: {
-    working: string;
+    configuring: string;
+    analyzing: string;
+    preparing: string;
     stop: string;
+    noSummary: string;
+    reanalyze: string;
     failed: (error: string) => string;
     thinking: string;
     tools: Record<"command" | "read" | "write" | "search" | "other", string>;
@@ -174,7 +201,7 @@ const en: Strings = {
     aiModel: "The model the AI uses",
     defaultModel: "Project default",
     formTitle: "Configuration",
-    advanced: "Advanced: YAML",
+    advanced: "YAML",
     advancedHint:
       "The form and this YAML are one config, and the YAML is what is saved. The workbench sets output_dir; dataset_dir <datasets> is your datasets folder, <builtin> LlamaFactory's demo data.",
     start: "Start training",
@@ -224,6 +251,25 @@ const en: Strings = {
     stepUp: "Increase",
     stepDown: "Decrease",
   },
+  plan: {
+    model: "Model",
+    dataset: "Dataset",
+    method: "Method",
+    length: "Length",
+    gpu: "GPU",
+    name: "Run name",
+    epochs: (n) => (n === "1" ? "1 epoch" : `${n} epochs`),
+    steps: (n) => `${n} steps`,
+    rows: (n) => `${n.toLocaleString("en-US")} rows`,
+    pickDataset: "Choose a dataset",
+    pickGpu: "Choose a GPU",
+    aiChanged: "Changed by AI",
+    done: "Done",
+    edit: (label) => `Change the ${label === "GPU" ? label : label.toLowerCase()}`,
+  },
+  more: { title: "More settings", aiChanged: (n) => `AI changed ${n}` },
+  startBar: { checking: "Checking this computer", more: (n) => `and ${n} more` },
+  compare: { add: "Compare", search: "Find a run", remove: (run) => `Remove ${run}`, none: "No other runs with curves" },
   formats: { alpaca: "Alpaca", sharegpt: "ShareGPT", openai: "OpenAI messages", preference: "Preference pairs", text: "Plain text" },
   uploadError: (code, limitMb) =>
     ({
@@ -303,6 +349,9 @@ const en: Strings = {
     emptyTitle: "No training yet",
     emptyBody: "Start a run from the launch page, or ask the Agent to train one: every run appears here.",
     newRun: "New run",
+    dataset: "Dataset",
+    count: (n) => (n === 1 ? "1 run" : `${n} runs`),
+    starting: "Starting",
     left: (time) => `${time} left`,
     waitingFor: (gpus) => `Waiting for GPU ${gpus}`,
     byAgent: "Started by the Agent",
@@ -343,10 +392,15 @@ const en: Strings = {
     askAi: "Let AI look at it",
     applyFix: "Retrain with the fix",
     noDraft: "The AI did not change the config.",
+    fixReady: "The AI prepared a fixed config.",
   },
   assist: {
-    working: "AI is working",
+    configuring: "AI is configuring the run",
+    analyzing: "AI is reading the failure",
+    preparing: "AI is preparing this computer",
     stop: "Stop",
+    noSummary: "The AI filled in the plan.",
+    reanalyze: "Analyze again",
     failed: (error) => `The AI could not finish: ${error}`,
     thinking: "Thinking",
     tools: { command: "Running a command", read: "Reading a file", write: "Writing a file", search: "Searching", other: "Using a tool" },
@@ -406,7 +460,7 @@ const zh: Strings = {
     aiModel: "AI 使用的模型",
     defaultModel: "项目默认模型",
     formTitle: "训练配置",
-    advanced: "高级：YAML",
+    advanced: "YAML",
     advancedHint: "表单和这段 YAML 是同一份配置，保存的是 YAML。output_dir 由工作台设置；dataset_dir 为 <datasets> 表示你的数据集目录，<builtin> 表示 LlamaFactory 自带的示例数据。",
     start: "开始训练",
     starting: "正在启动",
@@ -455,6 +509,25 @@ const zh: Strings = {
     stepUp: "增加",
     stepDown: "减少",
   },
+  plan: {
+    model: "模型",
+    dataset: "数据集",
+    method: "方法",
+    length: "训练长度",
+    gpu: "GPU",
+    name: "训练名称",
+    epochs: (n) => `${n} 个 epoch`,
+    steps: (n) => `${n} 步`,
+    rows: (n) => `${n.toLocaleString("zh-CN")} 条`,
+    pickDataset: "选择数据集",
+    pickGpu: "选择 GPU",
+    aiChanged: "AI 修改了这一项",
+    done: "完成",
+    edit: (label) => `修改${/^[A-Za-z]/.test(label) ? " " : ""}${label}`,
+  },
+  more: { title: "更多参数", aiChanged: (n) => `AI 改了 ${n} 项` },
+  startBar: { checking: "正在检查这台机器", more: (n) => `还有 ${n} 项` },
+  compare: { add: "对比", search: "搜索训练", remove: (run) => `移除 ${run}`, none: "没有其他带曲线的训练" },
   formats: { alpaca: "Alpaca", sharegpt: "ShareGPT", openai: "OpenAI 消息", preference: "偏好对", text: "纯文本" },
   uploadError: (code, limitMb) =>
     ({
@@ -534,6 +607,9 @@ const zh: Strings = {
     emptyTitle: "还没有训练任务",
     emptyBody: "在新建训练页启动一次训练，或让 Agent 来训练：所有训练都会出现在这里。",
     newRun: "新建训练",
+    dataset: "数据集",
+    count: (n) => `${n} 个训练`,
+    starting: "正在启动",
     left: (time) => `剩余 ${time}`,
     waitingFor: (gpus) => `等待 GPU ${gpus}`,
     byAgent: "由 Agent 启动",
@@ -574,10 +650,15 @@ const zh: Strings = {
     askAi: "让 AI 看看",
     applyFix: "用修正后的配置重新训练",
     noDraft: "AI 没有修改配置。",
+    fixReady: "AI 已给出修正后的配置。",
   },
   assist: {
-    working: "AI 正在处理",
+    configuring: "AI 正在配置",
+    analyzing: "AI 正在分析",
+    preparing: "AI 正在准备环境",
     stop: "停止",
+    noSummary: "AI 已填好方案。",
+    reanalyze: "重新分析",
     failed: (error) => `AI 没能完成：${error}`,
     thinking: "思考中",
     tools: { command: "正在运行命令", read: "正在读取文件", write: "正在写入文件", search: "正在搜索", other: "正在使用工具" },

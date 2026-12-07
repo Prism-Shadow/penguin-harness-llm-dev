@@ -20,7 +20,7 @@
  *   GET    /datasets/<name>             DatasetPreview
  *   GET    /assists?run=&kind=          { assists: AssistView[] }, newest first
  *   POST   /assists                     StartAssist → 201 { assist }
- *   GET    /assists/<id>                { assist, draft, problems }
+ *   GET    /assists/<id>                { assist, draft, summary, problems }
  */
 import { draftChecker } from "./assists.js";
 import type { Assists, StartAssist } from "./assists.js";
@@ -167,10 +167,10 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
   async function getAssist(id: string): Promise<Response> {
     const assist = await assists.get(id);
     if (assist === null) return fail(404, "no_such_assist", "No such assist.");
-    if (assist.status !== "completed" || assist.kind === "prepare") return { status: 200, body: { assist, draft: null, problems: [] } };
+    if (assist.status !== "completed" || assist.kind === "prepare") return { status: 200, body: { assist, draft: null, summary: null, problems: [] } };
     const env = await environment.report(runner.holders());
-    const { draft, problems } = assists.draft(id, draftChecker({ runsRoot, datasetsDir, builtin: env.builtinDatasets, userDatasets: datasets.names() }));
-    return { status: 200, body: { assist, draft, problems } };
+    const { draft, summary, problems } = assists.draft(id, draftChecker({ runsRoot, datasetsDir, builtin: env.builtinDatasets, userDatasets: datasets.names() }));
+    return { status: 200, body: { assist, draft, summary, problems } };
   }
 
   async function route(req: Request, segments: string[]): Promise<Response> {

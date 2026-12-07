@@ -3,8 +3,9 @@
  * the gradient norm of the task and the runs picked to compare with it, overlaid, with one
  * smoothing control for the noisy two. Polls while any of them is running.
  */
-import { Checkbox, EmptyState, Slider } from "@prismshadow/penguin-ui";
+import { EmptyState, Slider } from "@prismshadow/penguin-ui";
 import { get, runPath } from "./api.js";
+import { ComparePicker } from "./compare-picker.js";
 import { CurveChart } from "./curve-chart.js";
 import type { CurveSeries } from "./curve-chart.js";
 import { compact, fixed, rate } from "./format.js";
@@ -20,6 +21,7 @@ type Metric = "loss" | "evalLoss" | "lr" | "gradNorm";
 export function CurvesTab({
   s,
   runs,
+  current,
   chosen,
   setChosen,
   smoothing,
@@ -27,12 +29,14 @@ export function CurvesTab({
 }: {
   s: Strings;
   runs: RunSummary[];
+  /** The task's own run, always drawn. */
+  current: string;
   chosen: string[];
   setChosen: (next: string[]) => void;
   smoothing: number;
   setSmoothing: (next: number) => void;
 }) {
-  const shown = chosen.filter((name) => runs.some((r) => r.name === name));
+  const shown = [current, ...chosen.filter((name) => name !== current && runs.some((r) => r.name === name))];
   const anyRunning = runs.some((r) => shown.includes(r.name) && r.status === "running");
   const statusKey = runs
     .filter((r) => shown.includes(r.name))
@@ -43,7 +47,6 @@ export function CurvesTab({
     anyRunning ? 3000 : 0,
     [shown.join(","), statusKey],
   );
-  const toggle = (name: string, on: boolean) => setChosen(on ? [...shown, name] : shown.filter((n) => n !== name));
 
   const curves = loaded.state === "ready" ? loaded.value : [];
   const series = (metric: Metric): CurveSeries[] =>
@@ -77,18 +80,7 @@ export function CurvesTab({
   return (
     <div className="lf-stack">
       <div className="lf-controls">
-        <div className="lf-chips" role="group" aria-label={s.curves.compare}>
-          {runs.filter((r) => r.files.trainerLog || shown.includes(r.name)).map((run) => {
-            const i = shown.indexOf(run.name);
-            return (
-              <label key={run.name} className="lf-chip">
-                <Checkbox checked={i >= 0} onChange={(on) => toggle(run.name, on)} size="sm" />
-                <span className="lf-swatch" style={{ background: i >= 0 ? color(i) : "var(--ui-line)" }} />
-                <span className="lf-mono">{run.name}</span>
-              </label>
-            );
-          })}
-        </div>
+        <ComparePicker s={s} runs={runs} current={current} chosen={shown} setChosen={setChosen} color={color} />
         <div className="lf-smooth">
           <Slider label={s.curves.smoothing} value={smoothing} onChange={setSmoothing} min={0} max={0.99} step={0.01} decimals={2} />
         </div>

@@ -46,84 +46,95 @@ export function TasksView({
       />
     );
   }
-  // A run with no curves yet opens on its log, where whatever happened is.
-  const open = (run: string) => {
-    const r = runs.find((x) => x.name === run);
-    go({ view: "task", run, tab: r !== undefined && !r.files.trainerLog && r.status !== "queued" ? "log" : "curves", compare: [], smoothing: 0.6 });
-  };
+  // No tab named: the task opens on its curves once it has points, else on its log.
+  const open = (run: string) => go({ view: "task", run, tab: null, compare: [], smoothing: 0.6 });
   return (
-    <div className="lf-scroll-x">
-      <Table size="sm">
-        <TableHead>
-          <TableHeaderCell>
-            <span className="lf-sr">{s.tasks.status}</span>
-          </TableHeaderCell>
-          <TableHeaderCell>{s.tasks.name}</TableHeaderCell>
-          <TableHeaderCell className="lf-col-model">{s.tasks.model}</TableHeaderCell>
-          <TableHeaderCell className="lf-col-method">{s.tasks.method}</TableHeaderCell>
-          <TableHeaderCell>{s.tasks.progress}</TableHeaderCell>
-          <TableHeaderCell align="right">{s.tasks.loss}</TableHeaderCell>
-          <TableHeaderCell align="right" className="lf-col-started">
-            {s.tasks.started}
-          </TableHeaderCell>
-          <TableHeaderCell align="right">
-            <span className="lf-sr">{s.tasks.actions}</span>
-          </TableHeaderCell>
-        </TableHead>
-        <TableBody>
-          {runs.map((run) => {
-            const startedAt = run.startedAt ?? run.launch?.queuedAt ?? null;
-            return (
-              <TableRow
-                key={run.name}
-                className={run.name === sel ? "lf-row lf-row-sel" : "lf-row"}
-                onClick={() => open(run.name)}
-              >
-                <TableCell nowrap>
-                  <RunStatusIcon s={s} run={run} />
-                </TableCell>
-                <TableCell nowrap>
-                  <button
-                    ref={run.name === sel ? picked : undefined}
-                    type="button"
-                    className="lf-link"
-                    aria-label={s.tasks.open(run.name)}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      open(run.name);
-                    }}
-                  >
-                    {run.name}
-                  </button>
-                  {run.launch?.origin === "agent" || run.launch === null ? (
-                    <span className="lf-agent-mark" data-tooltip={s.tasks.byAgent}>
-                      <GlyphIcon d={ICONS.robot} />
+    <div className="lf-stack">
+      <div className="lf-toolbar">
+        <span className="lf-muted">{s.tasks.count(runs.length)}</span>
+        <Button variant="primary" onClick={() => go({ view: "new", from: null, draft: null })} leading={<GlyphIcon d={ICONS.plus} />}>
+          {s.tasks.newRun}
+        </Button>
+      </div>
+      <div className="lf-scroll-x">
+        <Table size="sm" framed={false}>
+          <TableHead>
+            <TableHeaderCell>
+              <span className="lf-sr">{s.tasks.status}</span>
+            </TableHeaderCell>
+            <TableHeaderCell>{s.tasks.name}</TableHeaderCell>
+            <TableHeaderCell className="lf-col-model">{s.tasks.model}</TableHeaderCell>
+            <TableHeaderCell className="lf-col-method">{s.tasks.method}</TableHeaderCell>
+            <TableHeaderCell className="lf-col-dataset">{s.tasks.dataset}</TableHeaderCell>
+            <TableHeaderCell>{s.tasks.progress}</TableHeaderCell>
+            <TableHeaderCell align="right">{s.tasks.loss}</TableHeaderCell>
+            <TableHeaderCell align="right" className="lf-col-started">
+              {s.tasks.started}
+            </TableHeaderCell>
+            <TableHeaderCell align="right">
+              <span className="lf-sr">{s.tasks.actions}</span>
+            </TableHeaderCell>
+          </TableHead>
+          <TableBody>
+            {runs.map((run) => {
+              const startedAt = run.startedAt ?? run.launch?.queuedAt ?? null;
+              return (
+                <TableRow
+                  key={run.name}
+                  className={run.name === sel ? "lf-row lf-row-sel" : "lf-row"}
+                  onClick={() => open(run.name)}
+                >
+                  <TableCell nowrap>
+                    <RunStatusIcon s={s} run={run} />
+                  </TableCell>
+                  <TableCell nowrap>
+                    <button
+                      ref={run.name === sel ? picked : undefined}
+                      type="button"
+                      className="lf-link"
+                      aria-label={s.tasks.open(run.name)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        open(run.name);
+                      }}
+                    >
+                      {run.name}
+                    </button>
+                    {run.launch?.origin === "agent" || run.launch === null ? (
+                      <span className="lf-agent-mark" data-tooltip={s.tasks.byAgent}>
+                        <GlyphIcon d={ICONS.robot} />
+                      </span>
+                    ) : null}
+                  </TableCell>
+                  <TableCell className="lf-col-model">
+                    <span className="lf-clip" data-tooltip={run.model ?? undefined}>
+                      {run.model?.split("/").pop() ?? DASH}
                     </span>
-                  ) : null}
-                </TableCell>
-                <TableCell className="lf-col-model">
-                  <span className="lf-clip" data-tooltip={run.model ?? undefined}>
-                    {run.model?.split("/").pop() ?? DASH}
-                  </span>
-                </TableCell>
-                <TableCell nowrap className="lf-col-method">
-                  {[run.finetuningType, run.stage].filter(Boolean).join(" · ") || DASH}
-                </TableCell>
-                <TableCell>
-                  <RunProgress s={s} run={run} />
-                </TableCell>
-                <TableCell numeric>{loss(run.latestLoss)}</TableCell>
-                <TableCell numeric nowrap className="lf-col-started">
-                  <span data-tooltip={when(startedAt, s.lang)}>{ago(startedAt, s.lang)}</span>
-                </TableCell>
-                <TableCell align="right" nowrap>
-                  <RowActions s={s} run={run} actions={actions} />
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+                  </TableCell>
+                  <TableCell nowrap className="lf-col-method">
+                    {[run.finetuningType, run.stage].filter(Boolean).join(" · ") || DASH}
+                  </TableCell>
+                  <TableCell className="lf-col-dataset">
+                    <span className="lf-clip" data-tooltip={run.dataset ?? undefined}>
+                      {run.dataset ?? DASH}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <RunProgress s={s} run={run} />
+                  </TableCell>
+                  <TableCell numeric>{loss(run.latestLoss)}</TableCell>
+                  <TableCell numeric nowrap className="lf-col-started">
+                    <span data-tooltip={when(startedAt, s.lang)}>{ago(startedAt, s.lang)}</span>
+                  </TableCell>
+                  <TableCell align="right" nowrap>
+                    <RowActions s={s} run={run} actions={actions} />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }

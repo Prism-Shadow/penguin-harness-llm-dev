@@ -7,15 +7,29 @@ import { gb } from "./strings.js";
 import type { Strings } from "./strings.js";
 import type { GpuInfo } from "./types.js";
 
-export function GpuField({ s, gpus, value, onChange }: { s: Strings; gpus: GpuInfo[]; value: number[]; onChange: (gpus: number[]) => void }) {
+export function GpuField({
+  s,
+  gpus,
+  value,
+  onChange,
+  legend = true,
+}: {
+  s: Strings;
+  gpus: GpuInfo[];
+  value: number[];
+  onChange: (gpus: number[]) => void;
+  /** Name the field (off inside an editor that already does). */
+  legend?: boolean;
+}) {
   if (gpus.length === 0) return null;
   return (
     <fieldset className="lf-field-wide lf-fieldset lf-stack-tight">
-      <FieldLegend>{s.field.gpus}</FieldLegend>
+      {legend ? <FieldLegend>{s.field.gpus}</FieldLegend> : null}
       <ChoiceGroup
         multiple
         shape="chip"
         size="sm"
+        aria-label={s.field.gpus}
         value={value.map(String)}
         onChange={(values) => onChange(values.map(Number))}
         options={gpus.map((g) => {

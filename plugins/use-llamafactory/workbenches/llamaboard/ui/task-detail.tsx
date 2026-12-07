@@ -1,6 +1,7 @@
 /**
  * One task: a header with its status, progress and actions; the failure in plain words when it
- * failed; then its curves, config, results and log.
+ * failed; then its curves, config, results and log. Curves are there once the run has points: a
+ * run that has none yet (starting, or failed before its first step) opens on its log.
  */
 import type { ReactNode } from "react";
 import { Button, EmptyState, GlyphIcon, ICONS, Tabs } from "@prismshadow/penguin-ui";
@@ -57,20 +58,23 @@ export function TaskDetail({
     run.launch !== null && run.launch.gpus.length > 0 ? s.detail.gpus(run.launch.gpus.join(", ")) : null,
   ].filter((x): x is string => x !== null && x !== "");
 
+  const tabs = DETAIL_TABS.filter((t) => t !== "curves" || run.files.trainerLog);
+  const tab = place.tab !== null && tabs.includes(place.tab) ? place.tab : run.files.trainerLog ? "curves" : "log";
   let body: ReactNode;
-  if (place.tab === "curves") {
+  if (tab === "curves") {
     body = (
       <CurvesTab
         s={s}
         runs={runs}
-        chosen={place.compare.length > 0 ? place.compare : [run.name]}
+        current={run.name}
+        chosen={place.compare}
         setChosen={(compare) => go({ ...place, compare })}
         smoothing={place.smoothing}
         setSmoothing={(smoothing) => go({ ...place, smoothing })}
       />
     );
-  } else if (place.tab === "config") body = <ConfigTab key={run.name} s={s} run={run.name} running={live} />;
-  else if (place.tab === "results") body = <ResultsTab key={run.name} s={s} run={run.name} running={live} />;
+  } else if (tab === "config") body = <ConfigTab key={run.name} s={s} run={run.name} running={live} />;
+  else if (tab === "results") body = <ResultsTab key={run.name} s={s} run={run.name} running={live} />;
   else body = <LogTab key={run.name} s={s} run={run.name} running={live} />;
 
   return (
@@ -93,7 +97,7 @@ export function TaskDetail({
         {run.step !== null || run.status === "running" || run.status === "queued" ? <RunProgress s={s} run={run} wide /> : null}
       </header>
       {run.status === "failed" ? <FailureView s={s} run={run} go={go} model={model} /> : null}
-      <Tabs items={DETAIL_TABS.map((key) => ({ key, label: s.detail.tabs[key] }))} active={place.tab} onChange={(tab) => go({ ...place, tab })} />
+      <Tabs items={tabs.map((key) => ({ key, label: s.detail.tabs[key] }))} active={tab} onChange={(next) => go({ ...place, tab: next })} />
       <div>{body}</div>
     </div>
   );

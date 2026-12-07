@@ -28,6 +28,7 @@
     "workbenches/llamaboard/ui/config-form.ts",
     "workbenches/llamaboard/ui/model-templates.ts",
     "workbenches/llamaboard/ui/place.ts",
+    "workbenches/llamaboard/ui/launch-state.ts",
     "test"
   ]
 }
