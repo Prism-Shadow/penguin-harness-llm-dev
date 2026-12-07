@@ -1,0 +1,19 @@
+{
+  "layout": "terminal-wide",
+  "copy": {
+    "window": "you@my-gpu-server: ~/penguin-harness-llm-dev",
+    "terminal": "$ penguin chat --resume 3d92af07\nPenguinHarness chat v0.2.21\n> Now evaluate this run the way router-lab does: GPU=1 router-lab/scripts/04_evaluate.sh router-lab/configs/train/base-1.yaml\n  <the run's folder>. Show me the savings table it prints, and compare it with the base-1 row of router-lab/results/main.json.\n  · …  8 calls: the script, its configs, the repository's state\n  · exec_command  Run router-lab evaluation on GPU 1\n  · input_command  Check evaluation progress\n      {\"event\": \"done\", \"command\": \"repro\", \"run\": \"base-1\", \"rerun\": {\"kept_step\": 15, \"val_auc\": 0.5712, …\n  · exec_command  Render savings table for the rerun\n| Policy | Accuracy | Δ vs all-hy4 | Cost (CNY) | Savings | hy4 share | AUC |\n| --- | --- | --- | --- | --- | --- | --- |\n| All hy4-flash (no thinking) | 60.7% | -11.7 pt | 0.043 | 99.7% | 0.0% | – |\n| All hy4 (thinking) | 72.3% | +0.0 pt | 14.757 | 0.0% | 100.0% | – |\n| Oracle (hy4-flash when its first sample is right) | 81.0% | +8.7 pt | 8.467 | 42.6% | 39.3% | – |\n| Router base-1-smoke: strings target, full fine-tune, 30 steps | 70.7% | -1.7 pt | 13.595 | 7.9% | 92.0% | 0.508 |\n| Ceiling: the labels as scores | 75.3% | +3.0 pt | 6.912 | 53.2% | 31.3% | 0.990 |\nSo 30 steps produce a router barely better than chance at ranking difficulty: test AUC 0.508 vs 0.699 …\n[turn: 24 tool calls, 1m56s]",
+    "do-label": "DO THIS",
+    "see-label": "YOU SHOULD SEE",
+    "check-label": "IF IT LOOKS DIFFERENT",
+    "headline": "B6 · Ask the Agent to evaluate",
+    "do": "Resume the same conversation\nAsk for router-lab's evaluation script on the run's folder, and for the savings table",
+    "see": "The script's one-line summary, then the table the Agent builds from it with router-lab's own code.",
+    "check": "The script uses GPU 0 unless you set GPU=1. It keeps the best checkpoint and deletes the others.",
+    "caption": "Real output, shortened at …; 30 steps give a working pipeline, not yet a useful router."
+  },
+  "speaker_notes": "Step B6. Resume the conversation and ask for the evaluation. The Agent reads the script first, runs it, and since the script prints only one summary line, renders the result table with router-lab's own table code. The smoke run's router is barely better than chance, test AUC 0.508, which is expected after 30 steps: the point here is that the whole pipeline works. A full base-1 run reaches the numbers on page {{page:your-run}}.",
+  "images": {
+    "logo": "prismshadow-violet.png"
+  }
+}

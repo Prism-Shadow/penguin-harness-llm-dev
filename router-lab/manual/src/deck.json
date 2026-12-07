@@ -1,0 +1,90 @@
+{
+  "title": {
+    "en": "Router Lab: a lab manual",
+    "zh-CN": "Router Lab 实验手册"
+  },
+  "author": "PrismShadow",
+  "chapters": [
+    {
+      "id": "start",
+      "title": {
+        "en": "Start here",
+        "zh-CN": "开始之前"
+      },
+      "slides": [
+        "cover",
+        "what-you-build",
+        "three-moves",
+        "the-tools",
+        "what-you-need",
+        "pick-a-path"
+      ]
+    },
+    {
+      "id": "path-a",
+      "title": {
+        "en": "Path A · Desktop app",
+        "zh-CN": "路径 A · 桌面端"
+      },
+      "slides": [
+        "path-a",
+        "a-download",
+        "a-first-start",
+        "a-model-key",
+        "a-install-plugin",
+        "a-create-agent",
+        "a-open-workbench",
+        "a-upload-data",
+        "a-configure",
+        "a-check-settings",
+        "a-start-run",
+        "a-curves",
+        "a-evaluate",
+        "a-failure",
+        "a-retrain-compare"
+      ]
+    },
+    {
+      "id": "path-b",
+      "title": {
+        "en": "Path B · Command line",
+        "zh-CN": "路径 B · 命令行"
+      },
+      "slides": [
+        "path-b",
+        "b-install",
+        "b-model-key",
+        "b-plugin-agent",
+        "b-get-repo",
+        "b-train-chat",
+        "b-evaluate",
+        "b-follow",
+        "b-scripts"
+      ]
+    },
+    {
+      "id": "results",
+      "title": {
+        "en": "Results",
+        "zh-CN": "读懂结果"
+      },
+      "slides": [
+        "results",
+        "your-run"
+      ]
+    },
+    {
+      "id": "help",
+      "title": {
+        "en": "Help",
+        "zh-CN": "帮助"
+      },
+      "slides": [
+        "trouble-a",
+        "trouble-b",
+        "glossary",
+        "next"
+      ]
+    }
+  ]
+}

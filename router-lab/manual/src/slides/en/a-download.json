@@ -1,0 +1,18 @@
+{
+  "layout": "step-shot",
+  "copy": {
+    "do-label": "DO THIS",
+    "see-label": "YOU SHOULD SEE",
+    "check-label": "IF IT LOOKS DIFFERENT",
+    "headline": "A1 · Download and install the desktop app",
+    "do": "Open penguin.ooo/download in a browser\nUnder Linux, take the AppImage (any distribution) or the .deb (Ubuntu, Debian)\nAppImage: allow it to run as a program, then double-click it\n.deb: double-click it to install, or use sudo apt install with the file",
+    "see": "Downloads for macOS, Windows and Linux, version 0.2.21 or newer.",
+    "check": "The Mac and Windows apps install fine but cannot train on that laptop: install on the Linux GPU machine, or take path B.",
+    "caption": "The download page lists every build of the current release."
+  },
+  "speaker_notes": "Step A1. Open the download page and take the Linux build. The AppImage runs on any distribution: mark it executable, in the file manager or with chmod plus x, then double-click. The deb package installs like any other on Ubuntu or Debian. If you only have a Mac or a Windows laptop, the app installs and works, but the training needs the Linux machine with the GPU, so continue with path B.",
+  "images": {
+    "logo": "prismshadow-violet.png",
+    "shot": "a-download-en.png"
+  }
+}

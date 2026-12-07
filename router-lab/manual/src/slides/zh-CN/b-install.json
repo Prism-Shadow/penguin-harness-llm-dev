@@ -1,0 +1,15 @@
+{
+  "copy": {
+    "window": "you@my-gpu-server: ~",
+    "terminal": "$ curl -fsSL https://penguin.ooo/install.sh | sh\nTesting OSS mirror and GitHub download sources ...\nSelected OSS mirror (GitHub probe unavailable).\nDownloading penguin-linux-x64.tar.gz from OSS mirror ...\n######################################################## 100.0%\nBundle checksum OK.\nPayload checksum OK.\n\nPenguinHarness v0.2.21 installed to /home/you/.penguin\n\nGet started:\n  penguin --help    # all commands\n  penguin web       # start the Web UI at http://127.0.0.1:7364\n                    #   (a first-login link is printed on first start)\n  penguin server    # headless server (PORT / HOST to override)\n\n$ penguin -v\nv0.2.21",
+    "do-label": "操作",
+    "see-label": "你应该看到",
+    "check-label": "如果不一样",
+    "headline": "B1 · 安装 penguin 命令",
+    "do": "通过 SSH 登录显卡服务器\n运行安装命令\n用 penguin -v 查看版本",
+    "see": "两次校验都是 OK，版本 0.2.21 或更新。无需其他软件：安装包自带 Node.js。",
+    "check": "提示 penguin: command not found？打开一个新终端，或按安装程序的提示把 ~/.local/bin 加入 PATH。",
+    "caption": "真实输出，用时 28 秒。"
+  },
+  "speaker_notes": "第 B1 步。一行命令安装 PenguinHarness：它会挑选最快的下载源，校验文件，并把 penguin 命令放进你的主目录。不需要管理员权限，也不需要 Node.js。如果之后 shell 找不到 penguin，说明 ~/.local/bin 还不在 PATH 里；安装程序会打印出添加它的那一行命令。"
+}

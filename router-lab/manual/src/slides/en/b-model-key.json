@@ -1,0 +1,19 @@
+{
+  "layout": "terminal",
+  "copy": {
+    "window": "you@my-gpu-server: ~",
+    "terminal": "$ penguin config model add --provider deepseek --model-id deepseek-flash \\\n    --api-key sk-... --set-default\nAdded model (provider=deepseek, model_id=deepseek-flash). Default model:\n  (provider=deepseek, model_id=deepseek-flash)\n\n$ penguin config model list\nModels:\n* deepseek  deepseek-flash  vision=Y  api_key=****xxxx\n\n# In a second SSH window (or a tmux pane), and leave it running:\n$ penguin server\npenguin-server started: http://localhost:7364\nData root: /home/you/.penguin/data\n...           (a first-login link for the Web App; path B does not need it)\n\n# Back in the first window:\n$ penguin server status\n{\"running\":true,\"port\":7364,\"pid\":1701080,...}",
+    "do-label": "DO THIS",
+    "see-label": "YOU SHOULD SEE",
+    "check-label": "IF IT LOOKS DIFFERENT",
+    "headline": "B2 · Add your AI key and start the server",
+    "do": "Add the model with your key (one command)\nList the models to check it\nIn a second SSH window or a tmux pane, run penguin server and leave it running",
+    "see": "Added model, the key shown only by its last four characters, then penguin-server started.",
+    "check": "The first command after a fresh start says Server error 503? Wait a few seconds and run it again.",
+    "caption": "Real output; the key and the login token are masked."
+  },
+  "speaker_notes": "Step B2. The model and its key are stored in the project's configuration with one command; the list shows only the last four characters of the key. The server is the part that does the work: it runs the Agent and starts the training containers. Keep it running in a second window or a tmux pane, so it survives when your SSH session drops. The login link it prints is for the Web App; path B does not need it.",
+  "images": {
+    "logo": "prismshadow-violet.png"
+  }
+}

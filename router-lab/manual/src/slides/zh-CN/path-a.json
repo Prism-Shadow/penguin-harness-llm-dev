@@ -1,0 +1,9 @@
+{
+  "copy": {
+    "part": "A",
+    "headline": "在桌面端完成实验",
+    "subhead": "安装、填密钥、装 LlamaFactory 插件，然后不敲命令完成训练和评估。",
+    "contents": "安装桌面端并填入 AI 密钥：第 {{page:a-download}} 到 {{page:a-model-key}} 页\n装插件、建 Agent、打开工作台：第 {{page:a-install-plugin}} 到 {{page:a-open-workbench}} 页\n上传数据、让 AI 配置、开始训练：第 {{page:a-upload-data}} 到 {{page:a-curves}} 页\n评估、修复失败的训练、对比两次训练：第 {{page:a-evaluate}} 到 {{page:a-retrain-compare}} 页"
+  },
+  "speaker_notes": "路径 A，桌面端。一共十四个小步骤，每页一步，写明要做什么、应该看到什么、不一样时怎么办。截图来自 PenguinHarness 0.2.21；桌面端的界面和在浏览器里打开的 Web App 完全相同。"
+}

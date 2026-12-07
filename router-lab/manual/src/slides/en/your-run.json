@@ -1,0 +1,58 @@
+{
+  "layout": "table-runs",
+  "copy": {
+    "headline": "Your run against the reference",
+    "subhead": "Three trainings of the same recipe on the same data: accuracy holds every time, the savings do not.",
+    "footnote": "The threshold is set on 200 validation questions. A router that ranks them less well gets a cautious threshold: it keeps accuracy and saves less."
+  },
+  "speaker_notes": "Is your result right? All three columns are the same recipe on the same data, evaluated the same way: the run published in the repository, a rerun with the reproduce script on our server, and the run we trained in the workbench while writing this manual. Accuracy stays within about a point of always using hy4 in all three, because the threshold rule protects it. The savings swing from 3 to 20 percent. Training on a GPU is not exactly repeatable, so each run ranks the 200 validation questions a little differently; when the validation AUC comes out lower, the rule picks a cautious threshold and sends most questions to hy4. The Agent's own analysis of our run found the same: training losses matched within 0.02, but the checkpoints' validation AUC moved by several hundredths, about the noise you expect from 200 questions. If your savings are low, train again or compare a few runs; if your accuracy is far below 72 percent, check the dataset and the template.",
+  "images": {
+    "logo": "prismshadow-violet.png"
+  },
+  "tables": {
+    "table": [
+      [
+        "Measure",
+        "Reference (README)",
+        "Retrained by script",
+        "Workbench run (path A)"
+      ],
+      [
+        "Test accuracy",
+        "72.0%",
+        "71.0%",
+        "72.3%"
+      ],
+      [
+        "Against always hy4",
+        "−0.3 pt",
+        "−1.3 pt",
+        "+0.0 pt"
+      ],
+      [
+        "Saved against always hy4",
+        "20.1%",
+        "17.7%",
+        "3.4%"
+      ],
+      [
+        "Questions sent to hy4",
+        "68.7%",
+        "69.7%",
+        "94.7%"
+      ],
+      [
+        "Validation AUC (sets the threshold)",
+        "0.683",
+        "0.662",
+        "0.600"
+      ],
+      [
+        "Test AUC",
+        "0.699",
+        "0.680",
+        "0.660"
+      ]
+    ]
+  }
+}

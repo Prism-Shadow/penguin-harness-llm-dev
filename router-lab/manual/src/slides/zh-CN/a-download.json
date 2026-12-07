@@ -1,0 +1,16 @@
+{
+  "copy": {
+    "do-label": "操作",
+    "see-label": "你应该看到",
+    "check-label": "如果不一样",
+    "headline": "A1 · 下载并安装桌面端",
+    "do": "在浏览器里打开 penguin.ooo/download\n在 Linux 下选 AppImage（任何发行版）或 .deb（Ubuntu、Debian）\nAppImage：允许它作为程序运行，然后双击\n.deb：双击安装，或用 sudo apt install 安装该文件",
+    "see": "macOS、Windows 和 Linux 的安装包，版本 0.2.21 或更新。",
+    "check": "Mac 和 Windows 版能装能用，但不能在笔记本上训练：请装到 Linux 显卡机器上，或改走路径 B。",
+    "caption": "下载页列出当前版本的全部安装包。"
+  },
+  "speaker_notes": "第 A1 步。打开下载页，选 Linux 版。AppImage 适用于任何发行版：在文件管理器里勾选允许作为程序运行，或者用 chmod +x，然后双击。deb 包在 Ubuntu 或 Debian 上和其他软件一样安装。如果手头只有 Mac 或 Windows 笔记本，软件能装能用，但训练必须在带显卡的 Linux 机器上进行，请改走路径 B。",
+  "images": {
+    "shot": "a-download-zh.png"
+  }
+}

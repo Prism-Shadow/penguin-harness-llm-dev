@@ -1,0 +1,16 @@
+{
+  "copy": {
+    "headline": "两个工具",
+    "subhead": "PenguinHarness 负责 Agent 和训练工作台，LlamaFactory 负责训练。",
+    "tool-1-label": "Agent 平台",
+    "mark-1-name": "PenguinHarness",
+    "tool-1-title": "PenguinHarness",
+    "tool-1": "面向 AI Agent 的桌面端和命令行。它的 LlamaFactory 插件提供一个训练工作台（启动训练、看曲线、让 AI 修复失败的训练），以及一个 Skill，让 Agent 也能在对话里完成训练。",
+    "tool-2-label": "微调框架",
+    "tool-2-title": "LlamaFactory",
+    "tool-2": "开源微调框架，用一个 YAML 文件即可微调数百种语言模型。在这里它运行在你的 NVIDIA 显卡上的 Docker 容器里。",
+    "repo-label": "所有材料都在一个仓库里",
+    "repo": "github.com/Prism-Shadow/penguin-harness-llm-dev：router-lab 里是数据、训练配方和评估脚本，plugins/use-llamafactory 里是插件。"
+  },
+  "speaker_notes": "两个工具。PenguinHarness 是 Agent 平台，有桌面端、命令行和服务端。它的 LlamaFactory 插件提供一个带按钮和曲线的工作台，还有一个 Skill，也就是 Agent 遵循的一套操作说明，所以你也可以用大白话让 Agent 去训练。LlamaFactory 是真正做微调的开源训练框架，运行在 Docker 里。这个实验的所有材料都在一个公开仓库里。"
+}

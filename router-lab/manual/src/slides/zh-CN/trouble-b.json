@@ -1,0 +1,47 @@
+{
+  "copy": {
+    "headline": "遇到问题：命令行",
+    "subhead": "路径 B 最常遇到的六个问题，以及怎么办。",
+    "footnote": "penguin --help 和 penguin <命令> --help 会列出所有选项。"
+  },
+  "speaker_notes": "再看路径 B 的常见问题。有两点值得记住。调用模型和启动训练的是服务端，而不是你的 shell，所以 HF_ENDPOINT 这类环境变量要设置在运行 penguin server 的地方。训练运行在 Docker 里，而不是你的 SSH 会话里，所以关掉终端不会停止训练。",
+  "tables": {
+    "table": [
+      [
+        "你看到的",
+        "可能的原因",
+        "怎么办"
+      ],
+      [
+        "penguin: command not found",
+        "~/.local/bin 还不在 PATH 里",
+        "打开新终端，或运行安装程序打印的 PATH 那一行"
+      ],
+      [
+        "第一条命令报 Server error 503",
+        "服务刚被这条命令启动，还没准备好",
+        "等几秒再运行一次，或先手动启动 penguin server"
+      ],
+      [
+        "安装 .tgz 时报 400 错误",
+        "不接受文件路径",
+        "用 tar -xzf 解压，再安装 ./package 文件夹"
+      ],
+      [
+        "Docker: permission denied",
+        "当前用户不在 docker 组里",
+        "运行 sudo usermod -aG docker $USER，然后重新登录"
+      ],
+      [
+        "训练失败：模型下载失败",
+        "服务端访问不了 Hugging Face",
+        "设置 HF_ENDPOINT=https://hf-mirror.com 后再启动 penguin server"
+      ],
+      [
+        "评估用错了显卡",
+        "04_evaluate.sh 默认使用 GPU 0",
+        "在脚本前加上 GPU=1（或其他编号）"
+      ]
+    ]
+  }
+}

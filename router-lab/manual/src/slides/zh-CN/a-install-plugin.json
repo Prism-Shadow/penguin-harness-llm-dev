@@ -1,0 +1,16 @@
+{
+  "copy": {
+    "do-label": "操作",
+    "see-label": "你应该看到",
+    "check-label": "如果不一样",
+    "headline": "A4 · 安装 LlamaFactory 插件",
+    "do": "在浏览器里打开仓库的 Releases 页面，复制 use-llamafactory v0.2.0 那个 .tgz 文件的链接\n在软件里依次打开应用中心、插件市场、导入插件、链接\n粘贴链接，点安装",
+    "see": "几秒后搜索 llama：LlamaFactory 卡片显示 v0.2.0。",
+    "check": "安装失败：这台电脑访问不了 GitHub。先用浏览器下载 .tgz，再在 Agent 安装页填它的路径。",
+    "caption": "Releases 页面：github.com/Prism-Shadow/penguin-harness-llm-dev/releases"
+  },
+  "speaker_notes": "第 A4 步。插件给 PenguinHarness 增加能力。LlamaFactory 插件以 .tgz 文件的形式发布在仓库的 Releases 页面。复制这个文件的链接，粘贴到导入插件的「链接」页。服务会下载并安装它。如果你的网络访问不了 GitHub，就先用浏览器下载文件，把路径交给「Agent 安装」页，让 Agent 帮你装。",
+  "images": {
+    "shot": "a-plugin-link-zh.png"
+  }
+}

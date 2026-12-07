@@ -1,0 +1,16 @@
+{
+  "copy": {
+    "do-label": "操作",
+    "see-label": "你应该看到",
+    "check-label": "如果不一样",
+    "headline": "A5 · 创建带插件的 Agent",
+    "do": "打开智能体页，点手动创建\n名称填 LlamaFactory Lab，Agent id 填 lf_lab\n在插件里搜索 llama，勾选 use-llamafactory\n点创建",
+    "see": "打开 Agent 详情页，插件页签里列出 LlamaFactory v0.2.0。",
+    "check": "列表里没有 use-llamafactory：第 A4 步没有完成，去插件页看看。",
+    "caption": "创建 Agent 时一并装上插件。"
+  },
+  "speaker_notes": "第 A5 步。Agent 是一个带有自己工具和说明的 AI 助手。专门为这个实验建一个，并在创建时装上插件：这样它就有了工作台和 use-llamafactory 这个 Skill。id 创建后不能改，只能用小写字母、数字和下划线；名称以后可以改。",
+  "images": {
+    "shot": "a-create-agent-zh.png"
+  }
+}

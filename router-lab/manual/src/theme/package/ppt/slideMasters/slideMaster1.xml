@@ -1,0 +1,306 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<p:sldMaster xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+  <p:cSld name="Master">
+    <p:bg>
+      <p:bgRef idx="1001">
+        <a:schemeClr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" val="bg1"/>
+      </p:bgRef>
+    </p:bg>
+    <p:spTree>
+      <p:nvGrpSpPr>
+        <p:cNvPr id="1" name=""/>
+        <p:cNvGrpSpPr/>
+        <p:nvPr/>
+      </p:nvGrpSpPr>
+      <p:grpSpPr>
+        <a:xfrm xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"/>
+      </p:grpSpPr>
+    </p:spTree>
+  </p:cSld>
+  <p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>
+  <p:sldLayoutIdLst>
+    <p:sldLayoutId xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" id="2147483649" r:id="R615ac1856342459a"/>
+    <p:sldLayoutId xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" id="2147483650" r:id="Re7e279ac2aea4551"/>
+    <p:sldLayoutId xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" id="2147483651" r:id="R0c72c0caa3154afe"/>
+    <p:sldLayoutId xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" id="2147483652" r:id="Rca228df22df74977"/>
+    <p:sldLayoutId xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" id="2147483653" r:id="R452971cccb34485b"/>
+    <p:sldLayoutId xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" id="2147483654" r:id="Rfdf9fccbed8645f6"/>
+  </p:sldLayoutIdLst>
+  <p:txStyles>
+    <p:titleStyle>
+      <a:lvl1pPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" algn="l">
+        <a:lnSpc>
+          <a:spcPct val="90000"/>
+        </a:lnSpc>
+        <a:spcBef>
+          <a:spcPts val="0"/>
+        </a:spcBef>
+        <a:buNone/>
+        <a:defRPr sz="4400">
+          <a:solidFill>
+            <a:schemeClr val="tx1"/>
+          </a:solidFill>
+          <a:latin typeface="+mj-lt"/>
+          <a:ea typeface="+mj-lt"/>
+          <a:cs typeface="+mj-lt"/>
+        </a:defRPr>
+      </a:lvl1pPr>
+    </p:titleStyle>
+    <p:bodyStyle>
+      <a:lvl1pPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" marL="228600" indent="-228600" algn="l">
+        <a:lnSpc>
+          <a:spcPct val="90000"/>
+        </a:lnSpc>
+        <a:spcBef>
+          <a:spcPts val="1000"/>
+        </a:spcBef>
+        <a:buChar char="•"/>
+        <a:defRPr sz="2800">
+          <a:solidFill>
+            <a:schemeClr val="tx1"/>
+          </a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+          <a:ea typeface="+mn-lt"/>
+          <a:cs typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl1pPr>
+      <a:lvl2pPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" marL="685800" indent="-228600" algn="l">
+        <a:lnSpc>
+          <a:spcPct val="90000"/>
+        </a:lnSpc>
+        <a:spcBef>
+          <a:spcPts val="500"/>
+        </a:spcBef>
+        <a:buChar char="•"/>
+        <a:defRPr sz="2400">
+          <a:solidFill>
+            <a:schemeClr val="tx1"/>
+          </a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+          <a:ea typeface="+mn-lt"/>
+          <a:cs typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl2pPr>
+      <a:lvl3pPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" marL="1143000" indent="-228600" algn="l">
+        <a:lnSpc>
+          <a:spcPct val="90000"/>
+        </a:lnSpc>
+        <a:spcBef>
+          <a:spcPts val="500"/>
+        </a:spcBef>
+        <a:buChar char="•"/>
+        <a:defRPr sz="2000">
+          <a:solidFill>
+            <a:schemeClr val="tx1"/>
+          </a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+          <a:ea typeface="+mn-lt"/>
+          <a:cs typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl3pPr>
+      <a:lvl4pPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" marL="1600200" indent="-228600" algn="l">
+        <a:lnSpc>
+          <a:spcPct val="90000"/>
+        </a:lnSpc>
+        <a:spcBef>
+          <a:spcPts val="500"/>
+        </a:spcBef>
+        <a:buChar char="•"/>
+        <a:defRPr sz="1800">
+          <a:solidFill>
+            <a:schemeClr val="tx1"/>
+          </a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+          <a:ea typeface="+mn-lt"/>
+          <a:cs typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl4pPr>
+      <a:lvl5pPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" marL="2057400" indent="-228600" algn="l">
+        <a:lnSpc>
+          <a:spcPct val="90000"/>
+        </a:lnSpc>
+        <a:spcBef>
+          <a:spcPts val="500"/>
+        </a:spcBef>
+        <a:buChar char="•"/>
+        <a:defRPr sz="1800">
+          <a:solidFill>
+            <a:schemeClr val="tx1"/>
+          </a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+          <a:ea typeface="+mn-lt"/>
+          <a:cs typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl5pPr>
+      <a:lvl6pPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" marL="2514600" indent="-228600" algn="l">
+        <a:lnSpc>
+          <a:spcPct val="90000"/>
+        </a:lnSpc>
+        <a:spcBef>
+          <a:spcPts val="500"/>
+        </a:spcBef>
+        <a:buChar char="•"/>
+        <a:defRPr sz="1800">
+          <a:solidFill>
+            <a:schemeClr val="tx1"/>
+          </a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+          <a:ea typeface="+mn-lt"/>
+          <a:cs typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl6pPr>
+      <a:lvl7pPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" marL="2971800" indent="-228600" algn="l">
+        <a:lnSpc>
+          <a:spcPct val="90000"/>
+        </a:lnSpc>
+        <a:spcBef>
+          <a:spcPts val="500"/>
+        </a:spcBef>
+        <a:buChar char="•"/>
+        <a:defRPr sz="1800">
+          <a:solidFill>
+            <a:schemeClr val="tx1"/>
+          </a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+          <a:ea typeface="+mn-lt"/>
+          <a:cs typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl7pPr>
+      <a:lvl8pPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" marL="3429000" indent="-228600" algn="l">
+        <a:lnSpc>
+          <a:spcPct val="90000"/>
+        </a:lnSpc>
+        <a:spcBef>
+          <a:spcPts val="500"/>
+        </a:spcBef>
+        <a:buChar char="•"/>
+        <a:defRPr sz="1800">
+          <a:solidFill>
+            <a:schemeClr val="tx1"/>
+          </a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+          <a:ea typeface="+mn-lt"/>
+          <a:cs typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl8pPr>
+      <a:lvl9pPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" marL="3886200" indent="-228600" algn="l">
+        <a:lnSpc>
+          <a:spcPct val="90000"/>
+        </a:lnSpc>
+        <a:spcBef>
+          <a:spcPts val="500"/>
+        </a:spcBef>
+        <a:buChar char="•"/>
+        <a:defRPr sz="1800">
+          <a:solidFill>
+            <a:schemeClr val="tx1"/>
+          </a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+          <a:ea typeface="+mn-lt"/>
+          <a:cs typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl9pPr>
+    </p:bodyStyle>
+    <p:otherStyle>
+      <a:lvl1pPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" marL="0" algn="l">
+        <a:buNone/>
+        <a:defRPr sz="1800">
+          <a:solidFill>
+            <a:schemeClr val="tx1"/>
+          </a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+          <a:ea typeface="+mn-lt"/>
+          <a:cs typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl1pPr>
+      <a:lvl2pPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" marL="457200" algn="l">
+        <a:buNone/>
+        <a:defRPr sz="1800">
+          <a:solidFill>
+            <a:schemeClr val="tx1"/>
+          </a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+          <a:ea typeface="+mn-lt"/>
+          <a:cs typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl2pPr>
+      <a:lvl3pPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" marL="914400" algn="l">
+        <a:buNone/>
+        <a:defRPr sz="1800">
+          <a:solidFill>
+            <a:schemeClr val="tx1"/>
+          </a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+          <a:ea typeface="+mn-lt"/>
+          <a:cs typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl3pPr>
+      <a:lvl4pPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" marL="1371600" algn="l">
+        <a:buNone/>
+        <a:defRPr sz="1800">
+          <a:solidFill>
+            <a:schemeClr val="tx1"/>
+          </a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+          <a:ea typeface="+mn-lt"/>
+          <a:cs typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl4pPr>
+      <a:lvl5pPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" marL="1828800" algn="l">
+        <a:buNone/>
+        <a:defRPr sz="1800">
+          <a:solidFill>
+            <a:schemeClr val="tx1"/>
+          </a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+          <a:ea typeface="+mn-lt"/>
+          <a:cs typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl5pPr>
+      <a:lvl6pPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" marL="2286000" algn="l">
+        <a:buNone/>
+        <a:defRPr sz="1800">
+          <a:solidFill>
+            <a:schemeClr val="tx1"/>
+          </a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+          <a:ea typeface="+mn-lt"/>
+          <a:cs typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl6pPr>
+      <a:lvl7pPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" marL="2743200" algn="l">
+        <a:buNone/>
+        <a:defRPr sz="1800">
+          <a:solidFill>
+            <a:schemeClr val="tx1"/>
+          </a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+          <a:ea typeface="+mn-lt"/>
+          <a:cs typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl7pPr>
+      <a:lvl8pPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" marL="3200400" algn="l">
+        <a:buNone/>
+        <a:defRPr sz="1800">
+          <a:solidFill>
+            <a:schemeClr val="tx1"/>
+          </a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+          <a:ea typeface="+mn-lt"/>
+          <a:cs typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl8pPr>
+      <a:lvl9pPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" marL="3657600" algn="l">
+        <a:buNone/>
+        <a:defRPr sz="1800">
+          <a:solidFill>
+            <a:schemeClr val="tx1"/>
+          </a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+          <a:ea typeface="+mn-lt"/>
+          <a:cs typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl9pPr>
+    </p:otherStyle>
+  </p:txStyles>
+</p:sldMaster>

@@ -1,0 +1,16 @@
+{
+  "copy": {
+    "do-label": "操作",
+    "see-label": "你应该看到",
+    "check-label": "如果不一样",
+    "headline": "A9 · 开始前核对配置",
+    "do": "点卡片下方的更多参数\n核对：学习率 1e-5，截断长度 2048，批大小 2，梯度累积 8\n滚动到 YAML：eval_dataset 是 router_val，save_steps 是 25",
+    "see": "表单和 YAML 是同一份配置：改其中一个，另一个随之改变。",
+    "check": "数值不对：直接在表单里改。所有数值都来自 router-lab 的 base-1 配方。",
+    "caption": "更多参数，以及 LlamaFactory 将要读取的 YAML。"
+  },
+  "speaker_notes": "第 A9 步。开始前一定要看一眼。下方的 YAML 就是 LlamaFactory 将要读取的内容。这里最重要的两行：eval_dataset 让训练在 200 道验证题上报告验证损失；save_steps 每 25 步保存一个检查点，评估时才能从中挑出最好的一个。",
+  "images": {
+    "shot": "a-settings-zh.png"
+  }
+}

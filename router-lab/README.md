@@ -114,6 +114,9 @@ results and log.
    for the savings table: the checkpoint with the best validation AUC is kept, validation and test
    are scored, and the rerun is compared with `results/sweep.json`.
 
+A step-by-step lab manual for doing this yourself, in the desktop app or on the command line
+(slides in English and Chinese), is in [`manual/`](manual/README.md).
+
 ## Sweep / ablations
 
 Sorted by validation AUC. Test columns use the validation-tuned threshold; always hy4 scores 72.3% on test.
