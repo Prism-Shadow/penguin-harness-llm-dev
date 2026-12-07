@@ -1,18 +1,17 @@
 /**
  * Curves, after LlamaBoard's loss plot: the training loss, the eval loss, the learning rate and
- * the gradient norm of the chosen runs, overlaid to compare, with one smoothing control for the
- * noisy two. Polls while any chosen run is running.
+ * the gradient norm of the task and the runs picked to compare with it, overlaid, with one
+ * smoothing control for the noisy two. Polls while any of them is running.
  */
 import { Checkbox, EmptyState, Slider } from "@prismshadow/penguin-ui";
 import { get, runPath } from "./api.js";
 import { CurveChart } from "./curve-chart.js";
 import type { CurveSeries } from "./curve-chart.js";
-import { compact, fixed, progress, rate } from "./format.js";
+import { compact, fixed, rate } from "./format.js";
 import { usePoll, useWidth } from "./hooks.js";
 import { extent, pick, smooth } from "./series.js";
 import type { Strings } from "./strings.js";
 import type { CurvePoint, RunCurves, RunSummary } from "./types.js";
-import { StatusBadge } from "./runs-tab.js";
 
 const color = (i: number) => `var(--ui-chart-${(i % 8) + 1})`;
 
@@ -66,7 +65,6 @@ export function CurvesTab({
     });
   // One step axis for the four charts, so a metric logged less often lines up with the rest.
   const xDomain: readonly [number, number] | undefined = extent(curves.flatMap((c) => c.points.map((p) => p.step))) ?? undefined;
-  const single = shown.length === 1 ? runs.find((r) => r.name === shown[0]) : undefined;
   const notes = [
     curves.some((c) => c.downsampled) ? s.curves.thinned : null,
     curves.some((c) => c.truncated) ? s.curves.truncated : null,
@@ -79,8 +77,8 @@ export function CurvesTab({
   return (
     <div className="lf-stack">
       <div className="lf-controls">
-        <div className="lf-chips" role="group" aria-label={s.pick.compare}>
-          {runs.map((run) => {
+        <div className="lf-chips" role="group" aria-label={s.curves.compare}>
+          {runs.filter((r) => r.files.trainerLog || shown.includes(r.name)).map((run) => {
             const i = shown.indexOf(run.name);
             return (
               <label key={run.name} className="lf-chip">
@@ -92,19 +90,11 @@ export function CurvesTab({
           })}
         </div>
         <div className="lf-smooth">
-          <Slider label={s.pick.smoothing} value={smoothing} onChange={setSmoothing} min={0} max={0.99} step={0.01} decimals={2} />
+          <Slider label={s.curves.smoothing} value={smoothing} onChange={setSmoothing} min={0} max={0.99} step={0.01} decimals={2} />
         </div>
       </div>
-      {single ? (
-        <div className="lf-runline">
-          <StatusBadge s={s} run={single} />
-          <span className="lf-num">{progress(single.step, single.totalSteps)}</span>
-          {single.remaining ? <span className="lf-muted">{s.curves.remaining(single.remaining)}</span> : null}
-          {single.statusDetail && single.status !== "running" ? <span className="lf-muted lf-clip">{single.statusDetail}</span> : null}
-        </div>
-      ) : null}
       {shown.length === 0 ? (
-        <EmptyState title={s.noRunSelected} dashed />
+        <EmptyState title={s.curves.noPoints} dashed />
       ) : (
         <div className="lf-charts">
           {chart("loss", s.curves.loss, (v) => fixed(v, 3))}

@@ -1,0 +1,209 @@
+/**
+ * The launch form and its YAML, two views of one config. The YAML text is the truth — it is what
+ * the Advanced editor shows and what is saved as the run's config.yaml — and the form is read
+ * from it (`readForm`) and writes into it one field at a time (`applyField`), touching only the
+ * keys that field owns, so a key the user added by hand survives every form edit.
+ *
+ * `dataset_dir` takes two form names: `<datasets>` (the workbench's datasets folder) and
+ * `<builtin>` (LlamaFactory's demo data in its Docker image); the handler turns them into paths.
+ * `output_dir` never appears: the handler sets it to the run's own folder.
+ */
+import { guessTemplate } from "./model-templates.js";
+import { readLines, setKey, yamlValue } from "./yaml-lines.js";
+
+export const DATASETS_TOKEN = "<datasets>";
+export const BUILTIN_TOKEN = "<builtin>";
+
+export type Stage = "sft" | "dpo" | "pt";
+export type Method = "lora" | "full";
+
+export interface FormValues {
+  model: string;
+  template: string;
+  /** `enable_thinking: false` is set. */
+  noThinking: boolean;
+  /** `<builtin>:<name>` or `<datasets>:<name>`, the dataset and its folder in one; "" when unset. */
+  dataset: string;
+  stage: string;
+  method: string;
+  loraRank: string;
+  learningRate: string;
+  budget: "epochs" | "steps";
+  epochs: string;
+  maxSteps: string;
+  cutoff: string;
+  batch: string;
+  accumulation: string;
+  /** "0" when there is no eval split. */
+  valSize: string;
+}
+
+export const DEFAULT_YAML = `### model
+model_name_or_path: Qwen/Qwen3.5-0.8B
+template: qwen3_5
+enable_thinking: false
+
+### method
+stage: sft
+do_train: true
+finetuning_type: lora
+lora_rank: 16
+lora_alpha: 32
+lora_target: all
+
+### dataset
+dataset_dir: ${BUILTIN_TOKEN}
+dataset: alpaca_en_demo
+cutoff_len: 1024
+max_samples: 1000
+preprocessing_num_workers: 4
+
+### output
+logging_steps: 1
+save_steps: 500
+plot_loss: true
+report_to: none
+
+### train
+per_device_train_batch_size: 4
+gradient_accumulation_steps: 4
+learning_rate: 1.0e-4
+num_train_epochs: 3
+lr_scheduler_type: cosine
+warmup_ratio: 0.1
+bf16: true
+
+### eval
+val_size: 0.1
+per_device_eval_batch_size: 4
+eval_strategy: steps
+eval_steps: 50
+`;
+
+export function readForm(yaml: string): FormValues {
+  const lines = readLines(yaml);
+  const get = (key: string) => lines.get(key)?.value ?? "";
+  const dir = get("dataset_dir");
+  const dataset = get("dataset");
+  const val = get("val_size");
+  return {
+    model: get("model_name_or_path"),
+    template: get("template"),
+    noThinking: /^(?:false|False|FALSE|no|No|off)$/.test(get("enable_thinking")),
+    dataset: dataset === "" ? "" : `${dir === DATASETS_TOKEN || dir === BUILTIN_TOKEN ? dir : "?"}:${dataset}`,
+    stage: get("stage") || "sft",
+    method: get("finetuning_type") || "lora",
+    loraRank: get("lora_rank") || "16",
+    learningRate: get("learning_rate"),
+    budget: lines.has("max_steps") && !lines.has("num_train_epochs") ? "steps" : "epochs",
+    epochs: get("num_train_epochs") || "3",
+    maxSteps: get("max_steps") || "100",
+    cutoff: get("cutoff_len"),
+    batch: get("per_device_train_batch_size"),
+    accumulation: get("gradient_accumulation_steps"),
+    valSize: val === "" ? "0" : val,
+  };
+}
+
+const positive = (v: string) => Number.isFinite(Number(v)) && Number(v) > 0;
+
+/** How often to evaluate: about six times over a run of `steps`, else every 50 steps. */
+function evalSteps(f: FormValues): string {
+  if (f.budget === "steps" && positive(f.maxSteps)) return String(Math.max(5, Math.round(Number(f.maxSteps) / 6)));
+  return "50";
+}
+
+export type Field = keyof FormValues;
+
+/**
+ * The YAML with one form field changed to `value`. The model takes its template along unless
+ * `keepTemplate` (the user chose the template themselves).
+ */
+export function applyField<K extends Field>(yaml: string, field: K, value: FormValues[K], opts: { keepTemplate?: boolean } = {}): string {
+  const now = { ...readForm(yaml), [field]: value } as FormValues;
+  let y = yaml;
+  const set = (key: string, v: string | null) => {
+    y = setKey(y, key, v === null ? null : yamlValue(v));
+  };
+  switch (field) {
+    case "model": {
+      set("model_name_or_path", now.model);
+      const guess = opts.keepTemplate ? null : guessTemplate(now.model);
+      if (guess !== null) {
+        set("template", guess.template);
+        set("enable_thinking", guess.noThinking ? "false" : null);
+      }
+      break;
+    }
+    case "template":
+      set("template", now.template);
+      break;
+    case "noThinking":
+      set("enable_thinking", now.noThinking ? "false" : null);
+      break;
+    case "dataset": {
+      const at = now.dataset.indexOf(":");
+      const dir = at > 0 ? now.dataset.slice(0, at) : "";
+      const name = at > 0 ? now.dataset.slice(at + 1) : now.dataset;
+      if (dir === DATASETS_TOKEN || dir === BUILTIN_TOKEN) set("dataset_dir", dir);
+      set("dataset", name === "" ? null : name);
+      break;
+    }
+    case "stage":
+      set("stage", now.stage);
+      set("do_train", "true");
+      set("pref_beta", now.stage === "dpo" ? "0.1" : null);
+      set("pref_loss", now.stage === "dpo" ? "sigmoid" : null);
+      break;
+    case "method":
+      set("finetuning_type", now.method);
+      if (now.method === "lora") {
+        const rank = positive(now.loraRank) ? now.loraRank : "16";
+        set("lora_rank", rank);
+        set("lora_alpha", String(Number(rank) * 2));
+        if (!readLines(y).has("lora_target")) set("lora_target", "all");
+      } else {
+        for (const key of ["lora_rank", "lora_alpha", "lora_target", "lora_dropout"]) set(key, null);
+      }
+      break;
+    case "loraRank":
+      set("lora_rank", now.loraRank);
+      if (positive(now.loraRank)) set("lora_alpha", String(Number(now.loraRank) * 2));
+      break;
+    case "learningRate":
+      set("learning_rate", now.learningRate || null);
+      break;
+    case "budget":
+    case "epochs":
+    case "maxSteps":
+      if (now.budget === "steps") {
+        set("max_steps", now.maxSteps);
+        set("num_train_epochs", null);
+      } else {
+        set("num_train_epochs", now.epochs);
+        set("max_steps", null);
+      }
+      if (readLines(y).has("eval_steps")) set("eval_steps", evalSteps(now));
+      break;
+    case "cutoff":
+      set("cutoff_len", now.cutoff || null);
+      break;
+    case "batch":
+      set("per_device_train_batch_size", now.batch || null);
+      break;
+    case "accumulation":
+      set("gradient_accumulation_steps", now.accumulation || null);
+      break;
+    case "valSize":
+      if (positive(now.valSize)) {
+        set("val_size", now.valSize);
+        if (!readLines(y).has("per_device_eval_batch_size")) set("per_device_eval_batch_size", now.batch || "4");
+        set("eval_strategy", "steps");
+        if (!readLines(y).has("eval_steps")) set("eval_steps", evalSteps(now));
+      } else {
+        for (const key of ["val_size", "eval_strategy", "eval_steps", "per_device_eval_batch_size"]) set(key, null);
+      }
+      break;
+  }
+  return y;
+}

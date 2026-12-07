@@ -1,9 +1,12 @@
 /**
  * The runs under the runs root, read from the files LlamaFactory writes into each output_dir:
- * the Runs table's summaries, a run's curves, its YAML, its results and the end of its log.
- * Nothing here writes, spawns or follows a link (./safe-fs.ts).
+ * the task list's summaries, a run's curves, its YAML, its results and the end of its log.
+ * Nothing here writes, spawns or follows a link (./safe-fs.ts). What only the job runner knows —
+ * whether a run is queued, whether its process is alive, how it was started — comes in as
+ * `LiveFacts` (./job-runner.ts).
  */
 import { readFlatYaml } from "./config-yaml.js";
+import { classifyFailure } from "./failure.js";
 import { redact } from "./redact.js";
 import { runStatus } from "./run-status.js";
 import { at4, GradNormCache } from "./stdout-metrics.js";
@@ -12,7 +15,30 @@ import type { Found } from "./safe-fs.js";
 import { TrainerLogCache } from "./trainer-log.js";
 import type { LogRow } from "./trainer-log.js";
 import { TrainerStateCache } from "./trainer-state.js";
-import type { CurvePoint, MetricValue, MetricsFile, PredictionRow, RunConfig, RunCurves, RunLog, RunResults, RunSummary } from "./types.js";
+import type {
+  CurvePoint,
+  MetricValue,
+  MetricsFile,
+  PredictionRow,
+  RunConfig,
+  RunCurves,
+  RunLaunch,
+  RunLog,
+  RunResults,
+  RunSummary,
+} from "./types.js";
+
+/** What the job runner knows of a run that its files do not say. */
+export interface LiveFacts {
+  queued: boolean;
+  /** Whether its process is alive; null when the workbench cannot tell. */
+  alive: boolean | null;
+  launch: RunLaunch | null;
+  /** The workbench could stop it while it runs. */
+  stoppable: boolean;
+}
+
+const NO_FACTS: LiveFacts = { queued: false, alive: null, launch: null, stoppable: false };
 
 /** What LlamaFactory writes when a stage ends (`trainer.save_metrics`). */
 export const RESULT_FILES = ["all_results.json", "train_results.json", "eval_results.json", "predict_results.json"] as const;
@@ -85,15 +111,20 @@ export class Runs {
    * The runs, the most recently written first: at most MAX_RUNS of them, chosen by a cheap look
    * at each folder (its own mtime and its trainer log's) before any is read.
    */
-  list(): RunSummary[] {
+  list(facts: (run: string) => LiveFacts = () => NO_FACTS): RunSummary[] {
     const recent = (name: string) => maxOf([realDir(this.root, name)?.stat.mtimeMs, this.mtime(name, TRAINER_LOG_FILE)]) ?? 0;
     return childDirs(this.root, 10 * MAX_RUNS)
       .filter((name) => RUN_NAME.test(name))
       .map((name) => ({ name, at: recent(name) }))
       .sort((a, b) => b.at - a.at)
       .slice(0, MAX_RUNS)
-      .map(({ name }) => this.summary(name))
-      .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "") || a.name.localeCompare(b.name));
+      .map(({ name }) => this.summary(name, facts(name)))
+      .sort((a, b) => sortKey(b).localeCompare(sortKey(a)) || a.name.localeCompare(b.name));
+  }
+
+  /** The names of the run folders, without reading any of them. */
+  names(): string[] {
+    return childDirs(this.root, 10 * MAX_RUNS).filter((name) => RUN_NAME.test(name));
   }
 
   private config(run: string): { file: string; text: string; truncated: boolean } | null {
@@ -110,7 +141,7 @@ export class Runs {
     return regularFile(this.root, run, ...parts)?.stat.mtimeMs ?? null;
   }
 
-  summary(run: string): RunSummary {
+  summary(run: string, facts: LiveFacts = NO_FACTS): RunSummary {
     const dir = realDir(this.root, run);
     const config = this.config(run);
     const yaml = config === null ? {} : readFlatYaml(config.text);
@@ -134,17 +165,24 @@ export class Runs {
     const configMtime = config === null ? null : this.mtime(run, config.file);
     const predictionsMtime = this.mtime(run, PREDICTIONS_FILE);
     const activityMs = maxOf([log.mtimeMs, logFile?.stat.mtimeMs, configMtime, dir?.stat.mtimeMs, this.mtime(run, "trainer_state.json")]);
-    const status = runStatus({ now: this.now(), results, trainerLogMtimeMs: log.mtimeMs, activityMs, logTail });
+    const status = facts.queued
+      ? { status: "queued" as const, detail: null }
+      : runStatus({ now: this.now(), results, trainerLogMtimeMs: log.mtimeMs, activityMs, logTail, alive: facts.alive });
 
     const train = results === null || losses.length > 0 ? null : readJsonObject(this.root, run, "train_results.json");
     const evalResults = evals.length > 0 || stateEvals.length > 0 ? null : readJsonObject(this.root, run, "eval_results.json");
     const updatedMs = maxOf([activityMs, results?.mtimeMs, predictionsMtime]);
     const adapterBase = typeof adapter?.base_model_name_or_path === "string" ? adapter.base_model_name_or_path : null;
+    const startedAt = facts.launch?.startedAt ?? (facts.queued ? null : configMtime === null ? null : new Date(configMtime).toISOString());
+    const live = status.status === "running" || status.status === "queued";
+    const failure =
+      status.status === "failed" && status.detail !== null ? { kind: classifyFailure(status.detail), line: status.detail } : null;
 
     return {
       name: run,
       status: status.status,
       statusDetail: status.detail,
+      failure,
       model: yaml.model_name_or_path ?? adapterBase,
       stage: yaml.stage ?? null,
       finetuningType: yaml.finetuning_type ?? (adapter !== null ? "lora" : null),
@@ -158,7 +196,11 @@ export class Runs {
       bestEvalLoss: minOf(evals) ?? minOf(stateEvals) ?? num(evalResults?.eval_loss),
       elapsed: last?.elapsed ?? null,
       remaining: status.status === "running" ? (last?.remaining ?? null) : null,
+      startedAt,
       updatedAt: updatedMs === null ? null : new Date(updatedMs).toISOString(),
+      launch: facts.launch,
+      canStop: live && (facts.queued || facts.stoppable),
+      canDelete: !live,
       files: {
         config: config !== null,
         trainerLog: log.mtimeMs !== null,
@@ -270,6 +312,14 @@ export class Runs {
     const shown = all.slice(-lines).map((line) => redact(clip(line, 2000)));
     return { run, file: LOG_FILE, lines: shown, size: tail.size, truncated: tail.truncated || all.length > lines };
   }
+}
+
+/**
+ * Newest first by when a run began — queued, started, or its config written — never by its last
+ * write, so two runs training side by side keep their places in the list.
+ */
+function sortKey(run: RunSummary): string {
+  return run.launch?.queuedAt ?? run.startedAt ?? run.updatedAt ?? "";
 }
 
 function readJsonObject(root: string, run: string, file: string): Record<string, unknown> | null {

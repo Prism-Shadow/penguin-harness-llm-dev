@@ -1,4 +1,4 @@
-/** Polling, element width and the page language, the three things every tab needs. */
+/** Polling, element width, stored state and the page language, the things every view needs. */
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export type Loaded<T> = { state: "loading" } | { state: "failed"; error: string } | { state: "ready"; value: T };
@@ -66,6 +66,33 @@ export function useWidth<T extends HTMLElement>(): [(node: T | null) => void, nu
     observer.current.observe(node);
   }, []);
   return [ref, width];
+}
+
+/**
+ * State kept in this browser too (an unsent launch draft, the AI model picked), read once and
+ * written on every change; a browser that refuses storage keeps it for the page's life only.
+ */
+export function useStored<T>(key: string, initial: () => T, valid: (v: unknown) => v is T): [T, (next: T | ((prev: T) => T)) => void] {
+  const [value, setValue] = useState<T>(() => {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw !== null) {
+        const parsed = JSON.parse(raw) as unknown;
+        if (valid(parsed)) return parsed;
+      }
+    } catch {
+      // storage unavailable or junk: start fresh
+    }
+    return initial();
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // storage unavailable: the value lives as long as the page
+    }
+  }, [key, value]);
+  return [value, setValue];
 }
 
 /** The page language the app writes onto the root element (`zh-CN` or `en`), kept current. */

@@ -9,6 +9,6 @@ its own README, code, data and results, and can be reproduced on its own.
 
 | Plugin | What it is |
 | --- | --- |
-| [`plugins/use-llamafactory/`](plugins/use-llamafactory/README.md) | `@penguinharness/use-llamafactory`: a Skill with which the Agent fine-tunes, evaluates, merges and serves models with `llamafactory-cli` itself, and a read-only LlamaBoard-style workbench that shows its runs — curves, configs, results and logs. |
+| [`plugins/use-llamafactory/`](plugins/use-llamafactory/README.md) | `@penguinharness/use-llamafactory`: a LlamaFactory training app — start runs from a form AI can fill, follow every run with its curves, results and logs, have AI read a failure, retrain with a change — and a Skill with which the Agent fine-tunes, evaluates, merges and serves models with `llamafactory-cli` itself. |
 
 The code is Apache-2.0 ([`LICENSE`](LICENSE)); each project's README names its data licences.

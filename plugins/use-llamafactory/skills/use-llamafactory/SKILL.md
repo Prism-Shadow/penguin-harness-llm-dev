@@ -1,20 +1,20 @@
 ---
 name: use-llamafactory
-description: Fine-tune, evaluate, export and serve language models with LlamaFactory (llamafactory-cli) yourself — write the YAML, launch the run in the background on a GPU through the local CLI or Docker (RTX 50xx / Blackwell included), follow it, and read its failures — while the LlamaFactory workbench shows the runs and their curves. Use whenever the user asks to fine-tune, SFT, LoRA, QLoRA, DPO or otherwise train a model with LlamaFactory, to predict or evaluate with a trained model, to merge a LoRA adapter, to serve a model, or to see training curves.
-version: 2026.12.03.1
+description: Fine-tune, evaluate, export and serve language models with LlamaFactory (llamafactory-cli) yourself — write the YAML, launch the run in the background on a GPU through the local CLI or Docker (RTX 50xx / Blackwell included), follow it, and read its failures — beside the LlamaFactory workbench, where the user starts runs too and follows every run with its curves. Use whenever the user asks to fine-tune, SFT, LoRA, QLoRA, DPO or otherwise train a model with LlamaFactory, to predict or evaluate with a trained model, to merge a LoRA adapter, to serve a model, or to see training curves.
+version: 2026.12.06.1
 ---
 
 # LlamaFactory
 
-You run LlamaFactory yourself, from your shell: `llamafactory-cli train | export | api` with a YAML you write. The **LlamaFactory workbench** (the *LlamaFactory* tab beside the chat, workbench id `llamaboard`) only reads what each run writes and draws it the way LlamaBoard does — Runs, Curves, Config, Results, Log. It launches nothing and has no start button, so a run exists only once you start it.
+You run LlamaFactory yourself, from your shell: `llamafactory-cli train | export | api` with a YAML you write. The **LlamaFactory workbench** (the *LlamaFactory* tab beside the chat, workbench id `llamaboard`) is a training app beside you: the user starts runs from its launch form (or has AI fill the form), follows every run in its task list — yours included — and opens one for its curves, config, results and log. Both of you work in the same runs root, with the same conventions (section 5, *Sharing the runs root with the workbench*), so every run shows up in one list whoever started it.
 
 Use the helper that ships with this Skill for everything that touches the workbench and for the machine check:
 
 ```bash
 LF="node <this skill directory>/scripts/lf.mjs"
-$LF paths            # {"runsRoot": "..."} — where every run goes
+$LF paths            # {"runsRoot": "...", "datasetsDir": "..."} — where runs and the user's datasets go
 $LF check            # llamafactory-cli, Docker and its LlamaFactory images, the GPUs
-$LF runs             # every run: status, step, loss, best eval loss
+$LF runs             # every run, the workbench's and yours: status, step, loss, best eval loss
 $LF watch <run> 60   # follow one run until it ends (60 minutes at most)
 $LF log <run> 80     # the end of its running_log.txt
 ```
@@ -25,6 +25,7 @@ Run `$LF paths` and use the `runsRoot` it prints, exactly; never work a path out
 
 - Name a run with letters, digits, `.`, `_` and `-` only (at most 128 characters), saying what it is: `qwen3.5-0.8b-lora-alpaca`. A new attempt gets a new name (`…-2`) rather than reusing a folder, so both stay comparable on the Curves tab.
 - Only runs go in the runs root: no datasets, no code, no downloaded models.
+- A run the workbench started is the workbench's: never write into its folder, and stop it only when the user asks (its Stop button, or `docker stop` of its container).
 
 ## 2. Check the machine
 
@@ -43,11 +44,11 @@ The official image cannot run on compute capability 12.x: its torch is built for
 docker build -t llamafactory:cu128 "<this skill directory>/reference/docker"
 ```
 
-Pick a GPU whose `memoryUsedMiB` is small, and use one GPU unless the user asks for more or the model does not fit on one.
+Pick a GPU whose `memoryUsedMiB` is small, and use one GPU unless the user asks for more or the model does not fit on one. The workbench may be training on a GPU, or holding it for a queued run: `$LF runs` lists those, and its environment line names which run uses each GPU.
 
 ## 3. Data
 
-Datasets live with the user's files, in your workspace, or in a repository you clone — never in the runs root. LlamaFactory reads a dataset by its name in `dataset_info.json` inside `dataset_dir`:
+Datasets live in the workbench's datasets folder (`datasetsDir` from `$LF paths`), with the user's files, in your workspace, or in a repository you clone — never in the runs root. The workbench's launch form offers the datasets of its datasets folder (and the user uploads files there from the form): to make a dataset the user can pick there, put the .json or .jsonl file in `datasetsDir` and add its entry to `datasetsDir/dataset_info.json` (keep the entries already there), or leave the entry out and the workbench registers the file when a run first uses it. Files larger than the form's upload limit (20 MB) are put there this way. LlamaFactory reads a dataset by its name in `dataset_info.json` inside `dataset_dir`:
 
 - **alpaca** (the default): a JSON list or JSONL of `{"instruction", "input", "output"}` (plus optional `system`, `history`); other column names are mapped with `columns`.
 - **sharegpt**: `{"conversations": [{"from": "human", "value": …}, {"from": "gpt", "value": …}]}`, with `"formatting": "sharegpt"`; OpenAI-style `messages` with `role`/`content` take `tags`.
@@ -84,11 +85,11 @@ cd "$RUN" && CUDA_VISIBLE_DEVICES=0 setsid nohup sh -c \
   > /dev/null 2>&1 &
 ```
 
-*Docker* — the runs root and the dataset folder are mounted at the same paths inside the container, so every path in the YAML is the same inside and out:
+*Docker* — the runs root (a prediction reads another run's adapter) and the dataset folder are mounted at the same paths inside the container, so every path in the YAML is the same inside and out, and the label names the run's folder so the workbench can tell the run is alive and stop it:
 
 ```bash
 HF_CACHE="${HF_HOME:-$HOME/.cache/huggingface}"; mkdir -p "$HF_CACHE"
-docker run -d --rm --name "lf-<run>" --gpus device=0 --ipc=host \
+docker run -d --rm --init --name "lf-<run>" --label "penguin.llamafactory.run=$RUN" --gpus device=0 --ipc=host \
   --user "$(id -u):$(id -g)" -e HOME=/tmp -e USER=lf -e LOGNAME=lf -e MPLCONFIGDIR=/tmp \
   -e HF_HOME=/hf -v "$HF_CACHE:/hf" \
   -v "<runsRoot>:<runsRoot>" -v "<dataset_dir>:<dataset_dir>:ro" -w "$RUN" \
@@ -98,9 +99,21 @@ docker run -d --rm --name "lf-<run>" --gpus device=0 --ipc=host \
 - `--user` keeps the outputs yours; `USER` and `LOGNAME` must be set with it, or torch fails with `getpwuid(): uid not found`. Make the cache folder before the first run, or Docker creates it owned by root.
 - Pass `-e HF_ENDPOINT=…`, `-e USE_MODELSCOPE_HUB=1` or `-e HF_TOKEN` when you use them. A download proxy on the host's loopback is reachable from the container only with `--network host` (then `-e HTTPS_PROXY=…`).
 - Leave out the dataset mount when the data is the image's own `/app/data`.
-- `--gpus device=N` picks host GPU N; `docker stop lf-<run>` stops the run. A stopped run writes no exit marker, so the workbench shows it `running` until it has been quiet for 10 minutes, then `stopped`.
+- `--gpus device=N` picks host GPU N (`--gpus '"device=0,1"'` for two); `docker stop lf-<run>` stops the run. `--init` lets it stop at once. With the label the workbench sees the container: the run reads `running` while it lives, and the user can stop it from the task list. A run without the label (or a local one) is `running` while it writes and `stopped` after 10 quiet minutes.
 
-Then tell the user the run's name and that its curves are on the **LlamaFactory** tab, Curves.
+Then tell the user the run's name and that it is in the **LlamaFactory** tab's task list, where its curves open with it.
+
+### Sharing the runs root with the workbench
+
+The user starts runs from the workbench too, and its runs follow the same conventions as yours, so either of you can read the other's:
+
+- **One runs root.** Every run is a folder under `runsRoot`, its `output_dir`, never reused: a new attempt gets a new name. The workbench's Retrain does the same (`<run>-2`, …).
+- **`config.yaml`** in the folder is the config the run started with. The workbench writes it for its runs; you write it for yours. Its Retrain starts from it, so keep it plain flat `key: value` LlamaFactory YAML when you can — the workbench's form edits only that.
+- **`running_log.txt` and the exit marker.** Every launch sends LlamaFactory's output there and appends `llamafactory-cli exited with status N`. A run the workbench stops gets `llamafactory-cli was stopped from the LlamaFactory workbench`.
+- **`launch.json`** in a workbench run's folder says how it started (runner, GPUs, image, container); it is information, not a control.
+- **Containers.** The workbench's are named `lf-<run>-<6 hex>`; yours `lf-<run>`. Both carry the `penguin.llamafactory.run` label.
+- **GPUs.** The workbench queues a run whose GPUs are busy — with its own runs or any other process — and starts it when they free. Check `$LF runs` and `$LF check` before you take a GPU, so you do not start on one a queued run is waiting for without telling the user.
+- **When the workbench asks you** (its 「AI 帮我配置」, 「让 AI 看看」 or 「让 AI 准备环境」 buttons start a turn with you), its message says exactly what to write and where — a config in its drafts folder, or a ready machine. Do what it asks and do not start training then: the user starts the run with the 开始训练 (Start training) button.
 
 ## 6. Follow it
 
@@ -112,10 +125,11 @@ prints a line whenever the run moves (status, step, loss, best eval loss, time l
 
 | status | meaning |
 | --- | --- |
-| `running` | no results yet, and the run wrote something in the last 10 minutes (downloading and preprocessing count) |
+| `queued` | started from the workbench, waiting for its GPUs |
+| `running` | its container or process is alive; for a run the workbench cannot see, no results yet and something written in the last 10 minutes (downloading and preprocessing count) |
 | `done` | LlamaFactory saved its results, or exited with status 0 |
 | `failed` | the log ends in an error, or LlamaFactory exited with another status; `statusDetail` is the error line |
-| `stopped` | no results, no error, and nothing written for 10 minutes: the process went away (killed, out of host memory, a container removed) |
+| `stopped` | stopped from the workbench, or no results, no error and the process went away (killed, out of host memory, a container removed) |
 
 ## 7. Predict, evaluate, export, serve
 
@@ -147,6 +161,6 @@ If the cause is none of these, stop and report the run's name, the error line an
 
 ## Rules
 
-- The workbench only reads. Never edit a run's files after it started, and never delete a run unless the user asks.
+- Never edit a run's files after it started — yours or the workbench's — and never delete or stop a run unless the user asks.
 - Paths come from `$LF paths`; datasets and code stay outside the runs root.
 - Never print or write a token or key: not in a YAML, not in a command line you echo, not in a log.

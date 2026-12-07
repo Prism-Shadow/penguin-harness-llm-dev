@@ -1,8 +1,8 @@
 /**
- * The only way the handler touches the disk: read-only, below the runs root, never through a
- * link, and never more than a cap.
+ * How the handler reads the disk: below a root it owns, never through a link, and never more than
+ * a cap. Its few writes follow the same rules (./safe-write.ts).
  *
- * The Agent's commands write the runs root, so a path there is never trusted: every component
+ * The Agent's commands write these folders, so a path there is never trusted: every component
  * from the root down is `lstat`ed and a link anywhere refuses the path, and a path that would
  * leave the root is refused before anything is read. A file is then opened without following a
  * link (O_NOFOLLOW) and without blocking (O_NONBLOCK: a FIFO put in its place cannot hang the
