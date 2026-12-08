@@ -1,0 +1,19 @@
+{
+  "layout": "step-big-prompt",
+  "copy": {
+    "do-label": "DO THIS",
+    "see-label": "YOU SHOULD SEE",
+    "check-label": "IF NOT",
+    "prompt-label": "TYPE THIS",
+    "headline": "A6 · Let that Agent install the LlamaFactory plugin",
+    "do": "Start a chat with LlamaFactory Lab\nSend the message below",
+    "prompt": "Install this PenguinHarness plugin on yourself (this agent): https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.3.0/penguinharness-use-llamafactory-0.3.0.tgz",
+    "see": "TODO(remote): what the chat shows when the plugin is in.",
+    "check": "TODO(remote): the China-network fallback."
+  },
+  "speaker_notes": "Step A6. The plugin adds the LlamaFactory workbench and the use-llamafactory Skill. Installed through the Agent that runs on the GPU server, it lands on that server, where the training happens; a link install from the Plugins page would land on this computer instead. TODO(remote): the route the remote-machine run found working, what the reader sees, and the fallback on a China network, where the server downloads the .tgz itself and a GitHub link may fail.",
+  "images": {
+    "logo": "prismshadow-violet.png",
+    "shot": "a-machine-plugin-en.png"
+  }
+}

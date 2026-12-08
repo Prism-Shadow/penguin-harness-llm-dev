@@ -1,0 +1,17 @@
+{
+  "copy": {
+    "do-label": "操作",
+    "see-label": "你应该看到",
+    "check-label": "不一样？",
+    "prompt-label": "输入这段话",
+    "headline": "A6 · 让这个 Agent 安装 LlamaFactory 插件",
+    "do": "给 LlamaFactory Lab 新建对话\n发送下面这段话",
+    "prompt": "请把这个 PenguinHarness 插件安装到你自己（当前 Agent）身上：https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.3.0/penguinharness-use-llamafactory-0.3.0.tgz",
+    "see": "TODO(remote)：插件装好后对话里显示什么。",
+    "check": "TODO(remote)：国内网络的备用方法。"
+  },
+  "speaker_notes": "第 A6 步。插件提供 LlamaFactory 工作台和 use-llamafactory 这个 Skill。通过运行在显卡服务器上的 Agent 来安装，插件就装在那台服务器上，也就是真正训练的地方；而在插件页用链接导入，插件会装在你这台电脑上。TODO(remote)：按远程机器的实测结果补全可用的安装方式、读者会看到什么，以及国内网络下的备用方法（服务器自己下载 .tgz，GitHub 链接可能失败）。",
+  "images": {
+    "shot": "a-machine-plugin-zh.png"
+  }
+}

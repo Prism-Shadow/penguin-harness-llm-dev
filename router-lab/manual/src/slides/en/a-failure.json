@@ -3,14 +3,13 @@
   "copy": {
     "do-label": "DO THIS",
     "see-label": "YOU SHOULD SEE",
-    "check-label": "IF IT LOOKS DIFFERENT",
-    "headline": "A13 · When a run fails, let AI look at it",
-    "do": "Open the failed run in Tasks\nRead the error at the top\nClick Let AI look at it, then Retrain with the fix",
-    "see": "AI names the cause, here a misspelled template, qwen3.5 instead of qwen3_5, and prepares a corrected configuration.",
-    "check": "AI changed nothing (for example the GPU was busy): free the GPU and click Retrain yourself.",
-    "caption": "A run with a typo in the template, and AI's diagnosis."
+    "check-label": "IF NOT",
+    "headline": "A11 · When a run fails, let AI look at it",
+    "do": "Failed run: click Let AI look at it\nThen click Retrain with the fix",
+    "see": "The cause in plain words, here a misspelled template, and a fixed config.",
+    "check": "Nothing to fix, say the GPU was busy: free it and retrain."
   },
-  "speaker_notes": "Step A13. Runs fail; the workbench helps you recover. It translates the most common errors into plain words, here an unknown template. Let AI look at it reads the log and the configuration, explains the cause in a sentence and prepares a fixed configuration; Retrain with the fix opens it in the form for you to start. We made this mistake on purpose.",
+  "speaker_notes": "Step A11. Look at this before the curves: if a run fails, this is what you see right after Start. The workbench turns the most common errors into plain words, here an unknown template. Let AI look at it reads the log and the configuration, explains the cause in a few lines and prepares a fixed configuration; Retrain with the fix opens it in the form for you to start. Analyze again asks once more. We made this mistake on purpose: the template is qwen3_5, not qwen3.5.",
   "images": {
     "logo": "prismshadow-violet.png",
     "shot": "a-failure-en.png"

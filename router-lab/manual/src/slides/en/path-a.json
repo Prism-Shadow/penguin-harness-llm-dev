@@ -3,10 +3,10 @@
   "copy": {
     "part": "A",
     "headline": "Do it in the desktop app",
-    "subhead": "Install, add a key and the LlamaFactory plugin, then train and evaluate without typing a command.",
-    "contents": "Install the app and add your AI key: pages {{page:a-download}} to {{page:a-model-key}}\nAdd the plugin and an Agent, open the workbench: pages {{page:a-install-plugin}} to {{page:a-open-workbench}}\nUpload the data, configure with AI, train: pages {{page:a-upload-data}} to {{page:a-curves}}\nEvaluate, fix a failed run, compare two runs: pages {{page:a-evaluate}} to {{page:a-retrain-compare}}"
+    "subhead": "You click only what you must: install, the key, the GPU server and Start. The Agent does the rest.",
+    "contents": "Install the app and add your AI key: pages {{page:a-download}} to {{page:a-model-key}}\nConnect the GPU server, create the Agent, add the plugin: pages {{page:a-machine}} to {{page:a-plugin}}\nLet the Agent bring the data and configure, then start: pages {{page:a-open-workbench}} to {{page:a-start-run}}\nFix a failed run, read the curves, evaluate, compare: pages {{page:a-failure}} to {{page:a-retrain-compare}}"
   },
-  "speaker_notes": "Path A, the desktop app. Fourteen short steps, each on one page with what to do, what you should see and what to do if it looks different. The screenshots come from PenguinHarness 0.2.21; the desktop app shows the same screens as the Web App in a browser.",
+  "speaker_notes": "Path A, the desktop app: fourteen short steps, one per page, and one optional step. You click only what you must: installing the app, the first start, the AI key, connecting the GPU server and pressing Start. Placing the datasets, configuring the run, preparing the environment, evaluating and comparing are requests to the Agent, and each page shows the words to type. The screenshots come from PenguinHarness 0.2.21 with use-llamafactory 0.3.0; the desktop app shows the same screens as the Web App in a browser.",
   "images": {
     "logo": "prismshadow-white.png"
   }

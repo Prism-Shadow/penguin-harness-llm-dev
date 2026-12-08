@@ -14,9 +14,9 @@
       "slides": [
         "cover",
         "what-you-build",
-        "three-moves",
-        "the-tools",
+        "how-we-evaluate",
         "what-you-need",
+        "downloads",
         "pick-a-path"
       ]
     },
@@ -31,16 +31,17 @@
         "a-download",
         "a-first-start",
         "a-model-key",
-        "a-install-plugin",
-        "a-create-agent",
+        "a-machine",
+        "a-machine-agent",
+        "a-plugin",
         "a-open-workbench",
-        "a-upload-data",
-        "a-configure",
-        "a-check-settings",
+        "a-work-folder",
+        "a-prepare-data",
+        "a-check-plan",
         "a-start-run",
+        "a-failure",
         "a-curves",
         "a-evaluate",
-        "a-failure",
         "a-retrain-compare"
       ]
     },
@@ -57,9 +58,7 @@
         "b-plugin-agent",
         "b-get-repo",
         "b-train-chat",
-        "b-evaluate",
-        "b-follow",
-        "b-scripts"
+        "b-evaluate"
       ]
     },
     {

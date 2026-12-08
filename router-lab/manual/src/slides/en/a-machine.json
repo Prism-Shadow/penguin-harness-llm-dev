@@ -1,0 +1,17 @@
+{
+  "layout": "step-big",
+  "copy": {
+    "do-label": "DO THIS",
+    "see-label": "YOU SHOULD SEE",
+    "check-label": "IF NOT",
+    "headline": "A4 · Connect the remote GPU server",
+    "do": "Open Machines → Add machine → Fill in by hand\nGive a name, the address, the user and the port; click Add",
+    "see": "my-gpu-server shows as connected.",
+    "check": "The GPU is in this computer? Skip this step."
+  },
+  "speaker_notes": "Step A4, only when the GPU is in another computer. TODO(remote): the exact fields, what the server needs (SSH login by key, what PenguinHarness installs there) and how long connecting takes, from the remote-machine run. Once the server shows as connected, the next two steps create the Agent on it and let that Agent install the plugin, so the plugin lands on the server where the training runs.",
+  "images": {
+    "logo": "prismshadow-violet.png",
+    "shot": "a-machine-add-en.png"
+  }
+}

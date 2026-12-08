@@ -2,15 +2,14 @@
   "copy": {
     "do-label": "操作",
     "see-label": "你应该看到",
-    "check-label": "如果不一样",
-    "headline": "A6 · 打开 LlamaFactory 工作台",
-    "do": "打开应用中心，点 LlamaFactory\n等卡片下方那一行检查完毕\n如果提示缺少什么，点让 AI 准备环境",
-    "see": "那一行列出你的显卡和 Docker 里的 LlamaFactory 镜像，开始训练按钮变成深色。",
-    "check": "准备环境要构建或下载 9 到 13 GB 的镜像，可能需要 15 分钟，请保持软件打开。",
-    "caption": "工作台：上方写想训练什么，卡片下方是机器检查。"
+    "check-label": "不一样？",
+    "headline": "A7 · 打开 LlamaFactory 工作台",
+    "do": "打开应用中心，点 LlamaFactory\n看卡片下方那一行",
+    "see": "列出显卡和 LlamaFactory 镜像，开始训练按钮可用。",
+    "check": "提示缺少什么？点让 AI 准备环境，约 15 分钟。"
   },
-  "speaker_notes": "第 A6 步。工作台每次打开都会检查机器：显卡、Docker，以及一个能在这些显卡上运行的 LlamaFactory 镜像。RTX 50 系列显卡用官方镜像太旧，Agent 会用插件自带的 Dockerfile 构建一个 CUDA 12.8 的镜像。点一次「让 AI 准备环境」然后等待；那一行显示出显卡和镜像，就可以开始了。",
+  "speaker_notes": "第 A7 步。工作台每次打开都会检查机器：显卡、Docker，以及一个能在这些显卡上运行的 LlamaFactory 镜像。缺少什么时，开始训练按钮不可用，那一行会说明缺什么，「让 AI 准备环境」会让 Agent 拉取或构建镜像；RTX 50 系列显卡用官方镜像太旧，它会用插件自带的 Dockerfile 构建一个 CUDA 12.8 的镜像。点一次然后保持软件打开，大约需要 15 分钟。那一行显示出显卡和镜像，就可以开始了。用远程服务器时，这一行显示的是那台服务器的显卡。",
   "images": {
-    "shot": "a-workbench-zh.png"
+    "shot": "a-launch-zh.png"
   }
 }

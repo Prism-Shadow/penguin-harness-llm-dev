@@ -5,7 +5,7 @@
     "subhead": "The six problems you are most likely to meet on path B, and what to do.",
     "footnote": "penguin --help and penguin <command> --help list every option."
   },
-  "speaker_notes": "And the common problems on path B. Two are worth remembering. The server, not your shell, makes the model calls and starts the training, so environment variables such as HF_ENDPOINT must be set where penguin server runs. And a run lives in Docker, not in your SSH session, so closing the terminal does not stop it.",
+  "speaker_notes": "And the common problems on path B. Two are worth remembering. The server, not your shell, makes the model calls, downloads plugins and starts the training, so network settings such as HF_ENDPOINT must be set where penguin server runs. And a run lives in Docker, not in your SSH session, so closing the terminal does not stop it; to stop one, ask the Agent, or run docker stop lf- followed by the run's name.",
   "images": {
     "logo": "prismshadow-violet.png"
   },
@@ -23,13 +23,13 @@
       ],
       [
         "Server error 503 on the first command",
-        "The server was started by that command and is not ready yet",
-        "Wait a few seconds and run it again, or start penguin server first"
+        "The server is still starting",
+        "Wait a few seconds and run it again"
       ],
       [
-        "plugin install: error 400 on a .tgz",
-        "A file path is not accepted",
-        "Unpack it with tar -xzf and install the ./package folder"
+        "plugin install: the download fails",
+        "The server cannot reach GitHub, common in mainland China",
+        "Download the .tgz elsewhere, copy it over, tar -xzf it, install ./package"
       ],
       [
         "Docker: permission denied",

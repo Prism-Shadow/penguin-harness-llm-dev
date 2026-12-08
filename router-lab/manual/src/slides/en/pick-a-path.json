@@ -2,22 +2,22 @@
   "layout": "fork",
   "copy": {
     "headline": "Pick your path",
-    "subhead": "Both train the same router with the same recipe. Choose by how you reach the GPU machine.",
+    "subhead": "Both train the same small model with the same recipe; they differ in how you work.",
     "path-a-label": "PATH A · FROM PAGE {{page:path-a}}",
     "path-a-title": "Desktop app, visual",
-    "path-a-for": "You sit at the GPU computer, with a screen\nYou prefer clicking to typing commands\nYou want to watch the curves while it trains",
+    "path-a-for": "You prefer clicking and watching the curves\nThe GPU is in this computer, or in a server you reach over SSH",
     "path-a-uses-label": "YOU USE",
-    "path-a-uses": "The PenguinHarness desktop app and its LlamaFactory workbench.",
-    "path-a-note": "The desktop app trains on the computer it runs on: install it on the Linux GPU machine.",
+    "path-a-uses": "The PenguinHarness desktop app and its LlamaFactory workbench; a remote server joins through Machines.",
+    "path-a-note": "On a Mac or Windows laptop? Connect the GPU server in step A4.",
     "path-b-label": "PATH B · FROM PAGE {{page:path-b}}",
     "path-b-title": "Command line only",
-    "path-b-for": "The GPU is in a server you reach over SSH\nThe server has no screen or desktop\nYou are fine typing a few commands",
+    "path-b-for": "You only have SSH; the server has no desktop\nYou are fine typing a few commands",
     "path-b-uses-label": "YOU USE",
     "path-b-uses": "The penguin command line; you chat with the Agent in the terminal.",
-    "path-b-note": "On a Mac or Windows laptop? Use path B to train on a remote Linux GPU server.",
+    "path-b-note": "It ends with a quick evaluation on 50 test questions.",
     "footnote": "Both paths end on the same results pages, from page {{page:results}}."
   },
-  "speaker_notes": "Now choose. If you sit in front of the GPU computer and like buttons, take path A: everything happens in the desktop app's workbench and you see the curves live. If the GPU is in a server room and you only have SSH, take path B: you install the command line and ask the Agent to do the work in a terminal chat. Mac and Windows users take path B too, because training has to happen on the Linux machine with the GPU.",
+  "speaker_notes": "Now choose. Take path A if you like buttons and curves: everything happens in the desktop app and its workbench. The GPU can be in the computer you sit at, or in a server you reach over SSH: the app connects that server under Machines, and the Agent and the training then run there. This is the usual setup with a Mac or Windows laptop. Take path B if you only have SSH and no desktop: you install the command line on the server and ask the Agent to do the work in a terminal chat; it ends with a quick evaluation on 50 test questions to keep it short and cheap.",
   "images": {
     "logo": "prismshadow-violet.png"
   }

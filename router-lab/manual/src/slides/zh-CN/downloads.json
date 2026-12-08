@@ -1,0 +1,20 @@
+{
+  "copy": {
+    "headline": "安装时会下载这四样",
+    "subhead": "准备阶段的 30 到 60 分钟主要花在这四项下载上；每项只下载一次。",
+    "number-1": "0.35 GB",
+    "label-1": "PenguinHarness 应用",
+    "body-1": "桌面端或命令行，按系统不同为 0.3 到 0.4 GB。",
+    "number-2": "9.4 GB",
+    "label-2": "LlamaFactory Docker 镜像",
+    "body-2": "RTX 50 系列显卡要用 CUDA 12.8 镜像，约 13.6 GB。镜像解压后占 26.5 到 38 GB 磁盘。",
+    "number-3": "1.7 GB",
+    "label-3": "Qwen3.5-0.8B 模型权重",
+    "body-3": "第一次训练时由 LlamaFactory 从 Hugging Face 下载。",
+    "number-4": "12 MB",
+    "label-4": "代码和数据",
+    "body-4": "实验仓库。第一次评估时还会装一个约 340 MB 的 Python 环境。",
+    "footnote": "大小在实验用的服务器上实测（2026 年 12 月）。用远程显卡服务器时，除应用外都下载到那台服务器上。"
+  },
+  "speaker_notes": "准备阶段具体下载什么。第一是 PenguinHarness 应用本身，约三分之一 GB。第二是最大的一项：LlamaFactory 的 Docker 镜像，一个装好 LlamaFactory、PyTorch 和 CUDA、可以直接运行的打包环境。官方镜像下载约 9.4 GB；RTX 50 系列显卡需要为 CUDA 12.8 构建的镜像，约 13.6 GB，工作台的「让 AI 准备环境」会替你构建。解压后，在我们的服务器上官方镜像占 26.5 GB，CUDA 12.8 镜像占 38 GB。第三是模型：Qwen3.5-0.8B 的权重 1.7 GB，第一次开始训练时从 Hugging Face 下载。最后是代码和数据：克隆仓库只有 12 MB，第一次评估时会建一个约 340 MB 的 Python 环境。这些都只下载一次，之后的训练直接复用。如果显卡在远程服务器上，只有应用会下载到你的电脑上。"
+}

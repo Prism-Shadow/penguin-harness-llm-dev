@@ -5,7 +5,7 @@
     "subhead": "The six problems you are most likely to meet on path A, and what to do.",
     "footnote": "Still stuck? Click Let AI look at it on a failed run, or ask the LlamaFactory Lab Agent in a chat."
   },
-  "speaker_notes": "The most common problems on path A. Most of them are about the machine, not the app: the GPU driver, Docker and its NVIDIA toolkit, and network access to Hugging Face and GitHub. The workbench's machine check on the launch page tells you which one is missing. For Hugging Face in mainland China, a mirror solves it: start the app with HF_ENDPOINT set, and the workbench passes it to every run.",
+  "speaker_notes": "The most common problems on path A. Most of them are about the machine, not the app: the GPU driver, Docker and its NVIDIA toolkit, the SSH connection to a remote server, and network access to Hugging Face and GitHub. The workbench's machine check under the cards tells you which one is missing. For Hugging Face in mainland China, a mirror solves it: the server that starts the runs needs HF_ENDPOINT set, and the workbench passes it to every run. TODO(remote): the remote-server rows follow the remote-machine run.",
   "images": {
     "logo": "prismshadow-violet.png"
   },
@@ -17,19 +17,19 @@
         "What to do"
       ],
       [
-        "The Agent stops and asks Allow or Deny",
-        "A command matched a safety rule, for example one that deletes files",
-        "Read the command; allow it if it only touches the repository or /tmp"
-      ],
-      [
         "Models row says Not connected",
         "The key is mistyped or has no balance",
         "Paste the key again; check the balance on the provider's site"
       ],
       [
-        "Plugin install fails",
-        "This computer cannot reach GitHub",
-        "Download the .tgz in a browser; give its path on the Agent tab"
+        "The server never shows as connected",
+        "TODO(remote)",
+        "TODO(remote)"
+      ],
+      [
+        "The plugin download fails",
+        "The server cannot reach GitHub, common in mainland China",
+        "TODO(remote)"
       ],
       [
         "No GPU or no Docker under the cards",
@@ -44,7 +44,7 @@
       [
         "Run fails: model download",
         "Hugging Face is unreachable",
-        "Start the app with HF_ENDPOINT=https://hf-mirror.com set"
+        "Set HF_ENDPOINT=https://hf-mirror.com where the server starts"
       ]
     ]
   }

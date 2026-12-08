@@ -1,0 +1,17 @@
+{
+  "layout": "step-big",
+  "copy": {
+    "do-label": "DO THIS",
+    "see-label": "YOU SHOULD SEE",
+    "check-label": "IF NOT",
+    "headline": "A9 · Check the data and the plan",
+    "do": "Click the Dataset card: router_train and router_val sit in My datasets\nA sparkle marks each card the AI changed",
+    "see": "router_train with 800 rows and router_val with 200, both Alpaca.",
+    "check": "A value is wrong: click its card and change it, or open More settings."
+  },
+  "speaker_notes": "Step A9. Always look before you start. The dataset card opens a small file tree of two folders: LlamaFactory's demo data, and My datasets, where the Agent put your two files, each with its row count and format. Alpaca is simply the name of the instruction, input, output format: each row is an instruction, the question, and the score the model should answer. More settings under the cards holds the rest, learning rate, cutoff, batch and accumulation, and the YAML LlamaFactory will read: check that eval_dataset is router_val and save_steps is 25, so the run reports a validation loss and saves a checkpoint every 25 steps for the evaluation to choose from.",
+  "images": {
+    "logo": "prismshadow-violet.png",
+    "shot": "a-dataset-tree-en.png"
+  }
+}

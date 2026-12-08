@@ -1,18 +1,19 @@
 {
   "layout": "cover",
   "copy": {
-    "headline": "Train a difficulty router",
-    "positioning": "A step-by-step lab manual: fine-tune Qwen3.5-0.8B with LlamaFactory so it sends only the hard questions to the expensive model.",
-    "footer-left": "Router Lab · Lab manual",
+    "headline": "Train a small model that picks the right model",
+    "positioning": "It reads each question and judges how hard it is: hard ones go to the strong, expensive hy4, easy ones to the cheap hy4-flash. You fine-tune Qwen3.5-0.8B with LlamaFactory, step by step.",
+    "footer-left": "Router Lab · Lab manual v1.1",
     "footer-center": "Two paths: desktop app or command line",
     "footer-right": "December 2026"
   },
-  "speaker_notes": "Welcome. In this lab you train a small model, Qwen3.5-0.8B, to judge how hard a question is, and use that judgement to decide which of two AI models should answer it. You can follow it in the desktop app by clicking, or on a server through the command line; both reach the same result. Every screen and every output in this manual comes from a real run.",
+  "speaker_notes": "Welcome. In this lab you train a small model, Qwen3.5-0.8B, to judge how hard a question is, and use that judgement to pick which of two AI models answers it: the strong hy4 for hard questions, the cheap hy4-flash for easy ones. The repository calls it the router; this manual calls it the small model that picks the model. You can follow the lab in the desktop app, with the GPU in your computer or in a remote server, or on a server through the command line; both paths reach the same result. Every screen and every output in this manual comes from a real run. This is version 1.1: one step per page, the Agent does more of the work, and remote GPU servers are covered.",
   "images": {
     "logo": "prismshadow-white.png",
     "wave": "cover-wave.png"
   },
   "font_points": {
-    "headline": 46
+    "headline": 40,
+    "positioning": 20
   }
 }

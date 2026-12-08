@@ -2,8 +2,8 @@
   "copy": {
     "part": "A",
     "headline": "在桌面端完成实验",
-    "subhead": "安装、填密钥、装 LlamaFactory 插件，然后不敲命令完成训练和评估。",
-    "contents": "安装桌面端并填入 AI 密钥：第 {{page:a-download}} 到 {{page:a-model-key}} 页\n装插件、建 Agent、打开工作台：第 {{page:a-install-plugin}} 到 {{page:a-open-workbench}} 页\n上传数据、让 AI 配置、开始训练：第 {{page:a-upload-data}} 到 {{page:a-curves}} 页\n评估、修复失败的训练、对比两次训练：第 {{page:a-evaluate}} 到 {{page:a-retrain-compare}} 页"
+    "subhead": "只有安装、填密钥、连服务器和点开始需要你动手，其余交给 Agent。",
+    "contents": "安装桌面端，填 AI 密钥：第 {{page:a-download}} 到 {{page:a-model-key}} 页\n连接显卡服务器、建 Agent、装插件：第 {{page:a-machine}} 到 {{page:a-plugin}} 页\n让 Agent 放好数据、配置训练，然后开始：第 {{page:a-open-workbench}} 到 {{page:a-start-run}} 页\n修复失败的训练、看曲线、评估、对比：第 {{page:a-failure}} 到 {{page:a-retrain-compare}} 页"
   },
-  "speaker_notes": "路径 A，桌面端。一共十四个小步骤，每页一步，写明要做什么、应该看到什么、不一样时怎么办。截图来自 PenguinHarness 0.2.21；桌面端的界面和在浏览器里打开的 Web App 完全相同。"
+  "speaker_notes": "路径 A，桌面端：一共十四个小步骤，每页一步，另有一个可选步骤。需要你亲手点的只有：安装软件、第一次启动、填 AI 密钥、连接显卡服务器和点开始训练。放数据集、配置训练、准备环境、评估和对比都交给 Agent，每页都写明要输入的话。截图来自 PenguinHarness 0.2.21 和 use-llamafactory 0.3.0；桌面端的界面和在浏览器里打开的 Web App 完全相同。"
 }

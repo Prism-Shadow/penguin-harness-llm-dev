@@ -1,0 +1,24 @@
+{
+  "layout": "numbers-4",
+  "copy": {
+    "headline": "What setting up downloads",
+    "subhead": "The 30 to 60 minutes of setup go mostly to these four downloads; each happens once.",
+    "number-1": "0.35 GB",
+    "label-1": "The PenguinHarness app",
+    "body-1": "Desktop app or command line: 0.3 to 0.4 GB, depending on the system.",
+    "number-2": "9.4 GB",
+    "label-2": "The LlamaFactory Docker image",
+    "body-2": "RTX 50 series cards need the CUDA 12.8 image: about 13.6 GB. Unpacked, an image takes 26.5 to 38 GB of disk.",
+    "number-3": "1.7 GB",
+    "label-3": "The Qwen3.5-0.8B weights",
+    "body-3": "LlamaFactory fetches them from Hugging Face on the first run.",
+    "number-4": "12 MB",
+    "label-4": "The code and the data",
+    "body-4": "The experiment's repository. The first evaluation also sets up a Python environment of about 340 MB.",
+    "footnote": "Sizes measured on the lab's server in December 2026. With a remote GPU server, everything but the app lands on that server."
+  },
+  "speaker_notes": "What the setup actually downloads. First the PenguinHarness app itself, about a third of a gigabyte. Second, the biggest: the LlamaFactory Docker image, a packaged environment with LlamaFactory, PyTorch and CUDA ready to run. The official image is a 9.4 GB download; RTX 50 series cards need an image built for CUDA 12.8, about 13.6 GB, which the workbench's Let AI prepare it builds for you. Once unpacked, Docker keeps 26.5 GB for the official image and 38 GB for the CUDA 12.8 one on our server. Third, the model: Qwen3.5-0.8B's weights, 1.7 GB, fetched from Hugging Face the first time a run starts. Last, the code and the data: the repository is a 12 MB clone, and the first evaluation creates a Python environment of about 340 MB. All of this happens once; later runs reuse it. If the GPU is in a remote server, only the app comes to your computer.",
+  "images": {
+    "logo": "prismshadow-violet.png"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "copy": {
+    "do-label": "操作",
+    "see-label": "你应该看到",
+    "check-label": "不一样？",
+    "headline": "A9 · 核对数据集和方案",
+    "do": "点数据集卡片：router_train 和 router_val 在「我的数据集」里\n带星标的卡片是 AI 改过的项",
+    "see": "router_train 800 条、router_val 200 条，格式都是 Alpaca。",
+    "check": "数值不对：点那张卡片自己改，或打开更多参数。"
+  },
+  "speaker_notes": "第 A9 步。开始前一定要看一眼。数据集卡片会展开一个小文件树，里面有两个文件夹：LlamaFactory 示例数据，以及「我的数据集」，也就是 Agent 放进去的两个文件，各自标出条数和格式。Alpaca 只是「指令、输入、输出」这种格式的名字：每条数据是一句指令、一道题，以及模型应该给出的分数。卡片下方的更多参数里是其余设置，包括学习率、截断长度、批大小和梯度累积，以及 LlamaFactory 将要读取的 YAML：确认 eval_dataset 是 router_val、save_steps 是 25，这样训练会报告验证损失，并每 25 步保存一个检查点，供评估时挑选。",
+  "images": {
+    "shot": "a-dataset-tree-zh.png"
+  }
+}

@@ -1,15 +1,14 @@
 {
   "copy": {
     "window": "you@my-gpu-server: ~",
-    "terminal": "$ penguin config model add --provider deepseek --model-id deepseek-flash \\\n    --api-key sk-... --set-default\nAdded model (provider=deepseek, model_id=deepseek-flash). Default model:\n  (provider=deepseek, model_id=deepseek-flash)\n\n$ penguin config model list\nModels:\n* deepseek  deepseek-flash  vision=Y  api_key=****xxxx\n\n# In a second SSH window (or a tmux pane), and leave it running:\n$ penguin server\npenguin-server started: http://localhost:7364\nData root: /home/you/.penguin/data\n...           (a first-login link for the Web App; path B does not need it)\n\n# Back in the first window:\n$ penguin server status\n{\"running\":true,\"port\":7364,\"pid\":1701080,...}",
+    "terminal": "$ penguin config model add --provider deepseek --model-id deepseek-flash \\\n    --api-key sk-... --set-default\nAdded model (provider=deepseek, model_id=deepseek-flash).\nDefault model: (provider=deepseek, model_id=deepseek-flash)\n\n$ penguin config model list\nModels:\n* deepseek  deepseek-flash  vision=Y  api_key=****xxxx\n\n# In a second SSH window (or a tmux pane), and leave it running:\n$ penguin server\npenguin-server started: http://localhost:7364\nData root: /home/you/.penguin/data\n...           (a first-login link for the Web App; path B does not need it)\n\n# Back in the first window:\n$ penguin server status\n{\"running\":true,\"port\":7364,\"pid\":425997,\"machineId\":\"<id>\"}",
     "do-label": "操作",
     "see-label": "你应该看到",
-    "check-label": "如果不一样",
+    "check-label": "不一样？",
     "headline": "B2 · 填入 AI 密钥并启动服务",
-    "do": "一条命令添加模型和密钥\n列出模型，确认添加成功\n在第二个 SSH 窗口或 tmux 面板里运行 penguin server，并让它一直运行",
-    "see": "Added model；密钥只显示最后四位；然后是 penguin-server started。",
-    "check": "刚启动后的第一条命令提示 Server error 503？等几秒再运行一次。",
-    "caption": "真实输出；密钥和登录令牌已遮盖。"
+    "do": "一条命令添加模型和密钥\n在第二个 SSH 窗口或 tmux 面板里运行 penguin server",
+    "see": "Added model，密钥只显示最后四位；然后是 penguin-server started。",
+    "check": "刚启动就报 Server error 503？等几秒再试。"
   },
   "speaker_notes": "第 B2 步。一条命令就把模型和密钥存进项目配置；列表里只显示密钥的最后四位。服务端是真正干活的部分：它运行 Agent，也负责启动训练容器。让它在第二个窗口或 tmux 面板里一直运行，这样 SSH 断开也不受影响。它打印的登录链接是给 Web App 用的，路径 B 用不到。"
 }

@@ -3,14 +3,13 @@
   "copy": {
     "do-label": "DO THIS",
     "see-label": "YOU SHOULD SEE",
-    "check-label": "IF IT LOOKS DIFFERENT",
-    "headline": "A10 · Start training and watch the task list",
-    "do": "Click Start training\nOpen Tasks: your run is at the top, with a progress bar and time left\nClick a run to open its curves",
-    "see": "Running, then Done after about 5 minutes; the loss column falls from about 1.3 to under 0.2.",
-    "check": "Waiting for GPU 0 means another run holds that GPU; it starts by itself when the GPU is free.",
-    "caption": "Three runs: one waiting, one running, one done."
+    "check-label": "IF NOT",
+    "headline": "A10 · Press Start training, then watch Tasks",
+    "do": "Click Start training\nOpen Tasks: your run is at the top",
+    "see": "Running, then Done after about 5 minutes; the loss falls from about 1.3 to under 0.2.",
+    "check": "Waiting for GPU 0: another run holds it; yours starts when it is free."
   },
-  "speaker_notes": "Step A10. Start training, then open Tasks. Every run, whether you started it or the Agent did, appears here with its status, progress and latest loss. Here a second run is training and a third is waiting for the same GPU; the workbench queues runs instead of letting them fight over memory. Our base-1 run took four and a half minutes on one RTX 5090.",
+  "speaker_notes": "Step A10, the one button only you press. Start training, then open Tasks. Every run, whether you started it or the Agent did, appears here with its status, progress, time left and latest loss. In this screenshot a second run is training and a third waits for the same GPU: the workbench queues runs instead of letting them fight over memory. Our base-1 run took four and a half minutes on one RTX 5090. A run keeps going if you close the app; it lives in a Docker container.",
   "images": {
     "logo": "prismshadow-violet.png",
     "shot": "a-tasks-en.png"

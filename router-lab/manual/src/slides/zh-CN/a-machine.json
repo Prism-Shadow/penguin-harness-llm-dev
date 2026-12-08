@@ -1,0 +1,15 @@
+{
+  "copy": {
+    "do-label": "操作",
+    "see-label": "你应该看到",
+    "check-label": "不一样？",
+    "headline": "A4 · 连接远程显卡服务器",
+    "do": "打开机器页 → 添加机器 → 手动填写\n填名称、地址、用户名和端口，点添加",
+    "see": "my-gpu-server 显示为已连接。",
+    "check": "显卡就在这台电脑上？跳过这一步。"
+  },
+  "speaker_notes": "第 A4 步，只在显卡在另一台电脑上时需要。TODO(remote)：具体字段、服务器需要什么（用密钥 SSH 登录、PenguinHarness 会在那里装什么）、连接要多久，按远程机器的实测结果补全。服务器显示已连接后，接下来两步先在它上面创建 Agent，再让这个 Agent 安装插件，这样插件就装在真正训练的那台服务器上。",
+  "images": {
+    "shot": "a-machine-add-zh.png"
+  }
+}
