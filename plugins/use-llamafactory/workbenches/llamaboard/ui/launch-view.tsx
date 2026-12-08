@@ -137,7 +137,8 @@ export function LaunchView({
     };
   }, [aiModel]);
 
-  // The handler's check of what would start, a moment after each change.
+  // The handler's check of what would start, a moment after each change — of the form, or of the
+  // machine (an image check that finishes changes what the demo data may do).
   useEffect(() => {
     const t = setTimeout(() => {
       post<{ problems: Problem[] }>("/config/check", { yaml: state.yaml, name, gpus: state.gpus }).then(
@@ -146,7 +147,7 @@ export function LaunchView({
       );
     }, 400);
     return () => clearTimeout(t);
-  }, [state.yaml, name, state.gpus.join(",")]);
+  }, [state.yaml, name, state.gpus.join(","), env?.ready ?? null, env?.builtinDatasets ?? null]);
 
   // A turn that ends with a draft fills the plan — once (launch-state.ts); the Agent may have
   // brought in a dataset too, so the picker reads the folder again.

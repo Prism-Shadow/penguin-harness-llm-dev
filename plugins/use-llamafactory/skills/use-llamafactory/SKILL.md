@@ -22,6 +22,8 @@ $LF watch <run> 60   # follow one run until it ends (60 minutes at most)
 $LF log <run> 80     # the end of its running_log.txt
 ```
 
+If `node` is not on PATH — a GPU server PenguinHarness installed through Machines carries its own Node at `~/.penguin/node/bin/node` and does not put it on PATH — use that Node instead: `LF="$HOME/.penguin/node/bin/node <this skill directory>/scripts/lf.mjs"`.
+
 ## 1. Where runs go
 
 Run `$LF paths` and use the `runsRoot` it prints, exactly; never work a path out from the Environment block, guess one, or reuse one from an earlier conversation. Everything the workbench keeps is in one **work folder** (`workDir`): `runs/`, `datasets/` and `drafts/`. It is the workbench's own data folder unless the user chose another in the workbench's settings (the gear in its header) — a larger disk, say — and it can change between conversations, so ask `$LF paths` each time. A **run** is one folder `<runsRoot>/<run>/`, and that folder is the run's LlamaFactory `output_dir`. The workbench lists every folder under the runs root as a run.

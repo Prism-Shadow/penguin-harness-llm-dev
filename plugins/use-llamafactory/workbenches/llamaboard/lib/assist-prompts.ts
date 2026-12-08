@@ -86,7 +86,9 @@ function addingData(places: Places): string {
   return [
     "When the user asks for data that is not listed above (a Hugging Face dataset, a file at a URL or on this machine, data you generate), bring it in yourself — the user should not have to upload anything:",
     `1. Write it as one .json (a JSON array) or .jsonl file directly in ${places.datasetsDir} — no subfolder, no link — in one of LlamaFactory's formats: alpaca ({"instruction", "input", "output"}), ShareGPT ({"conversations": [{"from", "value"}]}), OpenAI messages ({"messages": [{"role", "content"}]}), preference pairs ({"instruction", "input", "chosen", "rejected"}) or plain text ({"text"}). Convert other shapes; keep the rows as they are otherwise.`,
-    "2. Register it: run your use-llamafactory Skill's helper, `node <that Skill's folder>/scripts/lf.mjs register <file name> [dataset name]`. It detects the format, counts the rows and writes the entry. If the helper cannot reach the workbench, add the entry to dataset_info.json yourself (`file_name` plus `formatting` and `columns` for the format).",
+    "2. Register it: run your use-llamafactory Skill's helper, `node <that Skill's folder>/scripts/lf.mjs register <file name> [dataset name]`" +
+      ` (if node is not on PATH, use the Node that runs PenguinHarness: ${JSON.stringify(process.execPath)}).` +
+      " It detects the format, counts the rows and writes the entry. If the helper cannot reach the workbench, add the entry to dataset_info.json yourself (`file_name` plus `formatting` and `columns` for the format).",
     "3. Use it in the config with `dataset_dir: <datasets>` and its dataset name.",
     "Ask nothing back: if the request names data you cannot find, say so in the summary.",
   ].join("\n");

@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { FakeMachine } from "./fake-machine.js";
-import { Studio } from "./helpers.js";
+import { FORM_YAML, Studio } from "./helpers.js";
 
 describe("the environment check", () => {
   it("says it is checking the images first, then picks the CUDA 12.8 image for RTX 5090s and reports the GPUs", async () => {
@@ -64,6 +64,17 @@ describe("the environment check", () => {
     const st = await new Studio({ machine: new FakeMachine({ cli: "/usr/local/bin/llamafactory-cli", docker: false }) }).ready();
     expect((await st.get("/env")).body).toMatchObject({ ready: true, runner: "cli", cli: true, builtinDatasets: false, image: null });
     expect((await st.get("/datasets")).body.builtin).toEqual([]);
+  });
+
+  it("does not flag the demo data while the images are still being checked, and starts the run once they are", async () => {
+    const st = new Studio();
+    const codes = async (): Promise<string[]> =>
+      ((await st.post("/config/check", { yaml: FORM_YAML, name: "first", gpus: [0] })).body.problems as { code: string }[]).map((p) => p.code);
+    expect(await codes()).not.toContain("builtin_needs_docker");
+
+    await st.ready();
+    expect(await codes()).toEqual([]);
+    expect((await st.launch("first", [0])).status).toBe(201);
   });
 
   it("tells a mirror or ModelScope from Hugging Face without ever answering the variable's value", async () => {

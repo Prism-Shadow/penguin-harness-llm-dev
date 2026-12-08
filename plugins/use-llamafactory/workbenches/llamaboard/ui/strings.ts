@@ -348,7 +348,7 @@ const en: Strings = {
       case "dataset_dir":
         return `${at}dataset_dir must be <datasets> (your datasets) or <builtin> (LlamaFactory's demos).`;
       case "builtin_needs_docker":
-        return "LlamaFactory's demo datasets come with its Docker image; this computer runs llamafactory-cli. Upload a dataset instead.";
+        return "LlamaFactory's demo datasets come with its Docker image, and runs here do not start in Docker. Use one of your own datasets instead.";
       case "unknown_dataset":
         return `${p.value} is not in your datasets.`;
       case "bad_run_name":
@@ -662,7 +662,7 @@ const zh: Strings = {
       case "dataset_dir":
         return `${at}dataset_dir 只能是 <datasets>（你的数据集）或 <builtin>（LlamaFactory 示例数据）。`;
       case "builtin_needs_docker":
-        return "LlamaFactory 示例数据随 Docker 镜像提供，而这台机器使用 llamafactory-cli。请改为上传数据集。";
+        return "LlamaFactory 示例数据随 Docker 镜像提供，而这里的训练不在 Docker 中运行。请改用你自己的数据集。";
       case "unknown_dataset":
         return `你的数据集里没有 ${p.value}。`;
       case "bad_run_name":

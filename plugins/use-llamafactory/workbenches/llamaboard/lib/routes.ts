@@ -106,7 +106,9 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
     const runs = studio.runs();
     const datasets = studio.datasets();
     const env = await environment.report(runner.holders());
-    const builtin = env.builtinDatasets;
+    // While the images are still being checked the demo data is not refused: a launch waits for
+    // the check anyway (not_ready), and the form would otherwise flag a dataset that is fine.
+    const builtin = env.builtinDatasets || env.missing === "checking_image";
     const problems: Problem[] = [];
     if (forLaunch || name !== "") {
       if (!RUN_NAME.test(name)) problems.push({ code: "bad_run_name", value: name.slice(0, 64) });
@@ -203,7 +205,8 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
     if (assist.status !== "completed" || assist.kind === "prepare") return { status: 200, body: { assist, draft: null, summary: null, problems: [] } };
     const env = await environment.report(runner.holders());
     const { runsRoot, datasetsDir } = places();
-    const { draft, summary, problems } = assists.draft(id, draftChecker({ runsRoot, datasetsDir, builtin: env.builtinDatasets, userDatasets: studio.datasets().names() }));
+    const builtin = env.builtinDatasets || env.missing === "checking_image";
+    const { draft, summary, problems } = assists.draft(id, draftChecker({ runsRoot, datasetsDir, builtin, userDatasets: studio.datasets().names() }));
     return { status: 200, body: { assist, draft, summary, problems } };
   }
 

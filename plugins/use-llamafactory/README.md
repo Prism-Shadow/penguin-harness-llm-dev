@@ -101,6 +101,10 @@ link), the workbench falls back to the default folder and says so on the page.
 A state file written by 0.2 needs nothing: it has no chosen folder, so the default is in effect,
 and its runs are that folder's.
 
+**Uninstalling the plugin removes the workbench's own data folder** — the default work folder,
+with its runs and datasets (PenguinHarness deletes an Agent's app data with the plugin). A work
+folder you chose is not touched, so keep runs you care about there.
+
 ## How runs start
 
 The workbench starts a run itself when you press Start; the Agent is never asked to. It runs
@@ -169,6 +173,17 @@ penguin plugin install "$PWD"
 ```
 
 Then install it on an Agent from the **Plugins** page and open its **LlamaFactory** tab.
+
+**On a GPU server connected through Machines**, install it with the Agent that runs there: download
+the `.tgz` on your own computer, open a new chat with that Agent, attach the file (the composer's
+**+** → attach a file) and ask it to install the plugin into the machine's plugin library and on
+itself. The Plugins page's **Import plugin** installs on the computer you are on, even while it shows
+a machine. From a terminal on the server, `tar -xzf penguinharness-use-llamafactory-0.3.0.tgz &&
+penguin plugin install ./package` puts it in that machine's library (a bare `.tgz` path is refused),
+and an Agent created there afterwards can pick it under Plugins. A server PenguinHarness installed
+through Machines has its own Node and no `node` on PATH; the Skill tells the Agent to use that one. Behind a network that
+does not reach GitHub, attach the file rather than pasting a link, and put `HF_ENDPOINT` (a Hugging
+Face mirror) in the server's `~/.env` so runs download the model from it.
 
 The computer needs NVIDIA GPUs and either `llamafactory-cli` or Docker with the NVIDIA runtime;
 the environment line on the launch page says what is missing.
