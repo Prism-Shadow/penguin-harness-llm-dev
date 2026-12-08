@@ -16,15 +16,10 @@ import { usePoll } from "./hooks.js";
 import { loadSdk } from "./sdk.js";
 import type { SessionReader } from "./sdk.js";
 import type { Strings } from "./strings.js";
-import type { AssistView, LaunchDraft, Problem } from "./types.js";
+import type { AssistDetail } from "./types.js";
 
-export interface AssistResult {
-  assist: AssistView;
-  draft: LaunchDraft | null;
-  /** What the Agent wrote for the user: plain words, no paths. */
-  summary: string | null;
-  problems: Problem[];
-}
+/** An assist as the handler answers it: its state, and the checklist it drafted (summary, why, problems, the run it started). */
+export type AssistResult = AssistDetail;
 
 export type ToolKind = "command" | "read" | "write" | "search" | "other";
 

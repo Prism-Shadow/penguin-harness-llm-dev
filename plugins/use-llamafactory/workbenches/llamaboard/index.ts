@@ -3,16 +3,18 @@
  *
  *   <work folder>/runs/<run>/     one run each: config.yaml, running_log.txt, what LlamaFactory writes
  *   <work folder>/datasets/       the user's datasets and their dataset_info.json
- *   <work folder>/drafts/         configs the AI assists write for the launch form
+ *   <work folder>/drafts/         configs the AI assists draft, shown as checklists on the launch page
  *
  * The work folder is the workbench's data folder unless the user chose another in the page's
  * settings (./lib/work-folder.ts).
  *
- * It starts runs itself when the user clicks Start (./lib/job-runner.ts) — in Docker or with
- * `llamafactory-cli`, detached so they survive a restart — and reads every run under the runs
- * root, the Agent's included (./lib/runs.ts). The Agent is asked only for judgement: configure a
- * run, read a failure, prepare the machine (./lib/assists.ts). The page asks this handler for
- * everything it shows (./lib/routes.ts).
+ * It starts runs itself when the user confirms a checklist — one the Agent drafted in the launch
+ * page's conversation, a Retrain, or one the Agent showed in a chat and starts with its helper on
+ * the user's word (./lib/job-runner.ts) — in Docker or with `llamafactory-cli`, detached so they
+ * survive a restart — and reads every run under the runs root, the Agent's included
+ * (./lib/runs.ts). The Agent is asked only for judgement: configure a run, read a failure,
+ * prepare the machine (./lib/assists.ts). The page asks this handler for everything it shows
+ * (./lib/routes.ts).
  */
 import path from "node:path";
 import type { WorkbenchPackage, WorkbenchResponse } from "@prismshadow/penguin-server/plugin";
@@ -25,6 +27,7 @@ import { Machine } from "./lib/machine.js";
 import { createApi } from "./lib/routes.js";
 import { Runs } from "./lib/runs.js";
 import { StateStore } from "./lib/state.js";
+import { taskLink } from "./lib/task-link.js";
 import { perFolder, WorkFolder } from "./lib/work-folder.js";
 import type { Places } from "./lib/work-folder.js";
 
@@ -105,7 +108,8 @@ export default {
           sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
           log: (message) => host.log(message),
         });
-        const api = createApi({ folder, runs, datasets, runner, environment, assists });
+        // A run's task page in the Web App, from where the host keeps this Agent's copy of the workbench.
+        const api = createApi({ folder, runs, datasets, runner, environment, assists, link: (run) => taskLink(dataDir, run) });
 
         // A load (and a server restart) picks up where the last one left off: running jobs are
         // checked against their containers and processes, the queue advances, assists resume.

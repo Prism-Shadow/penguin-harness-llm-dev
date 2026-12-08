@@ -19,7 +19,7 @@
   },
   // The pages are checked by the server that serves them (strict, with React and the app's
   // components); their DOM-free modules (the series math, the form and its YAML, the templates,
-  // the places) are checked here as well.
+  // the checklist's rows and values, the places) are checked here as well.
   "include": [
     "workbenches/llamaboard/index.ts",
     "workbenches/llamaboard/lib",
@@ -29,6 +29,7 @@
     "workbenches/llamaboard/ui/model-templates.ts",
     "workbenches/llamaboard/ui/place.ts",
     "workbenches/llamaboard/ui/launch-state.ts",
+    "workbenches/llamaboard/ui/checklist.ts",
     "test"
   ]
 }

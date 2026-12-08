@@ -1,12 +1,12 @@
 /**
- * The AI assists: 「AI 帮我配置」, 「让 AI 看看」 and 「让 AI 准备环境」.
+ * The AI assists: the launch page's conversation, 「让 AI 看看」 and 「让 AI 准备环境」.
  *
  * Given the workbench's Agent (the fake host's Sessions),
  * when the page asks for an assist,
  * then the handler opens a Session on the model the user chose, with every tool allowed and a
  * prompt that names every path the Agent needs and forbids starting training; it settles the
  * assist from the Session's result when the turn ends — live, or on the next read, or after a
- * restart — and reads the config the Agent wrote back as the launch form's draft.
+ * restart — and reads the config the Agent wrote back as the draft of a checklist.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -20,8 +20,8 @@ function writeDraft(st: Studio, id: string, yaml: string, meta: unknown) {
   fs.writeFileSync(path.join(st.draftsDir, `${id}.json`), JSON.stringify(meta));
 }
 
-describe("「AI 帮我配置」", () => {
-  it("asks the Agent on the chosen model, with every path it needs, never to train, and fills the form from what it wrote", async () => {
+describe("a configure turn", () => {
+  it("asks the Agent on the chosen model, with every path it needs, never to train, and drafts a checklist from what it wrote", async () => {
     const st = await new Studio().ready();
     const res = await st.post("/assists", {
       kind: "configure",
@@ -43,7 +43,7 @@ describe("「AI 帮我配置」", () => {
     expect(prompt).toContain(st.datasetsDir);
     expect(prompt).toContain(path.join(st.draftsDir, `${assist.id}.yaml`));
     expect(prompt).toContain("Simplified Chinese");
-    expect(prompt).toContain("「开始训练」");
+    expect(prompt).toContain("「确认并开始训练」");
     expect(prompt).toContain("\"summary\"");
 
     expect((await st.get(`/assists/${assist.id}`)).body.assist.status).toBe("running");
@@ -74,7 +74,7 @@ describe("「AI 帮我配置」", () => {
 });
 
 describe("「让 AI 看看」", () => {
-  it("points the Agent at the failed run's folder and error, and offers its fix for Retrain", async () => {
+  it("points the Agent at the failed run's folder and error, and offers its fix as a checklist", async () => {
     const st = await new Studio().ready();
     await st.launch("broken", [0]);
     st.append("broken", "running_log.txt", "Traceback (most recent call last):\nValueError: Template qwen3_5x does not exist.\n");
@@ -99,7 +99,7 @@ describe("「让 AI 看看」", () => {
     st.append("oom", "running_log.txt", "torch.OutOfMemoryError: CUDA out of memory.\n");
     st.machine.finish(st.machine.containerOf(path.join(st.runsRoot, "oom"))!.name, 1);
     const { assist } = (await st.post("/assists", { kind: "diagnose", run: "oom", lang: "en" })).body;
-    expect(st.host.session(assist.sessionId).prompts[0]).toContain("\u201cStart training\u201d");
+    expect(st.host.session(assist.sessionId).prompts[0]).toContain("\u201cConfirm and start training\u201d");
     fs.writeFileSync(path.join(st.draftsDir, `${assist.id}.json`), JSON.stringify({ summary: "The GPU is shared with another job; free it and start again." }));
     st.host.complete(assist.sessionId, "Done.");
     const got = (await st.get(`/assists/${assist.id}`)).body;

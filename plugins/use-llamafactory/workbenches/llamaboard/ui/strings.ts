@@ -2,6 +2,7 @@
  * Every word the page shows, in both languages. `Strings` is the shape: a key added to one
  * dictionary and not the other is a type error.
  */
+import type { RowKey } from "./checklist.js";
 import type { DetailTab } from "./place.js";
 import type { DatasetFormat, EnvMissing, FailureKind, Problem, RunStatus, WorkFolderProblem } from "./types.js";
 
@@ -18,30 +19,36 @@ export interface Strings {
     promptLabel: string;
     promptPlaceholder: string;
     followUpPlaceholder: string;
-    aiConfigure: string;
     send: string;
     newChat: string;
     examples: string[];
     aiModel: string;
     defaultModel: string;
-    formTitle: string;
+    retrainLine: (run: string) => string;
+  };
+  card: {
+    title: string;
+    rows: Record<RowKey, string>;
+    epochs: (n: string) => string;
+    steps: (n: string) => string;
+    rowCount: (n: number) => string;
+    pickDataset: string;
+    pickGpu: string;
+    changeDataset: string;
+    noGpus: string;
+    badNumber: string;
+    badWhole: string;
     advanced: string;
     advancedHint: string;
-    start: string;
-    starting: string;
+    confirm: string;
+    confirming: string;
+    keepChanging: string;
+    confirmHint: string;
+    problems: string;
+    older: string;
     started: (run: string) => string;
-    reset: string;
-    fromRun: (run: string) => string;
-    fromDraft: string;
-    fromAi: string;
-    checkFirst: string;
   };
   field: {
-    model: string;
-    modelHint: string;
-    template: string;
-    templateAuto: string;
-    noThinking: string;
     dataset: string;
     datasetBuiltin: string;
     datasetMine: string;
@@ -53,47 +60,19 @@ export interface Strings {
     upload: string;
     uploading: string;
     uploaded: (name: string, rows: number) => string;
-    stage: string;
     stages: Record<"sft" | "dpo" | "pt", string>;
-    method: string;
     methods: Record<"lora" | "full", string>;
-    loraRank: string;
-    learningRate: string;
-    budget: string;
     epochs: string;
     steps: string;
-    cutoff: string;
     batch: string;
     accumulation: string;
-    valSize: string;
-    valHint: string;
     gpus: string;
     gpuMemory: (usedGb: string, totalGb: string) => string;
     gpuHeldBy: (run: string) => string;
     gpuInUse: string;
-    name: string;
-    nameHint: string;
     stepUp: string;
     stepDown: string;
   };
-  plan: {
-    model: string;
-    dataset: string;
-    method: string;
-    length: string;
-    gpu: string;
-    name: string;
-    epochs: (n: string) => string;
-    steps: (n: string) => string;
-    rows: (n: number) => string;
-    pickDataset: string;
-    pickGpu: string;
-    aiChanged: string;
-    done: string;
-    edit: (label: string) => string;
-  };
-  more: { title: string; aiChanged: (n: number) => string };
-  startBar: { checking: string; more: (n: number) => string };
   compare: { add: string; search: string; remove: (run: string) => string; none: string };
   formats: Record<DatasetFormat, string>;
   uploadError: (code: UploadErrorCode, limitMb: number) => string;
@@ -143,7 +122,6 @@ export interface Strings {
   failure: {
     kinds: Record<FailureKind, string>;
     askAi: string;
-    applyFix: string;
     noDraft: string;
     fixReady: string;
   };
@@ -153,12 +131,11 @@ export interface Strings {
     preparing: string;
     stop: string;
     noSummary: string;
+    noAnswer: string;
     reanalyze: string;
     failed: (error: string) => string;
     thinking: string;
     tools: Record<"command" | "read" | "write" | "search" | "other", string>;
-    applied: string;
-    problems: string;
     busy: string;
     you: string;
     ai: string;
@@ -225,11 +202,10 @@ const en: Strings = {
   status: { queued: "Queued", running: "Running", done: "Done", failed: "Failed", stopped: "Stopped" },
   launch: {
     heading: "What do you want to train?",
-    sub: "Tell the AI what to train and on which data. It brings the data into your datasets and fills in the plan below; you review it and start.",
+    sub: "Say what to train and on which data. The AI brings the data in and answers with a checklist of the run: change any value, then confirm to start.",
     promptLabel: "Tell the AI",
     promptPlaceholder: "For example: download an instruction dataset from Hugging Face into my datasets, then fine-tune Qwen3.5-0.8B on it with LoRA",
     followUpPlaceholder: "Tell the AI what to change",
-    aiConfigure: "Configure with AI",
     send: "Send",
     newChat: "New conversation",
     examples: [
@@ -239,77 +215,67 @@ const en: Strings = {
     ],
     aiModel: "The model the AI uses",
     defaultModel: "Project default",
-    formTitle: "Configuration",
-    advanced: "YAML",
+    retrainLine: (run) => `Retrain ${run}`,
+  },
+  card: {
+    title: "Run checklist",
+    rows: {
+      model: "Model",
+      dataset: "Dataset",
+      method: "Method",
+      learningRate: "Learning rate",
+      length: "Length",
+      loraRank: "LoRA rank",
+      batch: "Batch × accumulation",
+      gpu: "GPU",
+      name: "Run name",
+      estimate: "Estimated time",
+    },
+    epochs: (n) => (n === "1" ? "1 epoch" : `${n} epochs`),
+    steps: (n) => `${n} steps`,
+    rowCount: (n) => `${n.toLocaleString("en-US")} rows`,
+    pickDataset: "Choose a dataset",
+    pickGpu: "Choose a GPU",
+    changeDataset: "Change the dataset",
+    noGpus: "No GPU found",
+    badNumber: "Enter a number above 0.",
+    badWhole: "Enter a whole number above 0.",
+    advanced: "Advanced: the full YAML",
     advancedHint:
-      "The form and this YAML are one config, and the YAML is what is saved. The workbench sets output_dir; dataset_dir <datasets> is your datasets folder, <builtin> LlamaFactory's demo data.",
-    start: "Start training",
-    starting: "Starting",
-    started: (run) => `${run} started`,
-    reset: "Reset to defaults",
-    fromRun: (run) => `Starting again from ${run}`,
-    fromDraft: "The AI's fixed config",
-    fromAi: "Filled in by AI",
-    checkFirst: "Fix these before starting:",
+      "The rows and this YAML are one config, and the YAML is what is saved. The workbench sets output_dir; dataset_dir <datasets> is your datasets folder, <builtin> LlamaFactory's demo data.",
+    confirm: "Confirm and start training",
+    confirming: "Starting",
+    keepChanging: "Keep changing",
+    confirmHint: "Training starts as soon as you confirm. To change it afterwards, retrain it from its task.",
+    problems: "Fix these before starting:",
+    older: "An earlier checklist",
+    started: (run) => `Started training ${run}`,
   },
   field: {
-    model: "Model",
-    modelHint: "A Hugging Face model id; LlamaFactory downloads it.",
-    template: "Template",
-    templateAuto: "Filled in from the model.",
-    noThinking: "Train without thinking (enable_thinking: false)",
     dataset: "Dataset",
     datasetBuiltin: "LlamaFactory demos",
     datasetMine: "My datasets",
     datasetRows: (rows, format) => [rows === null ? null : `${rows.toLocaleString("en-US")} rows`, format === null ? null : en.formats[format]].filter(Boolean).join(" · "),
     datasetStages: (stages) => `Suits ${stages.map((x) => x.toUpperCase()).join(" / ")}.`,
     datasetFolder: (path) => `In ${path}`,
-    datasetEmpty: "No datasets of your own yet. Ask the AI above to bring one in, or upload a file.",
+    datasetEmpty: "No datasets of your own yet. Ask the AI to bring one in, or upload a file.",
     datasetUnregistered: "Not registered yet: registered when a run first uses it",
     upload: "Upload .json / .jsonl",
     uploading: "Uploading",
     uploaded: (name, rows) => `Added ${name}: ${rows.toLocaleString("en-US")} rows.`,
-    stage: "Stage",
     stages: { sft: "SFT", dpo: "DPO", pt: "Pre-train" },
-    method: "Method",
     methods: { lora: "LoRA", full: "Full" },
-    loraRank: "LoRA rank",
-    learningRate: "Learning rate",
-    budget: "Length",
     epochs: "Epochs",
     steps: "Max steps",
-    cutoff: "Cutoff length",
-    batch: "Batch size",
+    batch: "Batch size per GPU",
     accumulation: "Gradient accumulation",
-    valSize: "Eval split",
-    valHint: "The share of the data held out for the eval loss; 0 turns it off.",
     gpus: "GPUs",
     gpuMemory: (used, total) => `${used} / ${total} GB`,
     gpuHeldBy: (run) => `used by ${run}`,
     gpuInUse: "in use",
-    name: "Run name",
-    nameHint: "Letters, digits, . _ and -. A new name for every run.",
     stepUp: "Increase",
     stepDown: "Decrease",
   },
-  plan: {
-    model: "Model",
-    dataset: "Dataset",
-    method: "Method",
-    length: "Length",
-    gpu: "GPU",
-    name: "Run name",
-    epochs: (n) => (n === "1" ? "1 epoch" : `${n} epochs`),
-    steps: (n) => `${n} steps`,
-    rows: (n) => `${n.toLocaleString("en-US")} rows`,
-    pickDataset: "Choose a dataset",
-    pickGpu: "Choose a GPU",
-    aiChanged: "Changed by AI",
-    done: "Done",
-    edit: (label) => `Change the ${label === "GPU" ? label : label.toLowerCase()}`,
-  },
-  more: { title: "More settings", aiChanged: (n) => `AI changed ${n}` },
-  startBar: { checking: "Checking this computer", more: (n) => `and ${n} more` },
   compare: { add: "Compare", search: "Find a run", remove: (run) => `Remove ${run}`, none: "No other runs with curves" },
   formats: { alpaca: "Alpaca", sharegpt: "ShareGPT", openai: "OpenAI messages", preference: "Preference pairs", text: "Plain text" },
   uploadError: (code, limitMb) =>
@@ -431,7 +397,6 @@ const en: Strings = {
       other: "LlamaFactory stopped with an error.",
     },
     askAi: "Let AI look at it",
-    applyFix: "Retrain with the fix",
     noDraft: "The AI did not change the config.",
     fixReady: "The AI prepared a fixed config.",
   },
@@ -440,13 +405,12 @@ const en: Strings = {
     analyzing: "AI is reading the failure",
     preparing: "AI is preparing this computer",
     stop: "Stop",
-    noSummary: "The AI filled in the plan.",
+    noSummary: "Here is the run to check.",
+    noAnswer: "The AI wrote no answer.",
     reanalyze: "Analyze again",
     failed: (error) => `The AI could not finish: ${error}`,
     thinking: "Thinking",
     tools: { command: "Running a command", read: "Reading a file", write: "Writing a file", search: "Searching", other: "Using a tool" },
-    applied: "The form now holds the AI's configuration.",
-    problems: "Check these before starting:",
     busy: "The AI is still answering your last message.",
     you: "You",
     ai: "AI",
@@ -540,11 +504,10 @@ const zh: Strings = {
   status: { queued: "排队中", running: "运行中", done: "已完成", failed: "失败", stopped: "已停止" },
   launch: {
     heading: "想训练什么模型？",
-    sub: "告诉 AI 想训练什么、用什么数据。它会把数据放进你的数据集，并填好下面的方案；你检查后开始训练。",
+    sub: "说清楚想训练什么、用什么数据。AI 会把数据准备好，并回复一份训练配置清单：可以直接改其中任意一项，确认后开始训练。",
     promptLabel: "告诉 AI",
     promptPlaceholder: "例如：从 Hugging Face 下载一个指令数据集放进我的数据集，再用 LoRA 微调 Qwen3.5-0.8B",
     followUpPlaceholder: "继续告诉 AI 要改什么",
-    aiConfigure: "AI 帮我配置",
     send: "发送",
     newChat: "新对话",
     examples: [
@@ -554,76 +517,66 @@ const zh: Strings = {
     ],
     aiModel: "AI 使用的模型",
     defaultModel: "项目默认模型",
-    formTitle: "训练配置",
-    advanced: "YAML",
-    advancedHint: "表单和这段 YAML 是同一份配置，保存的是 YAML。output_dir 由工作台设置；dataset_dir 为 <datasets> 表示你的数据集目录，<builtin> 表示 LlamaFactory 自带的示例数据。",
-    start: "开始训练",
-    starting: "正在启动",
-    started: (run) => `${run} 已启动`,
-    reset: "恢复默认配置",
-    fromRun: (run) => `基于 ${run} 重新训练`,
-    fromDraft: "AI 修正后的配置",
-    fromAi: "由 AI 填写",
-    checkFirst: "开始前请先处理：",
+    retrainLine: (run) => `重新训练 ${run}`,
+  },
+  card: {
+    title: "训练配置清单",
+    rows: {
+      model: "模型",
+      dataset: "数据集",
+      method: "方法",
+      learningRate: "学习率",
+      length: "训练长度",
+      loraRank: "LoRA 秩",
+      batch: "批大小 × 梯度累积",
+      gpu: "GPU",
+      name: "训练名称",
+      estimate: "预计用时",
+    },
+    epochs: (n) => `${n} 个 epoch`,
+    steps: (n) => `${n} 步`,
+    rowCount: (n) => `${n.toLocaleString("zh-CN")} 条`,
+    pickDataset: "选择数据集",
+    pickGpu: "选择 GPU",
+    changeDataset: "修改数据集",
+    noGpus: "没有找到 GPU",
+    badNumber: "请输入大于 0 的数。",
+    badWhole: "请输入大于 0 的整数。",
+    advanced: "高级：完整 YAML",
+    advancedHint: "清单和这段 YAML 是同一份配置，保存的是 YAML。output_dir 由工作台设置；dataset_dir 为 <datasets> 表示你的数据集目录，<builtin> 表示 LlamaFactory 自带的示例数据。",
+    confirm: "确认并开始训练",
+    confirming: "正在启动",
+    keepChanging: "继续修改",
+    confirmHint: "确认后立即开始训练；之后要改，请在任务里重新训练。",
+    problems: "开始前请先处理：",
+    older: "较早的配置清单",
+    started: (run) => `已开始训练 ${run}`,
   },
   field: {
-    model: "模型",
-    modelHint: "Hugging Face 模型 ID，由 LlamaFactory 自动下载。",
-    template: "模板",
-    templateAuto: "已按模型自动填写。",
-    noThinking: "不带思考过程训练（enable_thinking: false）",
     dataset: "数据集",
     datasetBuiltin: "LlamaFactory 示例数据",
     datasetMine: "我的数据集",
     datasetRows: (rows, format) => [rows === null ? null : `${rows.toLocaleString("zh-CN")} 条`, format === null ? null : zh.formats[format]].filter(Boolean).join(" · "),
     datasetStages: (stages) => `适用于 ${stages.map((x) => x.toUpperCase()).join(" / ")}。`,
     datasetFolder: (path) => `位于 ${path}`,
-    datasetEmpty: "还没有你自己的数据集。可以在上方让 AI 把数据放进来，也可以上传文件。",
+    datasetEmpty: "还没有你自己的数据集。可以让 AI 把数据放进来，也可以上传文件。",
     datasetUnregistered: "尚未登记：第一次用它训练时自动登记",
     upload: "上传 .json / .jsonl",
     uploading: "正在上传",
     uploaded: (name, rows) => `已添加 ${name}：${rows.toLocaleString("zh-CN")} 条。`,
-    stage: "训练阶段",
     stages: { sft: "SFT", dpo: "DPO", pt: "预训练" },
-    method: "方法",
     methods: { lora: "LoRA", full: "全参数" },
-    loraRank: "LoRA 秩",
-    learningRate: "学习率",
-    budget: "训练长度",
     epochs: "轮数",
     steps: "最大步数",
-    cutoff: "截断长度",
-    batch: "批大小",
+    batch: "每卡批大小",
     accumulation: "梯度累积",
-    valSize: "验证集比例",
-    valHint: "留出用于计算验证损失的数据比例；填 0 表示不验证。",
     gpus: "GPU",
     gpuMemory: (used, total) => `${used} / ${total} GB`,
     gpuHeldBy: (run) => `${run} 正在使用`,
     gpuInUse: "被占用",
-    name: "训练名称",
-    nameHint: "只能包含字母、数字、. _ 和 -，每次训练用一个新名称。",
     stepUp: "增加",
     stepDown: "减少",
   },
-  plan: {
-    model: "模型",
-    dataset: "数据集",
-    method: "方法",
-    length: "训练长度",
-    gpu: "GPU",
-    name: "训练名称",
-    epochs: (n) => `${n} 个 epoch`,
-    steps: (n) => `${n} 步`,
-    rows: (n) => `${n.toLocaleString("zh-CN")} 条`,
-    pickDataset: "选择数据集",
-    pickGpu: "选择 GPU",
-    aiChanged: "AI 修改了这一项",
-    done: "完成",
-    edit: (label) => `修改${/^[A-Za-z]/.test(label) ? " " : ""}${label}`,
-  },
-  more: { title: "更多参数", aiChanged: (n) => `AI 改了 ${n} 项` },
-  startBar: { checking: "正在检查这台机器", more: (n) => `还有 ${n} 项` },
   compare: { add: "对比", search: "搜索训练", remove: (run) => `移除 ${run}`, none: "没有其他带曲线的训练" },
   formats: { alpaca: "Alpaca", sharegpt: "ShareGPT", openai: "OpenAI 消息", preference: "偏好对", text: "纯文本" },
   uploadError: (code, limitMb) =>
@@ -745,7 +698,6 @@ const zh: Strings = {
       other: "LlamaFactory 运行出错后停止。",
     },
     askAi: "让 AI 看看",
-    applyFix: "用修正后的配置重新训练",
     noDraft: "AI 没有修改配置。",
     fixReady: "AI 已给出修正后的配置。",
   },
@@ -754,13 +706,12 @@ const zh: Strings = {
     analyzing: "AI 正在分析",
     preparing: "AI 正在准备环境",
     stop: "停止",
-    noSummary: "AI 已填好方案。",
+    noSummary: "请检查下面的训练配置。",
+    noAnswer: "AI 没有写下回复。",
     reanalyze: "重新分析",
     failed: (error) => `AI 没能完成：${error}`,
     thinking: "思考中",
     tools: { command: "正在运行命令", read: "正在读取文件", write: "正在写入文件", search: "正在搜索", other: "正在使用工具" },
-    applied: "表单已填入 AI 给出的配置。",
-    problems: "开始前请检查：",
     busy: "AI 还在回答上一条消息。",
     you: "你",
     ai: "AI",

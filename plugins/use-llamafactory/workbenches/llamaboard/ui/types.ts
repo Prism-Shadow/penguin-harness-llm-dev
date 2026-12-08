@@ -143,9 +143,9 @@ export interface RunLog {
   truncated: boolean;
 }
 
-/** A config the launch form opens with: a run's own, under a new name (Retrain), or an AI draft. */
+/** A config a checklist opens with: an AI draft, or a run's own under a new name (Retrain). */
 export interface LaunchDraft {
-  /** The YAML as the form edits it: no output_dir, `<datasets>` / `<builtin>` for dataset_dir. */
+  /** The YAML as the checklist edits it: no output_dir, `<datasets>` / `<builtin>` for dataset_dir. */
   yaml: string;
   name: string;
   gpus: number[];
@@ -256,17 +256,59 @@ export interface AssistView {
   request: string | null;
   /** configure: the conversation it belongs to — the id of its first assist (its own id for the first). */
   thread: string | null;
+  /** The run the user started by confirming this assist's checklist; one confirm, one run. */
+  started: AssistStarted | null;
 }
 
-/** One turn of a launch-page conversation, as the page shows it. */
-export interface ThreadTurn {
+/** The run a confirmed checklist started, and when. */
+export interface AssistStarted {
+  run: string;
+  at: string;
+}
+
+/** A started run as the page shows it: with the Web App address of its task page, when there is one. */
+export interface StartedRun extends AssistStarted {
+  link: string | null;
+}
+
+/** The checklist rows an assist explains, each with one plain line of why. */
+export type WhyKey = "model" | "dataset" | "method" | "learning_rate" | "length" | "lora_rank" | "batch" | "gpu" | "name";
+export type DraftWhy = Partial<Record<WhyKey, string>>;
+
+/** What an assist drafted, as its checklist shows it. */
+export interface DraftCard {
+  /** The config, run name and GPUs; null when the turn wrote none (a question, a failure, still running). */
+  draft: LaunchDraft | null;
+  /** What the Agent wrote for the user once the turn ended: plain words, no paths. */
+  summary: string | null;
+  why: DraftWhy;
+  /** How long the run should take, in the Agent's words: 「约 3 分钟」, "about 3 min". */
+  estimate: string | null;
+  /** What the handler finds wrong with the draft now. */
+  problems: Problem[];
+  /** The run its checklist started; its card is then read-only and shows what started. */
+  started: StartedRun | null;
+}
+
+/** What `GET /assists/<id>` answers. */
+export interface AssistDetail extends DraftCard {
+  assist: AssistView;
+}
+
+/** One turn of a launch-page conversation, as the page shows it, with its checklist. */
+export interface ThreadTurn extends DraftCard {
   id: string;
   status: "running" | "completed" | "failed";
   request: string | null;
-  /** What the Agent wrote for the user once the turn ended: plain words, no paths. */
-  summary: string | null;
   error: string | null;
   createdAt: string;
+}
+
+/** What starting a run answers (`POST /runs`, `POST /assists/<id>/confirm`). */
+export interface RunStarted {
+  run: RunSummary;
+  /** The Web App address of the run's task page; null when the workbench cannot tell it. */
+  link: string | null;
 }
 
 /** Why a work folder was refused; the page words it from `code`. */

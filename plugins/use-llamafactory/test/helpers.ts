@@ -16,6 +16,7 @@ import { Machine } from "../workbenches/llamaboard/lib/machine.js";
 import { createApi } from "../workbenches/llamaboard/lib/routes.js";
 import { Runs } from "../workbenches/llamaboard/lib/runs.js";
 import { StateStore } from "../workbenches/llamaboard/lib/state.js";
+import { taskLink } from "../workbenches/llamaboard/lib/task-link.js";
 import { perFolder, WorkFolder } from "../workbenches/llamaboard/lib/work-folder.js";
 import { FakeHost } from "./fake-host.js";
 import { FakeMachine } from "./fake-machine.js";
@@ -154,7 +155,7 @@ export class Studio {
       sleep: async () => undefined,
       log: (m) => this.host.log(m),
     });
-    this.api = createApi({ folder: this.folder, runs, datasets, runner: this.runner, environment: this.environment, assists: this.assists });
+    this.api = createApi({ folder: this.folder, runs, datasets, runner: this.runner, environment: this.environment, assists: this.assists, link: (run) => taskLink(this.dataDir, run) });
     this.assists.resume();
     const runner = this.runner;
     const assists = this.assists;

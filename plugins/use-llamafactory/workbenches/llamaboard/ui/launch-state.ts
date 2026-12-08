@@ -1,126 +1,91 @@
 /**
- * The launch page's draft as a small state machine, kept free of React so it is tested on its
- * own: the config being prepared, where it came from, which fields the last AI draft changed,
- * and which AI drafts have already been taken.
+ * A checklist's values as the user edits them, kept free of React so it is tested on its own:
+ * the config (its YAML), the run name, the GPUs, and which draft they opened from.
  *
- * - A draft (Retrain, an AI configuration, an AI fix) replaces the form whole.
- * - An AI draft fills the form once: its id is remembered, so reopening the page, or a late
- *   answer from an assist the user has since moved past, never fills the form again. Taking a
- *   Retrain or a fix supersedes the configure assist that was showing.
- * - The fields an AI draft changed are marked until the user edits them.
+ * - A checklist opens from a draft — an AI turn's, or a run's own (Retrain). A draft with no GPUs
+ *   takes the first free one; a draft with no run name gets one from its model and method, made
+ *   free against the runs there are, until the user types one.
+ * - Every edit of a row goes through the form helpers (./config-form.ts), which write that one
+ *   field into the YAML and leave the rest, so a key the Agent or the user added by hand survives
+ *   every edit. The model takes its family's template along (Qwen3.5 → `qwen3_5`); the Advanced
+ *   YAML can set another.
+ * - The YAML may also be edited whole; the rows read it back.
  */
-import { DEFAULT_YAML, readForm } from "./config-form.js";
+import { applyField, readForm } from "./config-form.js";
+import type { Field, FormValues } from "./config-form.js";
 import type { LaunchDraft } from "./types.js";
 
-/** The decisions the plan summary shows, each a card with its own editor. */
-export type PlanKey = "model" | "dataset" | "method" | "length" | "gpu" | "name";
-/** The settings under 「更多参数」. */
-export type MoreKey = "template" | "noThinking" | "loraRank" | "learningRate" | "cutoff" | "batch" | "accumulation" | "valSize";
-export type MarkKey = PlanKey | MoreKey;
+const RUN_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
-export const PLAN_KEYS: readonly PlanKey[] = ["model", "dataset", "method", "length", "gpu", "name"];
-export const MORE_KEYS: readonly MoreKey[] = ["template", "noThinking", "loraRank", "learningRate", "cutoff", "batch", "accumulation", "valSize"];
-
-export type Origin = { kind: "run"; run: string } | { kind: "ai"; assist: string } | { kind: "fix"; assist: string } | null;
-
-export interface LaunchState {
+/** What a confirm sends: the config, the run name and the GPUs. */
+export interface CardValues {
   yaml: string;
   name: string;
-  /** The name follows the model and method until the user types one. */
+  gpus: number[];
+}
+
+export interface CardState {
+  /** The draft it opened from: an assist id, or `retrain:<run>`. */
+  key: string;
+  yaml: string;
+  /** The name the user typed; "" while it follows the model and method. */
+  name: string;
   nameAuto: boolean;
   gpus: number[];
-  /** The user (or a draft) chose the template; a new model then leaves it alone. */
-  templateManual: boolean;
-  origin: Origin;
-  /** What the last AI draft changed, until the user edits it. */
-  marks: MarkKey[];
-  /** AI drafts already taken (or superseded), newest last. */
-  applied: string[];
 }
 
-const KEEP_APPLIED = 30;
-
-export const freshState = (gpus: number[] = []): LaunchState => ({
-  yaml: DEFAULT_YAML,
-  name: "",
-  nameAuto: true,
-  gpus,
-  templateManual: false,
-  origin: null,
-  marks: [],
-  applied: [],
-});
-
-type Values = Pick<LaunchState, "yaml" | "name" | "gpus">;
-
-/** The plan and settings that differ between two drafts. */
-export function changedFields(before: Values, after: Values): MarkKey[] {
-  const a = readForm(before.yaml);
-  const b = readForm(after.yaml);
-  const length = (f: typeof a) => (f.budget === "epochs" ? `e${f.epochs}` : `s${f.maxSteps}`);
-  const out: MarkKey[] = [];
-  if (a.model !== b.model) out.push("model");
-  if (a.dataset !== b.dataset) out.push("dataset");
-  if (a.method !== b.method || a.stage !== b.stage) out.push("method");
-  if (length(a) !== length(b)) out.push("length");
-  if (before.gpus.join(",") !== after.gpus.join(",")) out.push("gpu");
-  if (before.name !== after.name && after.name !== "") out.push("name");
-  for (const key of MORE_KEYS) if (a[key] !== b[key]) out.push(key);
-  return out;
+/** `qwen3.5-0.8b-lora`, made free against the runs there are. */
+export function suggestName(yaml: string, taken: ReadonlySet<string>): string {
+  const f = readForm(yaml);
+  const tail = (f.model.split("/").pop() ?? "run").toLowerCase();
+  const raw = `${tail}-${f.method === "full" ? "full" : "lora"}`.replace(/[^a-z0-9._-]+/g, "-").replace(/^[^a-z0-9]+/, "");
+  const base = RUN_NAME.test(raw) ? raw.slice(0, 100) : "run";
+  if (!taken.has(base)) return base;
+  for (let n = 2; ; n++) if (!taken.has(`${base}-${n}`)) return `${base}-${n}`;
 }
 
-const remember = (applied: readonly string[], ...ids: (string | null | undefined)[]) =>
-  [...applied, ...ids.filter((id): id is string => typeof id === "string" && !applied.includes(id))].slice(-KEEP_APPLIED);
-
-/** What an AI draft marks: what it changed, plus what an AI draft just before it marked and the user left alone. */
-function marksAfter(s: LaunchState, next: Values, kind: "ai" | "fix"): MarkKey[] {
-  const changed = changedFields(s, next);
-  if (kind !== "ai" || s.origin?.kind !== "ai") return changed;
-  return [...new Set([...s.marks, ...changed])];
-}
-
-/**
- * The state with `draft` in the form. An AI draft already taken leaves the state as it is.
- * `supersede` names an assist whose draft must never fill the form after this one.
- */
-export function takeDraft(s: LaunchState, draft: LaunchDraft, origin: Origin, supersede: string | null = null): LaunchState {
-  const assist = origin !== null && origin.kind !== "run" ? origin.assist : null;
-  if (assist !== null && s.applied.includes(assist)) return s;
-  const next: Values = { yaml: draft.yaml, name: draft.name, gpus: draft.gpus.length > 0 ? [...draft.gpus] : s.gpus };
+/** The checklist of `draft`, as it opens. */
+export function openCard(key: string, draft: LaunchDraft, freeGpu: number | null): CardState {
   return {
-    ...next,
+    key,
+    yaml: draft.yaml,
+    name: draft.name,
     nameAuto: draft.name === "",
-    templateManual: true,
-    origin,
-    marks: origin?.kind === "ai" || origin?.kind === "fix" ? marksAfter(s, next, origin.kind) : [],
-    applied: remember(s.applied, assist, supersede),
+    gpus: draft.gpus.length > 0 ? [...draft.gpus] : freeGpu !== null ? [freeGpu] : [],
   };
 }
 
-/** The state after the user changed it: the marks of whatever changed go. */
-export function editState(s: LaunchState, patch: Partial<Pick<LaunchState, "yaml" | "name" | "nameAuto" | "gpus" | "templateManual">>): LaunchState {
-  const next = { ...s, ...patch };
-  const touched = new Set(changedFields(s, next));
-  if (patch.name !== undefined && patch.name !== s.name) touched.add("name");
-  return touched.size === 0 ? next : { ...next, marks: s.marks.filter((m) => !touched.has(m)) };
+/** What a confirm of `s` sends, the name filled in when it follows the model. */
+export function cardValues(s: CardState, taken: ReadonlySet<string>): CardValues {
+  return { yaml: s.yaml, name: s.nameAuto ? suggestName(s.yaml, taken) : s.name, gpus: s.gpus };
 }
 
-/** Back to the defaults, keeping the GPUs and what has been taken. */
-export function resetState(s: LaunchState): LaunchState {
-  return { ...freshState(s.gpus), applied: s.applied };
+/** `s` with one form field written into its YAML. */
+export function editField<K extends Field>(s: CardState, field: K, value: FormValues[K]): CardState {
+  return { ...s, yaml: applyField(s.yaml, field, value) };
 }
 
-/** Whether a stored value is a launch state (an older page's draft is not). */
-export function isLaunchState(v: unknown): v is LaunchState {
+/** `s` with its YAML replaced whole (the Advanced editor). */
+export const editYaml = (s: CardState, yaml: string): CardState => ({ ...s, yaml });
+
+/** `s` with the name the user typed; clearing it gives the name back to the model. */
+export function editName(s: CardState, typed: string): CardState {
+  const name = typed.trim();
+  return { ...s, name, nameAuto: name === "" };
+}
+
+export const editGpus = (s: CardState, gpus: number[]): CardState => ({ ...s, gpus: [...gpus] });
+
+/** Whether a stored value is a checklist's state (an older page's draft is not). */
+export function isCardState(v: unknown): v is CardState {
   if (typeof v !== "object" || v === null) return false;
   const o = v as Record<string, unknown>;
   return (
+    typeof o.key === "string" &&
     typeof o.yaml === "string" &&
     typeof o.name === "string" &&
     typeof o.nameAuto === "boolean" &&
     Array.isArray(o.gpus) &&
-    typeof o.templateManual === "boolean" &&
-    Array.isArray(o.marks) &&
-    Array.isArray(o.applied)
+    o.gpus.every((g) => typeof g === "number" && Number.isInteger(g) && g >= 0)
   );
 }

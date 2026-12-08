@@ -10,7 +10,8 @@
  * requests never lose each other's change. What comes back from disk is checked field by field:
  * an entry that does not hold up is dropped, never trusted.
  */
-import type { AssistKind } from "./types.js";
+import { RUN_NAME } from "./safe-fs.js";
+import type { AssistKind, AssistStarted } from "./types.js";
 
 export interface Job {
   run: string;
@@ -48,6 +49,8 @@ export interface Assist {
   request: string | null;
   /** configure: the id of the first assist of its conversation (its own id for the first). */
   thread: string | null;
+  /** The run the user started by confirming its checklist (`POST /assists/<id>/confirm`). */
+  started: AssistStarted | null;
 }
 
 export interface ImageProbe {
@@ -109,7 +112,27 @@ function readAssist(id: string, v: unknown): Assist | null {
   const sessionId = str(v.sessionId);
   const createdAt = str(v.createdAt);
   if (kind === null || status === null || sessionId === null || createdAt === null) return null;
-  return { id, kind, sessionId, run: str(v.run), status, createdAt, answer: str(v.answer), error: str(v.error), request: str(v.request), thread: str(v.thread) };
+  return {
+    id,
+    kind,
+    sessionId,
+    run: str(v.run),
+    status,
+    createdAt,
+    answer: str(v.answer),
+    error: str(v.error),
+    request: str(v.request),
+    thread: str(v.thread),
+    started: readStarted(v.started),
+  };
+}
+
+/** A started run as the state may hold it: a run name and a time; anything else reads as none. */
+function readStarted(v: unknown): AssistStarted | null {
+  if (!isObject(v)) return null;
+  const run = str(v.run);
+  const at = str(v.at);
+  return run !== null && RUN_NAME.test(run) && at !== null && at.length <= 64 ? { run, at } : null;
 }
 
 /** The state document as read from disk, every entry checked; null or junk reads as empty. */

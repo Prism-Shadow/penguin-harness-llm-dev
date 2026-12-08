@@ -99,13 +99,14 @@ function App() {
 
   const runs = loaded.value.runs;
   // Home is the task list when there are runs, the launch page when there are none.
-  const shown: Place = place.view === "home" ? (runs.length > 0 ? { view: "tasks", sel: null } : { view: "new", from: null, draft: null }) : place;
+  const shown: Place = place.view === "home" ? (runs.length > 0 ? { view: "tasks", sel: null } : { view: "new", from: null }) : place;
   const nav = shown.view === "new" ? "launch" : "tasks";
 
   let body: ReactNode;
-  if (shown.view === "new") body = <LaunchView s={s} env={env} runs={runs} place={shown} go={go} refreshEnv={refreshEnv} workDir={workDir} home={settings?.home ?? null} />;
+  const home = settings?.home ?? null;
+  if (shown.view === "new") body = <LaunchView s={s} env={env} runs={runs} place={shown} go={go} refreshEnv={refreshEnv} onStarted={refreshRuns} workDir={workDir} home={home} />;
   else if (shown.view === "tasks") body = <TasksView s={s} runs={runs} sel={shown.sel} go={go} actions={actions} />;
-  else if (shown.view === "task") body = <TaskDetail s={s} runs={runs} place={shown} go={go} actions={actions} model={storedModel()} />;
+  else if (shown.view === "task") body = <TaskDetail s={s} runs={runs} place={shown} go={go} actions={actions} model={storedModel()} env={env} home={home} onStarted={refreshRuns} />;
 
   return (
     <div className="lf-page">
@@ -117,7 +118,7 @@ function App() {
             { key: "tasks" as const, label: s.nav.tasks },
           ]}
           active={nav}
-          onChange={(key) => go(key === "launch" ? { view: "new", from: null, draft: null } : { view: "tasks", sel: null })}
+          onChange={(key) => go(key === "launch" ? { view: "new", from: null } : { view: "tasks", sel: null })}
         />
         <IconButton label={s.settings.open} variant="ghost" onClick={() => setSettingsOpen(true)}>
           <GlyphIcon d={ICONS.gear} />

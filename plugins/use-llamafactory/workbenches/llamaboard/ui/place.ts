@@ -2,7 +2,7 @@
  * Where the user is inside the app, kept in the host's address (`penguin:location`) so a reload,
  * a link, Back and Forward come back to it:
  *
- *   /new                      the launch page (`?from=<run>`: Retrain that run; `?draft=<assist>`: an AI fix)
+ *   /new                      the launch page (`?from=<run>`: Retrain that run)
  *   /tasks                    the task list (`?sel=<run>`: that row picked out)
  *   /tasks/<run>[/<tab>]      one task: curves, config, results or log; with no tab, its curves once
  *                             it has points, else its log
@@ -18,9 +18,12 @@ export const DEFAULT_SMOOTHING = 0.6;
 
 export type Place =
   | { view: "home" }
-  | { view: "new"; from: string | null; draft: string | null }
+  | { view: "new"; from: string | null }
   | { view: "tasks"; sel: string | null }
   | { view: "task"; run: string; tab: DetailTab | null; compare: string[]; smoothing: number };
+
+/** A run's task, on the tab it opens with. */
+export const taskPlace = (run: string): Place => ({ view: "task", run, tab: null, compare: [], smoothing: DEFAULT_SMOOTHING });
 
 const smoothingOf = (params: URLSearchParams) => {
   const v = Number(params.get("smooth"));
@@ -42,7 +45,7 @@ export function parsePlace(at: string): Place {
     }
   };
   const [head, run, tab] = parts.map(dec);
-  if (head === "new") return { view: "new", from: params.get("from") || null, draft: params.get("draft") || null };
+  if (head === "new") return { view: "new", from: params.get("from") || null };
   if (head === "tasks" && run === undefined) return { view: "tasks", sel: params.get("sel") || null };
   if (head === "tasks" && run !== undefined) {
     return {
@@ -73,7 +76,6 @@ export function placeOf(p: Place): string {
     case "new": {
       const params = new URLSearchParams();
       if (p.from) params.set("from", p.from);
-      if (p.draft) params.set("draft", p.draft);
       return `/new${q(params)}`;
     }
     case "tasks": {

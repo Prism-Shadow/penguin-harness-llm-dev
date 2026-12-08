@@ -1,78 +1,62 @@
 /**
- * The launch page's draft.
+ * A checklist's values as the user edits them.
  *
- * Given the plan the launch page holds,
- * when an AI configuration, a Retrain or an AI fix arrives, or the user edits the plan,
- * then a new draft replaces the form whole and marks what the AI changed, the user's edit clears
- * the marks it touches, and an AI draft fills the form once: neither reopening the page nor a late
- * answer the user has moved past ever brings it back.
+ * Given a checklist opened from a draft (an AI turn's, or a run's own for Retrain),
+ * when the user changes a row, the name, the GPUs or the whole YAML,
+ * then the confirm sends exactly what is on screen: the one field changed in the YAML and every
+ * other key kept, the template following the model, a name that follows the model until the user
+ * types one, and the first free GPU when the draft named none.
  */
 import { describe, expect, it } from "vitest";
-import { applyField, readForm } from "../workbenches/llamaboard/ui/config-form.js";
-import { editState, freshState, resetState, takeDraft } from "../workbenches/llamaboard/ui/launch-state.js";
-import type { LaunchState } from "../workbenches/llamaboard/ui/launch-state.js";
+import { readForm } from "../workbenches/llamaboard/ui/config-form.js";
+import { cardValues, editField, editGpus, editName, editYaml, isCardState, openCard } from "../workbenches/llamaboard/ui/launch-state.js";
+import { FORM_YAML } from "./helpers.js";
 
-const start = (): LaunchState => freshState([0]);
+const NO_RUNS = new Set<string>();
 
-/** An AI configuration: the user's support chats instead of the demo, 2 epochs, on GPU 1. */
-function aiDraft(base: LaunchState) {
-  let yaml = applyField(base.yaml, "dataset", "<datasets>:support_chats");
-  yaml = applyField(yaml, "epochs", "2");
-  return { yaml, name: "qwen-support-lora", gpus: [1] };
-}
-
-describe("a new AI draft", () => {
-  it("replaces the form and marks the fields it changed", () => {
-    const before = start();
-    const after = takeDraft(before, aiDraft(before), { kind: "ai", assist: "a-1" });
-    expect(readForm(after.yaml)).toMatchObject({ dataset: "<datasets>:support_chats", epochs: "2" });
-    expect(after).toMatchObject({ name: "qwen-support-lora", nameAuto: false, gpus: [1], origin: { kind: "ai", assist: "a-1" } });
-    expect(after.marks.sort()).toEqual(["dataset", "gpu", "length", "name"]);
+describe("a checklist opened from a draft", () => {
+  it("confirms the draft as it is when nothing is changed", () => {
+    const card = openCard("a-1", { yaml: FORM_YAML, name: "router-lora", gpus: [1] }, 0);
+    expect(cardValues(card, NO_RUNS)).toEqual({ yaml: FORM_YAML, name: "router-lora", gpus: [1] });
   });
 
-  it("never fills the form twice: taken again, it changes nothing", () => {
-    const once = takeDraft(start(), aiDraft(start()), { kind: "ai", assist: "a-1" });
-    const edited = editState(once, { yaml: applyField(once.yaml, "dataset", "<builtin>:identity") });
-    expect(takeDraft(edited, aiDraft(start()), { kind: "ai", assist: "a-1" })).toBe(edited);
-  });
-
-  it("from an assist the user moved past (a fix was taken since) never fills the form", () => {
-    const fixed = takeDraft(start(), { yaml: applyField(start().yaml, "dataset", "<builtin>:identity"), name: "broken-2", gpus: [1] }, { kind: "fix", assist: "a-2" }, "a-1");
-    const late = takeDraft(fixed, aiDraft(start()), { kind: "ai", assist: "a-1" });
-    expect(late).toBe(fixed);
-    expect(readForm(late.yaml).dataset).toBe("<builtin>:identity");
-  });
-
-  it("from a newer assist replaces an older AI draft, keeping its unedited marks", () => {
-    const first = takeDraft(start(), aiDraft(start()), { kind: "ai", assist: "a-1" });
-    const second = takeDraft(first, { yaml: applyField(first.yaml, "model", "Qwen/Qwen3.5-2B"), name: "", gpus: [] }, { kind: "ai", assist: "a-3" });
-    expect(readForm(second.yaml).model).toBe("Qwen/Qwen3.5-2B");
-    expect(second).toMatchObject({ origin: { kind: "ai", assist: "a-3" }, nameAuto: true, gpus: [1] });
-    // What the first draft set and the user left alone stays marked beside what the second changed.
-    expect(second.marks).toEqual(expect.arrayContaining(["model", "dataset", "length"]));
+  it("takes the first free GPU, and a name from the model made free against the runs there are, when the draft has neither", () => {
+    const card = openCard("a-1", { yaml: FORM_YAML, name: "", gpus: [] }, 1);
+    expect(cardValues(card, new Set(["qwen3.5-0.8b-lora"]))).toMatchObject({ name: "qwen3.5-0.8b-lora-2", gpus: [1] });
   });
 });
 
-describe("the user's edits", () => {
-  it("clear the marks of what they change, and only those", () => {
-    const ai = takeDraft(start(), aiDraft(start()), { kind: "ai", assist: "a-1" });
-    const edited = editState(ai, { yaml: applyField(ai.yaml, "epochs", "4") });
-    expect(edited.marks.sort()).toEqual(["dataset", "gpu", "name"]);
-    expect(editState(edited, { gpus: [0] }).marks.sort()).toEqual(["dataset", "name"]);
-  });
-});
-
-describe("Retrain and reset", () => {
-  it("Retrain replaces the form with the run's config and marks nothing", () => {
-    const retrain = takeDraft(start(), { yaml: applyField(start().yaml, "loraRank", "8"), name: "qwen-lora-2", gpus: [1] }, { kind: "run", run: "qwen-lora" });
-    expect(retrain).toMatchObject({ name: "qwen-lora-2", gpus: [1], origin: { kind: "run", run: "qwen-lora" }, marks: [] });
-    expect(readForm(retrain.yaml).loraRank).toBe("8");
+describe("an edit", () => {
+  it("changes that one value in the YAML and keeps every other key, one added by hand included", () => {
+    const yaml = `${FORM_YAML}warmup_ratio: 0.1\n`;
+    const card = editField(openCard("a-1", { yaml, name: "router-lora", gpus: [0] }, 0), "maxSteps", "12");
+    const sent = cardValues(card, NO_RUNS).yaml;
+    expect(readForm(sent)).toMatchObject({ maxSteps: "12", model: "Qwen/Qwen3.5-0.8B", loraRank: "16", dataset: "<builtin>:alpaca_en_demo" });
+    expect(sent).toContain("warmup_ratio: 0.1");
   });
 
-  it("reset goes back to the defaults but keeps the GPUs and remembers what was taken", () => {
-    const ai = takeDraft(start(), aiDraft(start()), { kind: "ai", assist: "a-1" });
-    const reset = resetState(ai);
-    expect(reset).toMatchObject({ yaml: freshState().yaml, gpus: [1], origin: null, marks: [] });
-    expect(takeDraft(reset, aiDraft(start()), { kind: "ai", assist: "a-1" })).toBe(reset);
+  it("takes the new model's template along", () => {
+    const card = editField(openCard("a-1", { yaml: FORM_YAML, name: "router-lora", gpus: [0] }, 0), "model", "meta-llama/Llama-3.2-1B-Instruct");
+    expect(readForm(card.yaml)).toMatchObject({ model: "meta-llama/Llama-3.2-1B-Instruct", template: "llama3" });
+  });
+
+  it("keeps a name the user typed, and gives the name back to the model once it is cleared", () => {
+    const typed = editName(openCard("a-1", { yaml: FORM_YAML, name: "", gpus: [0] }, 0), " router-12 ");
+    expect(cardValues(editField(typed, "model", "Qwen/Qwen3.5-2B"), NO_RUNS).name).toBe("router-12");
+    const cleared = editName(typed, "");
+    expect(cardValues(editField(cleared, "model", "Qwen/Qwen3.5-2B"), NO_RUNS).name).toBe("qwen3.5-2b-lora");
+  });
+
+  it("sends the GPUs picked and a YAML typed whole", () => {
+    const card = editYaml(editGpus(openCard("a-1", { yaml: FORM_YAML, name: "router-lora", gpus: [0] }, 0), [0, 1]), FORM_YAML.replace("lora_rank: 16", "lora_rank: 8"));
+    const sent = cardValues(card, NO_RUNS);
+    expect(sent.gpus).toEqual([0, 1]);
+    expect(readForm(sent.yaml).loraRank).toBe("8");
+  });
+
+  it("is kept across a reload, and what an older page stored reads as no edit", () => {
+    const card = editField(openCard("a-1", { yaml: FORM_YAML, name: "router-lora", gpus: [0] }, 0), "maxSteps", "12");
+    expect(isCardState(JSON.parse(JSON.stringify(card)))).toBe(true);
+    expect(isCardState({ yaml: FORM_YAML, name: "", nameAuto: true, gpus: [0], origin: null, marks: [] })).toBe(false);
   });
 });

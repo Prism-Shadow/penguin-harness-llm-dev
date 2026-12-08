@@ -1,6 +1,7 @@
 /**
- * The AI assists: 「AI 帮我配置」 (configure a run from a sentence), 「让 AI 看看」 (diagnose a
- * failed run) and 「让 AI 准备环境」 (make the machine able to run LlamaFactory).
+ * The AI assists: a turn of the launch page's conversation (configure a run from what the user
+ * says), 「让 AI 看看」 (diagnose a failed run) and 「让 AI 准备环境」 (make the machine able to run
+ * LlamaFactory).
  *
  * Each is a Session of the workbench's Agent, opened with `host.createSession` on the model the
  * user chose (the Project default otherwise) and `allow-all` — the Agent may need to look at the
@@ -11,8 +12,11 @@
  * with the page SDK.
  *
  * A configure or diagnose assist ends by writing `drafts/<id>.yaml` (the config) and
- * `drafts/<id>.json` (the run name, GPUs and a summary for the user) in the work folder's drafts
- * folder; the handler reads them back — no links, capped — as the launch form's draft.
+ * `drafts/<id>.json` (the run name, GPUs, a summary for the user, a why per checklist row and an
+ * estimate; ./draft-meta.ts) in the work folder's drafts folder; the handler reads them back — no
+ * links, capped — as the checklist the page shows under that turn. The user's confirm of that
+ * checklist starts the run (routes.ts) and is recorded here as the assist's `started`: one
+ * confirm, one run.
  *
  * The launch page is a conversation: the first configure assist opens a Session, and each
  * follow-up the user sends (`follow`: the assist before) is a new assist whose turn runs in that
@@ -24,10 +28,11 @@ import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { configurePrompt, diagnosePrompt, followUpPrompt, preparePrompt } from "./assist-prompts.js";
 import { checkConfig, toFormYaml } from "./config-check.js";
+import { readMeta } from "./draft-meta.js";
 import { readJson, readText, regularFile } from "./safe-fs.js";
 import type { Assist, StateStore } from "./state.js";
 import { RUN_NAME } from "./run-names.js";
-import type { AssistKind, AssistView, DatasetInfo, EnvReport, FailureKind, LaunchDraft, Problem, ThreadTurn } from "./types.js";
+import type { AssistKind, AssistView, DatasetInfo, DraftWhy, EnvReport, FailureKind, LaunchDraft, Problem } from "./types.js";
 import type { Places } from "./work-folder.js";
 
 /** The host calls the assists make. */
@@ -77,11 +82,13 @@ export interface DraftResult {
   draft: LaunchDraft | null;
   /** What the Agent says it chose (or found), for the user: plain words, no paths. */
   summary: string | null;
+  /** A plain line per checklist row on why the Agent chose its value. */
+  why: DraftWhy;
+  estimate: string | null;
   problems: Problem[];
 }
 
 const DRAFT_CAP = 64 * 1024;
-const SUMMARY_CAP = 600;
 const REQUEST_CAP = 4000;
 const ID = /^a-[a-z0-9]{6,32}$/;
 
@@ -92,15 +99,7 @@ export class AssistRefused extends Error {
   }
 }
 
-const view = (a: Assist): AssistView => ({ ...a });
-
-/** A summary as the page shows it: text only, one paragraph of a few lines at most. */
-function cleanSummary(v: unknown): string | null {
-  if (typeof v !== "string") return null;
-  const text = v.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").replace(/\s*\n\s*/g, " ").trim();
-  if (text === "") return null;
-  return text.length > SUMMARY_CAP ? `${text.slice(0, SUMMARY_CAP - 1)}…` : text;
-}
+const view = (a: Assist): AssistView => ({ ...a, started: a.started === null ? null : { ...a.started } });
 
 export class Assists {
   private readonly watching = new Map<string, () => void>();
@@ -137,7 +136,7 @@ export class Assists {
     let prompt: string;
     if (input.kind === "configure") {
       const form = { id, lang: input.lang, request, yaml: input.yaml ?? "", name: input.name ?? "", gpus: input.gpus ?? [], env, builtin: data.builtin, user: data.user, places };
-      prompt = followed !== undefined ? followUpPrompt(form) : configurePrompt(form);
+      prompt = followed !== undefined ? followUpPrompt({ ...form, started: this.startedIn(followed.thread ?? followed.id) }) : configurePrompt(form);
     } else if (input.kind === "diagnose") {
       const run = input.run ?? "";
       prompt = diagnosePrompt({
@@ -171,6 +170,7 @@ export class Assists {
       error: null,
       request: input.kind === "configure" ? request : null,
       thread: input.kind === "configure" ? (followed !== undefined ? (followed.thread ?? followed.id) : id) : null,
+      started: null,
     };
     this.starting.add(id);
     await this.d.store.update((s) => {
@@ -212,8 +212,8 @@ export class Assists {
     return Object.values(this.d.store.read().assists).some((a) => a.status === "running");
   }
 
-  /** The turns of the launch-page conversation `id` belongs to, oldest first, with what the Agent said in each. */
-  async thread(id: string): Promise<ThreadTurn[]> {
+  /** The turns of the launch-page conversation `id` belongs to, oldest first, each settled. */
+  async thread(id: string): Promise<AssistView[]> {
     if (!ID.test(id)) return [];
     const all = this.d.store.read().assists;
     const one = all[id];
@@ -222,44 +222,57 @@ export class Assists {
     const turns = Object.values(all)
       .filter((a) => a.kind === "configure" && (a.thread ?? a.id) === threadId)
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-    const out: ThreadTurn[] = [];
-    for (const a of turns) {
-      const settled = a.status === "running" ? ((await this.settle(a.id, a.sessionId)) ?? view(a)) : view(a);
-      out.push({
-        id: a.id,
-        status: settled.status,
-        request: a.request,
-        summary: settled.status === "completed" ? cleanSummary(this.meta(a.id).summary) : null,
-        error: settled.error,
-        createdAt: a.createdAt,
-      });
-    }
+    const out: AssistView[] = [];
+    for (const a of turns) out.push(a.status === "running" ? ((await this.settle(a.id, a.sessionId)) ?? view(a)) : view(a));
     return out;
   }
 
-  /** The `<id>.json` an assist wrote in the drafts folder, or nothing. */
-  private meta(id: string): Record<string, unknown> {
-    const metaFile = regularFile(this.d.places().draftsDir, `${id}.json`);
-    const meta = metaFile === null ? null : readJson(metaFile, DRAFT_CAP);
-    return typeof meta === "object" && meta !== null && !Array.isArray(meta) ? (meta as Record<string, unknown>) : {};
+  /** The runs the checklists of conversation `threadId` started, oldest first. */
+  private startedIn(threadId: string): string[] {
+    return Object.values(this.d.store.read().assists)
+      .filter((a) => a.kind === "configure" && (a.thread ?? a.id) === threadId && a.started !== null)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .map((a) => a.started!.run);
   }
 
-  /** The draft an assist wrote, as the launch form takes it, with what the handler found wrong with it. */
+  /**
+   * Records that the user's confirm of assist `id`'s checklist started `run`. False when it had
+   * started one already (or is gone): one confirm, one run.
+   */
+  async markStarted(id: string, run: string): Promise<boolean> {
+    return this.d.store.update((s) => {
+      const a = s.assists[id];
+      if (a === undefined || a.started !== null) return false;
+      a.started = { run, at: new Date(this.d.now()).toISOString() };
+      return true;
+    });
+  }
+
+  /** The `<id>.json` an assist wrote in the drafts folder, or nothing. */
+  private meta(id: string): unknown {
+    const metaFile = regularFile(this.d.places().draftsDir, `${id}.json`);
+    return metaFile === null ? null : readJson(metaFile, DRAFT_CAP);
+  }
+
+  /** Whether assist `id` wrote a config its checklist can start. */
+  hasDraft(id: string): boolean {
+    return this.draft(id, () => []).draft !== null;
+  }
+
+  /** The draft an assist wrote, as its checklist shows it, with what the handler found wrong with it. */
   draft(id: string, check: (yaml: string, name: string) => Problem[]): DraftResult {
-    if (!ID.test(id)) return { draft: null, summary: null, problems: [] };
+    if (!ID.test(id)) return { draft: null, summary: null, why: {}, estimate: null, problems: [] };
     const places = this.d.places();
     const dir = places.draftsDir;
-    const m = this.meta(id);
-    const summary = cleanSummary(m.summary);
+    const m = readMeta(this.meta(id));
+    const said = { summary: m.summary, why: m.why, estimate: m.estimate };
     const yamlFile = regularFile(dir, `${id}.yaml`);
     const got = yamlFile === null ? null : readText(yamlFile, DRAFT_CAP);
-    if (got === null || got.truncated) return { draft: null, summary, problems: [] };
+    if (got === null || got.truncated) return { draft: null, ...said, problems: [] };
     const taken = this.d.runNames();
-    let name = typeof m.name === "string" && RUN_NAME.test(m.name) ? m.name : "";
-    if (name !== "" && taken.has(name)) name = "";
-    const gpus = Array.isArray(m.gpus) ? m.gpus.filter((g): g is number => typeof g === "number" && Number.isInteger(g) && g >= 0) : [];
+    const name = RUN_NAME.test(m.name) && !taken.has(m.name) ? m.name : "";
     const yaml = toFormYaml(got.text, places.datasetsDir);
-    return { draft: { yaml, name, gpus }, summary, problems: check(yaml, name) };
+    return { draft: { yaml, name, gpus: m.gpus }, ...said, problems: check(yaml, name) };
   }
 
   private async save(id: string, patch: Partial<Assist>): Promise<AssistView | null> {

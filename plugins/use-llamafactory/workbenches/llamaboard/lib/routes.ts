@@ -8,7 +8,7 @@
  *   PUT    /settings                    { path | null, confirm? } → { settings: WorkFolderView }; null is the default
  *   GET    /env                         EnvReport: GPUs, runner, image, Hub; whether a run can start
  *   GET    /runs                        { runsRoot, runs: RunSummary[] }, newest first
- *   POST   /runs                        { name, yaml, gpus } → 201 { run }: checks, writes, queues, starts
+ *   POST   /runs                        { name, yaml, gpus } → 201 RunStarted { run, link }: checks, writes, queues, starts
  *   GET    /runs/<run>                  { run: RunSummary }
  *   POST   /runs/<run>/stop             { run } — stops a queued or running run
  *   DELETE /runs/<run>                  { deleted } — an ended run's folder
@@ -24,10 +24,16 @@
  *   GET    /datasets/<name>             DatasetPreview
  *   GET    /assists?run=&kind=          { assists: AssistView[] }, newest first
  *   POST   /assists                     StartAssist → 201 { assist }
- *   GET    /assists/<id>                { assist, draft, summary, problems }
- *   GET    /assists/<id>/thread         { turns: ThreadTurn[] }: the conversation it belongs to
+ *   GET    /assists/<id>                AssistDetail { assist, draft, summary, why, estimate, problems, started }
+ *   GET    /assists/<id>/thread         { turns: ThreadTurn[] }: the conversation it belongs to, each turn with its checklist
+ *   POST   /assists/<id>/confirm        { yaml, name, gpus } → 201 RunStarted: the user confirmed that assist's
+ *                                       checklist (edited or not); checked and started exactly as POST /runs.
+ *                                       404 no such assist; 409 not_ready_to_confirm (running, failed, no
+ *                                       draft, a prepare); 409 already_started (one confirm, one run);
+ *                                       400 config_refused with problems
  *
- * Every folder is the work folder's in effect (./work-folder.ts) at the time of the request.
+ * Every folder is the work folder's in effect (./work-folder.ts) at the time of the request. A
+ * started run comes with `link`, the Web App address of its task page (./task-link.ts).
  */
 import { AssistRefused, draftChecker } from "./assists.js";
 import type { Assists, StartAssist } from "./assists.js";
@@ -42,7 +48,7 @@ import { nextName, RUN_NAME } from "./run-names.js";
 import { MAX_LOG_LINES, MAX_PREDICTION_ROWS } from "./runs.js";
 import type { Runs } from "./runs.js";
 import { isRealDir } from "./safe-fs.js";
-import type { ApiErrorBody, AssistKind, FailureKind, LaunchDraft, Problem } from "./types.js";
+import type { ApiErrorBody, AssistDetail, AssistKind, AssistView, DraftCard, FailureKind, LaunchDraft, Problem, RunStarted, ThreadTurn } from "./types.js";
 import { WorkFolderBusy } from "./work-folder.js";
 import type { Places, WorkFolder } from "./work-folder.js";
 
@@ -67,6 +73,8 @@ export interface Studio {
   runner: JobRunner;
   environment: Environment;
   assists: Assists;
+  /** The Web App address of a run's task page, or null. */
+  link: (run: string) => string | null;
 }
 
 const fail = (status: number, code: string, message: string, extra: Record<string, unknown> = {}): Response => ({
@@ -124,12 +132,9 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
     return { problems, saved: problems.length === 0 ? checked.saved : null, builtin, values: checked.values };
   }
 
-  async function launch(body: unknown): Promise<Response> {
-    if (!isObject(body) || typeof body.yaml !== "string" || typeof body.name !== "string") {
-      return fail(400, "bad_request", "POST /runs takes { name, yaml, gpus }.");
-    }
-    const gpus = gpuList(body.gpus);
-    const { problems, saved, values } = await checkLaunch(body.name, body.yaml, gpus, true);
+  /** Checks, writes and starts a run: the one way a run starts, for POST /runs and a confirmed checklist. */
+  async function startRun(name: string, yaml: string, gpus: number[]): Promise<Response> {
+    const { problems, saved, values } = await checkLaunch(name, yaml, gpus, true);
     if (problems.length > 0 || saved === null) return fail(400, "config_refused", "The run was not started: see problems.", { problems });
     const usedDatasets = ["dataset", "eval_dataset"].flatMap((key) => {
       const v = values.get(key);
@@ -137,26 +142,84 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
     });
     studio.datasets().ensureRegistered(usedDatasets);
     try {
-      await runner.launch(body.name, saved, gpus);
+      await runner.launch(name, saved, gpus);
     } catch (error) {
-      if (error instanceof RunExists) return fail(409, "run_exists", `A run named ${body.name} already exists.`, { problems: [{ code: "run_exists", value: body.name }] });
+      if (error instanceof RunExists) return fail(409, "run_exists", `A run named ${name} already exists.`, { problems: [{ code: "run_exists", value: name }] });
       throw error;
     }
     const facts = await runner.facts();
-    return { status: 201, body: { run: studio.runs().summary(body.name, facts(body.name)) } };
+    const started: RunStarted = { run: studio.runs().summary(name, facts(name)), link: studio.link(name) };
+    return { status: 201, body: started };
+  }
+
+  async function launch(body: unknown): Promise<Response> {
+    if (!isObject(body) || typeof body.yaml !== "string" || typeof body.name !== "string") {
+      return fail(400, "bad_request", "POST /runs takes { name, yaml, gpus }.");
+    }
+    return startRun(body.name, body.yaml, gpuList(body.gpus));
+  }
+
+  /** A run's own config as a checklist edits it, under `name`, on the GPUs it ran on; null without a config. */
+  async function runDraft(run: string, name: string): Promise<LaunchDraft | null> {
+    const runs = studio.runs();
+    if (!runs.has(run)) return null;
+    const config = runs.configFile(run);
+    if (config.text === null) return null;
+    const facts = (await runner.facts())(run);
+    return { yaml: toFormYaml(config.text, places().datasetsDir), name, gpus: facts.launch?.gpus ?? [] };
   }
 
   async function retrain(run: string): Promise<Response> {
-    const runs = studio.runs();
-    const config = runs.configFile(run);
-    if (config.text === null) return fail(404, "no_config", `${run} has no config.yaml to start again from.`);
-    const facts = (await runner.facts())(run);
-    const draft: LaunchDraft = {
-      yaml: toFormYaml(config.text, places().datasetsDir),
-      name: nextName(run, new Set(runs.names())),
-      gpus: facts.launch?.gpus ?? [],
-    };
+    const draft = await runDraft(run, nextName(run, new Set(studio.runs().names())));
+    if (draft === null) return fail(404, "no_config", `${run} has no config.yaml to start again from.`);
     return { status: 200, body: draft };
+  }
+
+  /** Checks a draft as the launch would, for the work folder and machine as they are now. */
+  async function checker(): Promise<(yaml: string, name: string) => Problem[]> {
+    const env = await environment.report(runner.holders());
+    const { runsRoot, datasetsDir } = places();
+    const builtin = env.builtinDatasets || env.missing === "checking_image";
+    return draftChecker({ runsRoot, datasetsDir, builtin, userDatasets: studio.datasets().names() });
+  }
+
+  /**
+   * The checklist an assist's turn drafted, as the page shows it. Once its confirm started a run,
+   * the checklist is that run as it started — its config, name and GPUs — read-only.
+   */
+  async function cardOf(a: AssistView, check: (yaml: string, name: string) => Problem[]): Promise<DraftCard> {
+    if (a.status !== "completed" || a.kind === "prepare") return { draft: null, summary: null, why: {}, estimate: null, problems: [], started: null };
+    const got = assists.draft(a.id, check);
+    if (a.started === null) return { ...got, started: null };
+    const ran = await runDraft(a.started.run, a.started.run);
+    return { ...got, draft: ran ?? got.draft, problems: [], started: { ...a.started, link: studio.link(a.started.run) } };
+  }
+
+  /** The user's confirm of an assist's checklist: the one way an assist's draft starts a run. */
+  const confirming = new Set<string>();
+  async function confirm(id: string, body: unknown): Promise<Response> {
+    const assist = await assists.get(id);
+    if (assist === null) return fail(404, "no_such_assist", "No such assist.");
+    if (assist.started !== null) {
+      const run = assist.started.run;
+      return fail(409, "already_started", `This checklist already started ${run}; a change is a new run (Retrain it from its task).`, { run, link: studio.link(run) });
+    }
+    if (assist.kind === "prepare" || assist.status !== "completed" || !assists.hasDraft(id)) {
+      return fail(409, "not_ready_to_confirm", "This assist has no finished checklist to confirm.");
+    }
+    if (!isObject(body) || typeof body.yaml !== "string" || typeof body.name !== "string") {
+      return fail(400, "bad_request", "POST /assists/<id>/confirm takes { yaml, name, gpus }.");
+    }
+    // A second confirm while the first is starting the run is the same click twice.
+    if (confirming.has(id)) return fail(409, "already_started", "This checklist is starting its run.");
+    confirming.add(id);
+    try {
+      const res = await startRun(body.name, body.yaml, gpuList(body.gpus));
+      if (res.status === 201) await assists.markStarted(id, body.name);
+      return res;
+    } finally {
+      confirming.delete(id);
+    }
   }
 
   async function startAssist(body: unknown): Promise<Response> {
@@ -202,12 +265,16 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
   async function getAssist(id: string): Promise<Response> {
     const assist = await assists.get(id);
     if (assist === null) return fail(404, "no_such_assist", "No such assist.");
-    if (assist.status !== "completed" || assist.kind === "prepare") return { status: 200, body: { assist, draft: null, summary: null, problems: [] } };
-    const env = await environment.report(runner.holders());
-    const { runsRoot, datasetsDir } = places();
-    const builtin = env.builtinDatasets || env.missing === "checking_image";
-    const { draft, summary, problems } = assists.draft(id, draftChecker({ runsRoot, datasetsDir, builtin, userDatasets: studio.datasets().names() }));
-    return { status: 200, body: { assist, draft, summary, problems } };
+    const detail: AssistDetail = { assist, ...(await cardOf(assist, await checker())) };
+    return { status: 200, body: detail };
+  }
+
+  async function thread(id: string): Promise<Response> {
+    const views = await assists.thread(id);
+    const check = await checker();
+    const turns: ThreadTurn[] = [];
+    for (const a of views) turns.push({ id: a.id, status: a.status, request: a.request, error: a.error, createdAt: a.createdAt, ...(await cardOf(a, check)) });
+    return { status: 200, body: { turns } };
   }
 
   /** The work folder settings: what is in effect, a check of another, and the switch to it. */
@@ -292,7 +359,8 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
         return { status: 200, body: { assists: assists.list({ run: req.query.run || undefined, kind }) } };
       }
       if (segments.length === 2 && method === "GET") return getAssist(second!);
-      if (segments.length === 3 && third === "thread" && method === "GET") return { status: 200, body: { turns: await assists.thread(second!) } };
+      if (segments.length === 3 && third === "thread" && method === "GET") return thread(second!);
+      if (segments.length === 3 && third === "confirm" && method === "POST") return confirm(second!, req.body);
     }
 
     if (head !== "runs") return fail(404, "no_such_route", `No route ${req.method} ${req.path}.`);

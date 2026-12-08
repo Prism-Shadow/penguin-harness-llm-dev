@@ -1,7 +1,8 @@
 /**
  * What the AI assists ask the Agent. Each asks for judgement only — a config, a diagnosis, a
- * ready machine — and says plainly that starting a run is the user's click in the workbench.
- * Every path the Agent needs is named here, from the work folder in effect.
+ * ready machine — and says plainly that starting a run is the user's confirm in the workbench:
+ * the page shows the draft as a checklist under the Agent's answer, and the run starts only when
+ * the user confirms it. Every path the Agent needs is named here, from the work folder in effect.
  *
  * The configure assist is also how data comes in: asked for a dataset that is not there yet,
  * the Agent fetches or prepares it, writes it into the datasets folder and registers it — so the
@@ -12,14 +13,14 @@ import type { Places } from "./work-folder.js";
 
 export type Lang = "zh" | "en";
 
-/** The workbench's Start button, as the user sees it. */
-const START = { zh: "「开始训练」", en: "\u201cStart training\u201d" } as const;
+/** The checklist's confirm button, as the user sees it. */
+const CONFIRM = { zh: "「确认并开始训练」", en: "\u201cConfirm and start training\u201d" } as const;
 const LANGUAGE = { zh: "Simplified Chinese", en: "English" } as const;
 
 function noTraining(lang: Lang): string {
   return [
-    "Do NOT start training: do not run `llamafactory-cli train`, `docker run` of a LlamaFactory image, or anything else that trains or occupies a GPU for long.",
-    `The user starts the run with the workbench's ${START[lang]} button after reviewing what you prepared.`,
+    "Do NOT start training: do not run `llamafactory-cli train`, `docker run` of a LlamaFactory image, `lf.mjs launch`, or anything else that trains or occupies a GPU for long.",
+    `The workbench shows what you draft to the user as a checklist they can edit, and the run starts only when they press its ${CONFIRM[lang]} button.`,
   ].join(" ");
 }
 
@@ -30,14 +31,14 @@ function stepRule(lang: Lang): string {
 
 /**
  * What the page shows of an assist is the `summary` it writes, never its final message: plain
- * words for the user, beside the form it filled.
+ * words for the user, above the checklist of its draft.
  */
 function summaryRules(lang: Lang): string {
   return [
-    `The "summary" is shown to the user beside the workbench's plan: 2 to 4 short sentences in ${LANGUAGE[lang]}, ${lang === "zh" ? "at most 120 characters" : "at most 60 words"} in all, no lists or headings.`,
-    "Say only what matters to the user and why: the data and how many rows, LoRA or full, how long, which GPU — not every setting.",
+    `The "summary" is shown to the user above the checklist: 2 to 4 short sentences in ${LANGUAGE[lang]}, ${lang === "zh" ? "at most 120 characters" : "at most 60 words"} in all, no lists or headings.`,
+    "Say only what matters to the user: what you did (data brought in, how many rows) and the plan in a sentence — the checklist below it shows every value with your reasons, so do not repeat them all.",
     "Never mention file paths, file names, folders, YAML keys or values in code form, ids, or the files you wrote; never describe this protocol.",
-    `If you refer to the Start button, call it ${START[lang]}.`,
+    `If you refer to the button that starts the run, call it ${CONFIRM[lang]}.`,
   ].join(" ");
 }
 
@@ -90,18 +91,24 @@ function addingData(places: Places): string {
       ` (if node is not on PATH, use the Node that runs PenguinHarness: ${JSON.stringify(process.execPath)}).` +
       " It detects the format, counts the rows and writes the entry. If the helper cannot reach the workbench, add the entry to dataset_info.json yourself (`file_name` plus `formatting` and `columns` for the format).",
     "3. Use it in the config with `dataset_dir: <datasets>` and its dataset name.",
-    "Ask nothing back: if the request names data you cannot find, say so in the summary.",
+    "If the request names data you cannot find, say so in the summary.",
   ].join("\n");
 }
 
-function draftFiles(places: Places, id: string): string {
+function draftFiles(places: Places, id: string, lang: Lang): string {
+  const example = lang === "zh" ? "约 3 分钟" : "about 3 min";
   return [
     "When you are done, write two files:",
     `1. ${places.draftsDir}/${id}.yaml — the LlamaFactory config, following the rules above;`,
-    `2. ${places.draftsDir}/${id}.json — {"name": "<run name: letters, digits, '.', '_' and '-' only, saying what it is>", "gpus": [<GPU indexes to use>], "summary": "<see below>"}.`,
-    "The workbench reads both and fills its launch form with them.",
+    `2. ${places.draftsDir}/${id}.json — {"name": "<a new run name: letters, digits, '.', '_' and '-' only, saying what it is, and no folder in ${places.runsRoot} yet>", "gpus": [<GPU indexes to use>], "summary": "<see below>", "why": {"model": "…", "dataset": "…", "method": "…", "learning_rate": "…", "length": "…", "lora_rank": "…", "batch": "…", "gpu": "…", "name": "…"}, "estimate": "<how long the run should take, e.g. ${example}>"}.`,
+    `"why" holds one plain line per key, in ${LANGUAGE[lang]}, at most 120 characters each, saying why you chose that value for this user (leave out lora_rank for full fine-tuning). "estimate" is a rough time for the whole run, including the model download the first time, in at most 60 characters.`,
+    `The workbench shows both to the user as a checklist under your summary: each value with your why beside it, editable, and ${CONFIRM[lang]}.`,
   ].join("\n");
 }
+
+/** When the Agent may ask back instead of drafting. */
+const ASKING =
+  "If the request leaves out something you cannot reasonably choose yourself, you may ask one short question in the summary instead and write only the .json (no .yaml); the user answers in the conversation. Otherwise do not ask: choose sensible values and give your reasons in \"why\".";
 
 export interface ConfigureForm {
   id: string;
@@ -114,6 +121,8 @@ export interface ConfigureForm {
   builtin: readonly DatasetInfo[];
   user: readonly DatasetInfo[];
   places: Places;
+  /** follow-up: the runs the user already started from this conversation's checklists. */
+  started?: readonly string[];
 }
 
 export function configurePrompt(o: ConfigureForm): string {
@@ -125,11 +134,11 @@ export function configurePrompt(o: ConfigureForm): string {
     "What the user wants:",
     o.request.trim(),
     "",
-    "The workbench's launch form right now (LlamaFactory YAML):",
+    "The config to start from (the workbench's defaults, LlamaFactory YAML; change whatever the request needs):",
     "```yaml",
     o.yaml.trim(),
     "```",
-    `Run name in the form: ${o.name || "(none)"}. GPUs selected: ${o.gpus.length > 0 ? o.gpus.join(", ") : "none"}.`,
+    `Run name so far: ${o.name || "(none)"}. GPUs so far: ${o.gpus.length > 0 ? o.gpus.join(", ") : "none"}.`,
     "",
     machine(o.env),
     datasetList(o.builtin, o.user, o.places, o.env.builtinDatasets),
@@ -138,9 +147,10 @@ export function configurePrompt(o: ConfigureForm): string {
     "",
     CONFIG_RULES,
     "",
-    draftFiles(o.places, o.id),
+    draftFiles(o.places, o.id, o.lang),
     "",
     "If the request cannot be met (no such data, the model will not fit), say so in the summary and still write the closest config.",
+    ASKING,
     summaryRules(o.lang),
     "Your final message is not shown to the user: one short line is enough.",
   ].join("\n");
@@ -148,10 +158,11 @@ export function configurePrompt(o: ConfigureForm): string {
 
 /**
  * The next message of the same conversation: the Session already holds the rules and what the
- * Agent found, so this carries what changed — the request, the form as it is now, the data now
- * listed — and where this turn's draft goes.
+ * Agent found, so this carries what changed — the request, the newest checklist as the user left
+ * it, the runs already started from it, the data now listed — and where this turn's draft goes.
  */
 export function followUpPrompt(o: ConfigureForm): string {
+  const started = o.started ?? [];
   return [
     "The user follows up in the LlamaFactory workbench. Every rule of the first message still holds: do NOT start training.",
     stepRule(o.lang),
@@ -159,18 +170,22 @@ export function followUpPrompt(o: ConfigureForm): string {
     "What the user says now:",
     o.request.trim(),
     "",
-    "The launch form right now (they may have edited it):",
+    "The newest checklist as the user left it (they may have edited it):",
     "```yaml",
     o.yaml.trim(),
     "```",
-    `Run name in the form: ${o.name || "(none)"}. GPUs selected: ${o.gpus.length > 0 ? o.gpus.join(", ") : "none"}.`,
+    `Run name in it: ${o.name || "(none)"}. GPUs in it: ${o.gpus.length > 0 ? o.gpus.join(", ") : "none"}.`,
+    ...(started.length > 0
+      ? [`The user already started these runs from earlier checklists in this conversation: ${started.join(", ")}. They are fixed: a change means a new run with a new name, never one of these names.`]
+      : []),
     "",
     machine(o.env),
     datasetList(o.builtin, o.user, o.places, o.env.builtinDatasets),
     "",
     "Bring in any data the request needs as before (into the datasets folder, then registered with the helper).",
-    draftFiles(o.places, o.id),
+    draftFiles(o.places, o.id, o.lang),
     "Write both files even when the config does not change, with a summary of what this turn did.",
+    ASKING,
     summaryRules(o.lang),
     "Your final message is not shown to the user: one short line is enough.",
   ].join("\n");
@@ -201,7 +216,7 @@ export function diagnosePrompt(o: {
     CONFIG_RULES,
     "",
     "If the fix is in the config:",
-    draftFiles(o.places, o.id),
+    draftFiles(o.places, o.id, o.lang),
     `Name it after the failed run with the next number (\`${o.run}-2\` or the next free one).`,
     `If the fix is not in the config (the machine, a driver, an image), write no YAML: write only ${o.places.draftsDir}/${o.id}.json as {"summary": "<the cause, and what the user should do>"}.`,
     "",
