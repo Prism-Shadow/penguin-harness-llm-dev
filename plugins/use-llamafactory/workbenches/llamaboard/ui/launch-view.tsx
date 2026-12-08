@@ -238,7 +238,7 @@ export function LaunchView({
     setEdited(null);
   };
 
-  const card = (key: string, draft: LaunchDraft, o: { why: DraftWhy; estimate: string | null; problems: Problem[]; started: StartedRun | null }, onConfirm: (values: CardValues) => Promise<void>) => {
+  const card = (key: string, draft: LaunchDraft, o: { why: DraftWhy; suggested?: LaunchDraft | null; estimate: string | null; problems: Problem[]; started: StartedRun | null }, onConfirm: (values: CardValues) => Promise<void>) => {
     const mode = modes.get(key) ?? "older";
     return (
       <>
@@ -250,6 +250,7 @@ export function LaunchView({
           state={mode === "live" && liveCard !== null ? liveCard : undefined}
           onEdit={setEdited}
           why={o.why}
+          suggested={o.suggested}
           estimate={o.estimate}
           problems={o.problems}
           catalog={catalog}

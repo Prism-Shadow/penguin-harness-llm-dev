@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { rowOf } from "../workbenches/llamaboard/ui/checklist.js";
+import { changedRows, rowOf } from "../workbenches/llamaboard/ui/checklist.js";
 import { parsePlace } from "../workbenches/llamaboard/ui/place.js";
 import { FORM_YAML, Studio, tempDir } from "./helpers.js";
 
@@ -106,6 +106,29 @@ describe("「确认并开始训练」", () => {
     expect(turn).toMatchObject({ id, status: "completed", started: { run: "router-12", link: LINK }, problems: [] });
     expect(turn.draft).toMatchObject({ name: "router-12", gpus: [1] });
     expect(turn.draft.yaml).toContain("max_steps: 12");
+  });
+
+  it("keeps the Agent's checklist beside it, so only the rows the user changed lose the Agent's reason", async () => {
+    const st = await new Studio({ dataDir: agentDataDir() }).ready();
+    const id = await drafted(st);
+    const [before] = (await st.get(`/assists/${id}/thread`)).body.turns;
+    expect(before.suggested).toEqual(before.draft);
+    expect(changedRows(before.suggested, before.draft).size).toBe(0);
+
+    await st.post(`/assists/${id}/confirm`, EDITED);
+    const [after] = (await st.get(`/assists/${id}/thread`)).body.turns;
+    expect(after.suggested).toMatchObject({ name: "router-lora", gpus: [0] });
+    expect(after.suggested.yaml).toContain("max_steps: 30");
+    expect([...changedRows(after.suggested, after.draft)].sort()).toEqual(["gpu", "length", "name"]);
+  });
+
+  it("does not count the Agent's run name as changed once the run it named has taken it", async () => {
+    const st = await new Studio({ dataDir: agentDataDir() }).ready();
+    const id = await drafted(st);
+    await st.post(`/assists/${id}/confirm`, { ...EDITED, name: "router-lora" });
+    const [turn] = (await st.get(`/assists/${id}/thread`)).body.turns;
+    expect(turn.suggested.name).toBe("router-lora");
+    expect([...changedRows(turn.suggested, turn.draft)].sort()).toEqual(["gpu", "length"]);
   });
 
   it("tells the Agent, on the next message, that the runs it started are fixed", async () => {

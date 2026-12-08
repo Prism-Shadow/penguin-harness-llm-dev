@@ -47,6 +47,8 @@ export interface Strings {
     problems: string;
     older: string;
     started: (run: string) => string;
+    /** A row the user changed from the Agent's checklist, in place of the Agent's reason. */
+    changed: (now: string, was: string) => string;
   };
   field: {
     dataset: string;
@@ -250,6 +252,7 @@ const en: Strings = {
     problems: "Fix these before starting:",
     older: "An earlier checklist",
     started: (run) => `Started training ${run}`,
+    changed: (now, was) => `You changed this to ${now} (AI suggested ${was})`,
   },
   field: {
     dataset: "Dataset",
@@ -551,6 +554,7 @@ const zh: Strings = {
     problems: "开始前请先处理：",
     older: "较早的配置清单",
     started: (run) => `已开始训练 ${run}`,
+    changed: (now, was) => `你改为 ${now}（AI 原建议 ${was}）`,
   },
   field: {
     dataset: "数据集",

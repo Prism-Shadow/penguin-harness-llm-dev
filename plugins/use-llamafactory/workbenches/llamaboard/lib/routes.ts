@@ -24,7 +24,7 @@
  *   GET    /datasets/<name>             DatasetPreview
  *   GET    /assists?run=&kind=          { assists: AssistView[] }, newest first
  *   POST   /assists                     StartAssist → 201 { assist }
- *   GET    /assists/<id>                AssistDetail { assist, draft, summary, why, estimate, problems, started }
+ *   GET    /assists/<id>                AssistDetail { assist, draft, summary, why, estimate, problems, suggested, started }
  *   GET    /assists/<id>/thread         { turns: ThreadTurn[] }: the conversation it belongs to, each turn with its checklist
  *   POST   /assists/<id>/confirm        { yaml, name, gpus } → 201 RunStarted: the user confirmed that assist's
  *                                       checklist (edited or not); checked and started exactly as POST /runs.
@@ -185,14 +185,15 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
 
   /**
    * The checklist an assist's turn drafted, as the page shows it. Once its confirm started a run,
-   * the checklist is that run as it started — its config, name and GPUs — read-only.
+   * the checklist is that run as it started — its config, name and GPUs — read-only, and the
+   * Agent's own draft stays beside it as `suggested`, so the rows the user changed say so.
    */
   async function cardOf(a: AssistView, check: (yaml: string, name: string) => Problem[]): Promise<DraftCard> {
-    if (a.status !== "completed" || a.kind === "prepare") return { draft: null, summary: null, why: {}, estimate: null, problems: [], started: null };
-    const got = assists.draft(a.id, check);
-    if (a.started === null) return { ...got, started: null };
+    if (a.status !== "completed" || a.kind === "prepare") return { draft: null, summary: null, why: {}, estimate: null, problems: [], suggested: null, started: null };
+    const got = assists.draft(a.id, check, a.started?.run);
+    if (a.started === null) return { ...got, suggested: got.draft, started: null };
     const ran = await runDraft(a.started.run, a.started.run);
-    return { ...got, draft: ran ?? got.draft, problems: [], started: { ...a.started, link: studio.link(a.started.run) } };
+    return { ...got, draft: ran ?? got.draft, problems: [], suggested: got.draft, started: { ...a.started, link: studio.link(a.started.run) } };
   }
 
   /** The user's confirm of an assist's checklist: the one way an assist's draft starts a run. */

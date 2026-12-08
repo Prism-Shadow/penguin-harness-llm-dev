@@ -286,6 +286,12 @@ export interface DraftCard {
   estimate: string | null;
   /** What the handler finds wrong with the draft now. */
   problems: Problem[];
+  /**
+   * The checklist as the Agent wrote it, so a row the user changed says so instead of keeping a
+   * reason given for another value; null when the turn wrote none. Equal to `draft` until a run
+   * started from an edited checklist.
+   */
+  suggested: LaunchDraft | null;
   /** The run its checklist started; its card is then read-only and shows what started. */
   started: StartedRun | null;
 }

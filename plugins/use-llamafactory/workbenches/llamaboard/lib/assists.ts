@@ -259,8 +259,12 @@ export class Assists {
     return this.draft(id, () => []).draft !== null;
   }
 
-  /** The draft an assist wrote, as its checklist shows it, with what the handler found wrong with it. */
-  draft(id: string, check: (yaml: string, name: string) => Problem[]): DraftResult {
+  /**
+   * The draft an assist wrote, as its checklist shows it, with what the handler found wrong with it.
+   * A run name already taken reads as none, so the checklist offers a free one — except by `own`,
+   * the run this very checklist started, which took the name it was given.
+   */
+  draft(id: string, check: (yaml: string, name: string) => Problem[], own?: string): DraftResult {
     if (!ID.test(id)) return { draft: null, summary: null, why: {}, estimate: null, problems: [] };
     const places = this.d.places();
     const dir = places.draftsDir;
@@ -270,7 +274,7 @@ export class Assists {
     const got = yamlFile === null ? null : readText(yamlFile, DRAFT_CAP);
     if (got === null || got.truncated) return { draft: null, ...said, problems: [] };
     const taken = this.d.runNames();
-    const name = RUN_NAME.test(m.name) && !taken.has(m.name) ? m.name : "";
+    const name = RUN_NAME.test(m.name) && (m.name === own || !taken.has(m.name)) ? m.name : "";
     const yaml = toFormYaml(got.text, places.datasetsDir);
     return { draft: { yaml, name, gpus: m.gpus }, ...said, problems: check(yaml, name) };
   }

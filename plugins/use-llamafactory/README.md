@@ -13,7 +13,9 @@ the chat, and a Skill that lets the Agent drive LlamaFactory itself.
     LlamaFactory downloads it), dataset with its rows, method (LoRA or full, SFT / DPO /
     pre-train), learning rate, length (epochs or steps), LoRA rank, batch × accumulation, GPU, run
     name and the estimated time, each with the Agent's one line of why. Every row can be changed
-    in place; a value the launch would refuse says so on its row, and **Advanced** holds the full
+    in place, and a row you changed says so instead of keeping the Agent's reason ("You changed
+    this to 12 steps (AI suggested 10 steps)", 「你改为 12 步（AI 原建议 10 步）」), also once the run
+    started; a value the launch would refuse says so on its row, and **Advanced** holds the full
     YAML — the rows and the YAML are one config, saved as the run's `config.yaml`. **Confirm and
     start training** (「确认并开始训练」) starts the run and the turn says **Started training
     `<run>`** (「已开始训练 `<run>`」) as a link to its task; **Keep changing** (「继续修改」) goes

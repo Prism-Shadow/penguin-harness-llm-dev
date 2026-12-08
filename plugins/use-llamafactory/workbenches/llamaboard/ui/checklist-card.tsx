@@ -3,9 +3,11 @@
  * Retrain, under 「让 AI 看看」's cause. One row per decision — model, dataset with its rows,
  * method, learning rate, length, LoRA rank, batch × accumulation, GPU, run name, the estimated
  * time — each with its value, the Agent's one line of why under it and, while the card is live, a
- * control to change it in place. The full YAML sits behind the Advanced fold, one config with the
- * rows. 「确认并开始训练」 is the user's consent: it sends the values as they stand and the handler
- * starts the run; 「继续修改」 goes back to the composer.
+ * control to change it in place. A row the user changed from the Agent's checklist says what
+ * changed instead of the Agent's reason, while edited and once its run started. The full YAML
+ * sits behind the Advanced fold, one config with the rows. 「确认并开始训练」 is the user's
+ * consent: it sends the values as they stand and the handler starts the run; 「继续修改」 goes
+ * back to the composer.
  *
  * Every edit goes through the form helpers (./launch-state.ts, ./config-form.ts) and, a moment
  * later, the handler's own check (`POST /config/check`). Each problem shows on its row; one no row
@@ -24,7 +26,7 @@ import { useEffect, useId, useState } from "react";
 import type { ReactNode } from "react";
 import { Button, Card, Fold, GlyphIcon, ICONS, Input, Notice, NumberInput, Segmented, Textarea } from "@prismshadow/penguin-ui";
 import { ApiFailure, post } from "./api.js";
-import { numberIssues, rowOf, rowsFor, WHY_OF } from "./checklist.js";
+import { changedRows, numberIssues, rowOf, rowsFor, WHY_OF } from "./checklist.js";
 import type { CardMode, RowKey } from "./checklist.js";
 import { BUILTIN_TOKEN, DATASETS_TOKEN, readForm } from "./config-form.js";
 import type { Field, FormValues } from "./config-form.js";
@@ -39,6 +41,8 @@ import type { Strings } from "./strings.js";
 import type { DraftWhy, EnvReport, GpuInfo, LaunchDraft, Problem } from "./types.js";
 
 const shortGpu = (name: string) => name.replace(/^NVIDIA\s+(GeForce\s+)?/i, "");
+const stageOf = (f: FormValues) => (["sft", "dpo", "pt"].includes(f.stage) ? f.stage : "sft") as "sft" | "dpo" | "pt";
+const methodOf = (f: FormValues) => (f.method === "full" ? "full" : "lora") as "lora" | "full";
 
 export interface ChecklistCardProps {
   s: Strings;
@@ -49,6 +53,8 @@ export interface ChecklistCardProps {
   state?: CardState;
   onEdit?: (next: CardState) => void;
   why: DraftWhy;
+  /** The checklist as the Agent wrote it, to note the rows the user changed; none for a Retrain. */
+  suggested?: LaunchDraft | null;
   estimate: string | null;
   /** What the handler found wrong with the draft when it was read. */
   problems: Problem[];
@@ -133,39 +139,48 @@ export function ChecklistCard(p: ChecklistCardProps) {
     }
   };
 
-  // What each row says, read-only (and on the dataset row's disclosure).
-  const at = f.dataset.indexOf(":");
-  const dir = at > 0 ? f.dataset.slice(0, at) : "";
-  const datasetName = at > 0 ? f.dataset.slice(at + 1) : f.dataset;
-  const list = dir === BUILTIN_TOKEN ? p.catalog?.builtin : dir === DATASETS_TOKEN ? p.catalog?.user : undefined;
-  const datasetRows = list?.find((d) => d.name === datasetName)?.rows ?? null;
-  const gpuNames = [...new Set(values.gpus.map((g) => p.gpus.find((x) => x.index === g)).filter((g): g is GpuInfo => g !== undefined).map((g) => shortGpu(g.name)))];
-  const stage = (["sft", "dpo", "pt"].includes(f.stage) ? f.stage : "sft") as "sft" | "dpo" | "pt";
-  const method = (f.method === "full" ? "full" : "lora") as "lora" | "full";
-  const text = (row: RowKey): string => {
-    switch (row) {
-      case "model":
-        return f.model || DASH;
-      case "dataset":
-        return datasetName === "" ? s.card.pickDataset : datasetRows !== null ? `${datasetName} · ${s.card.rowCount(datasetRows)}` : datasetName;
-      case "method":
-        return `${s.field.methods[method]} · ${s.field.stages[stage]}`;
-      case "learningRate":
-        return f.learningRate || DASH;
-      case "length":
-        return f.budget === "epochs" ? s.card.epochs(f.epochs) : s.card.steps(f.maxSteps);
-      case "loraRank":
-        return f.loraRank;
-      case "batch":
-        return `${f.batch || DASH} × ${f.accumulation || DASH}`;
-      case "gpu":
-        return values.gpus.length === 0 ? s.card.pickGpu : `GPU ${values.gpus.join(", ")}${gpuNames.length === 1 ? ` · ${gpuNames[0]}` : ""}`;
-      case "name":
-        return values.name || DASH;
-      case "estimate":
-        return p.estimate ?? DASH;
-    }
-  };
+  const stage = stageOf(f);
+  const method = methodOf(f);
+  // What each row says, read-only (and on the dataset row's disclosure, and in a change note).
+  const describe =
+    (form: FormValues, v: CardValues) =>
+    (row: RowKey): string => {
+      const at = form.dataset.indexOf(":");
+      const dir = at > 0 ? form.dataset.slice(0, at) : "";
+      const datasetName = at > 0 ? form.dataset.slice(at + 1) : form.dataset;
+      const list = dir === BUILTIN_TOKEN ? p.catalog?.builtin : dir === DATASETS_TOKEN ? p.catalog?.user : undefined;
+      const datasetRows = list?.find((d) => d.name === datasetName)?.rows ?? null;
+      const gpuNames = [...new Set(v.gpus.map((g) => p.gpus.find((x) => x.index === g)).filter((g): g is GpuInfo => g !== undefined).map((g) => shortGpu(g.name)))];
+      switch (row) {
+        case "model":
+          return form.model || DASH;
+        case "dataset":
+          return datasetName === "" ? s.card.pickDataset : datasetRows !== null ? `${datasetName} · ${s.card.rowCount(datasetRows)}` : datasetName;
+        case "method":
+          return `${s.field.methods[methodOf(form)]} · ${s.field.stages[stageOf(form)]}`;
+        case "learningRate":
+          return form.learningRate || DASH;
+        case "length":
+          return form.budget === "epochs" ? s.card.epochs(form.epochs) : s.card.steps(form.maxSteps);
+        case "loraRank":
+          return form.loraRank || DASH;
+        case "batch":
+          return `${form.batch || DASH} × ${form.accumulation || DASH}`;
+        case "gpu":
+          return v.gpus.length === 0 ? s.card.pickGpu : `GPU ${v.gpus.join(", ")}${gpuNames.length === 1 ? ` · ${gpuNames[0]}` : ""}`;
+        case "name":
+          return v.name || DASH;
+        case "estimate":
+          return p.estimate ?? DASH;
+      }
+    };
+  const text = describe(f, values);
+  // A row the user changed from the Agent's checklist no longer carries the Agent's reason, given
+  // for another value: it says what changed (「你改为 12 步（AI 原建议 10 步）」). A Retrain's card
+  // has no Agent checklist behind it, and no notes.
+  const suggested = p.suggested ?? null;
+  const changed = suggested !== null ? changedRows(suggested, values) : new Set<RowKey>();
+  const was = suggested !== null ? describe(readForm(suggested.yaml), suggested) : null;
 
   const steps = { up: s.field.stepUp, down: s.field.stepDown };
   const idOf = (row: RowKey) => `${uid}-${row}`;
@@ -314,7 +329,7 @@ export function ChecklistCard(p: ChecklistCardProps) {
       <ul className="lf-card-rows">
         {rows.map((row) => {
           const whyKey = WHY_OF[row];
-          const why = whyKey !== null ? p.why[whyKey] : undefined;
+          const why = was !== null && changed.has(row) ? s.card.changed(text(row), was(row)) : whyKey !== null ? p.why[whyKey] : undefined;
           return (
             <li key={row} className="lf-card-row">
               {live && labelled(row) ? (

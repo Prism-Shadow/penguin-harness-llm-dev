@@ -1,11 +1,12 @@
 /**
  * The checklist's rows, kept free of React so they are tested on their own: which rows a config
- * shows, which row a problem belongs on, what the page finds wrong with a number before the
- * handler is asked, and which card of a conversation is the one the user can still edit.
+ * shows, which row a problem belongs on, which rows the user changed from the Agent's checklist,
+ * what the page finds wrong with a number before the handler is asked, and which card of a
+ * conversation is the one the user can still edit.
  */
 import { readForm } from "./config-form.js";
-import type { Field } from "./config-form.js";
-import type { Problem, WhyKey } from "./types.js";
+import type { Field, FormValues } from "./config-form.js";
+import type { LaunchDraft, Problem, WhyKey } from "./types.js";
 
 export type RowKey = "model" | "dataset" | "method" | "learningRate" | "length" | "loraRank" | "batch" | "gpu" | "name" | "estimate";
 
@@ -28,6 +29,50 @@ export const WHY_OF: Record<RowKey, WhyKey | null> = {
   name: "name",
   estimate: null,
 };
+
+/** What a row holds, to tell whether it changed: numbers by value, GPUs in any order. */
+function held(row: RowKey, f: FormValues, c: LaunchDraft): string {
+  const num = (v: string) => (v.trim() !== "" && Number.isFinite(Number(v)) ? String(Number(v)) : v.trim());
+  switch (row) {
+    case "model":
+      return f.model;
+    case "dataset":
+      return f.dataset;
+    case "method":
+      return `${f.method === "full" ? "full" : "lora"} ${f.stage}`;
+    case "learningRate":
+      return num(f.learningRate);
+    case "length":
+      return f.budget === "epochs" ? `epochs ${num(f.epochs)}` : `steps ${num(f.maxSteps)}`;
+    case "loraRank":
+      return num(f.loraRank);
+    case "batch":
+      return `${num(f.batch)} × ${num(f.accumulation)}`;
+    case "gpu":
+      return [...c.gpus].sort((a, b) => a - b).join(",");
+    case "name":
+      return c.name.trim();
+    case "estimate":
+      return "";
+  }
+}
+
+/**
+ * The rows of `now` the user changed from the Agent's checklist (`suggested`). On these the
+ * Agent's reason, given for another value, gives way to a note of the change
+ * (「你改为 12 步（AI 原建议 10 步）」), while the card is edited and once its run started. A run
+ * name the Agent left out, or one another run already took, was the page's to fill: no change.
+ */
+export function changedRows(suggested: LaunchDraft, now: LaunchDraft): Set<RowKey> {
+  const before = readForm(suggested.yaml);
+  const after = readForm(now.yaml);
+  const out = new Set<RowKey>();
+  for (const row of rowsFor(now.yaml)) {
+    if (row === "name" && suggested.name.trim() === "") continue;
+    if (held(row, before, suggested) !== held(row, after, now)) out.add(row);
+  }
+  return out;
+}
 
 /** The YAML keys each row edits. */
 const KEYS: Partial<Record<RowKey, readonly string[]>> = {

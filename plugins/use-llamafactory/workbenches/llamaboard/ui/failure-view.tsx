@@ -108,6 +108,7 @@ export function FailureView({
           state={live ? current : undefined}
           onEdit={setCard}
           why={r.why}
+          suggested={r.suggested}
           estimate={r.estimate}
           problems={r.problems}
           catalog={catalog}
