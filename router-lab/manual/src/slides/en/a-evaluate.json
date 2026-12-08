@@ -5,13 +5,13 @@
     "see-label": "YOU SHOULD SEE",
     "check-label": "IF NOT",
     "prompt-label": "TYPE THIS",
-    "headline": "A13 · Ask the Agent to evaluate",
+    "headline": "A14 · Ask the Agent to evaluate",
     "do": "New chat with LlamaFactory Lab in an empty folder\nSend the message below",
     "prompt": "Clone https://github.com/Prism-Shadow/penguin-harness-llm-dev here. Then evaluate my workbench run router-base-1 with router-lab/scripts/04_evaluate.sh and router-lab/configs/train/base-1.yaml on GPU 0 only, and compare the result with base-1 in router-lab/results/main.json.",
     "see": "The result as a savings table beside the reference.",
     "check": "Asked to allow a command? Allow it if it only touches the repository or /tmp."
   },
-  "speaker_notes": "Step A13. Evaluation is a script in the repository, so the Agent fetches the repository and runs it. The script scores the saved checkpoints on the 200 validation questions, keeps the best one as the run's model and removes the others, picks the threshold there, and only then reads the 300 test questions once. It prints one line of numbers, so we ask for a table beside the reference. In our run the Agent read the script first, saw that it deletes the other checkpoints and copied them aside so the workbench run stayed intact, and stopped once to ask permission for a command that removes a temporary folder. It took about ten minutes and cost about CNY 0.2. Compare your numbers with page {{page:your-run}}. With a remote GPU server, the clone and the evaluation run on that server.",
+  "speaker_notes": "Step A14. Evaluation is a script in the repository, so the Agent fetches the repository and runs it. The script scores the saved checkpoints on the 200 validation questions, keeps the best one as the run's model and removes the others, picks the threshold there, and only then reads the 300 test questions once. It prints one line of numbers, so we ask for a table beside the reference. In our run the Agent read the script first, saw that it deletes the other checkpoints and copied them aside so the workbench run stayed intact, and stopped once to ask permission for a command that removes a temporary folder. It took about ten minutes and cost about CNY 0.2. Compare your numbers with page {{page:your-run}}. With a remote GPU server, the clone and the evaluation run on that server.",
   "images": {
     "logo": "prismshadow-violet.png",
     "shot": "a-evaluate-en.png"

@@ -4,14 +4,14 @@
     "do-label": "DO THIS",
     "see-label": "YOU SHOULD SEE",
     "check-label": "IF NOT",
-    "headline": "A9 · Check the data and the plan",
-    "do": "Click the Dataset card: router_train and router_val sit in My datasets\nA sparkle marks each card the AI changed",
-    "see": "router_train with 800 rows and router_val with 200, both Alpaca.",
-    "check": "A value is wrong: click its card and change it, or open More settings."
+    "headline": "A9 · Check the checklist, change what is wrong",
+    "do": "Read each row: the value, and the AI's reason under it\nA wrong value: change it right in its row",
+    "see": "router_train with 800 rows and router_val with 200; Confirm on when no row shows a problem.",
+    "check": "Rather say it? Tell the AI in the box: it answers with a new checklist."
   },
-  "speaker_notes": "Step A9. Always look before you start. The dataset card opens a small file tree of two folders: LlamaFactory's demo data, and My datasets, where the Agent put your two files, each with its row count and format. Alpaca is simply the name of the instruction, input, output format: each row is an instruction, the question, and the score the model should answer. More settings under the cards holds the rest, learning rate, cutoff, batch and accumulation, and the YAML LlamaFactory will read: check that eval_dataset is router_val and save_steps is 25, so the run reports a validation loss and saves a checkpoint every 25 steps for the evaluation to choose from.",
+  "speaker_notes": "Step A9. Always look before you start. The checklist has one row per decision: model, dataset with its rows, method, learning rate, length, LoRA rank for LoRA runs, batch and accumulation, GPU, run name and the estimated time, each with one line from the Agent on why. Every value can be changed right in its row, and each change is checked at once: a value the launch would refuse says so on its row, and Confirm stays off until it is fixed. The Dataset row opens a small file tree of two folders: LlamaFactory's demo data, and My datasets, where the Agent put your two files, router_train with 800 rows and router_val with 200, both Alpaca. Alpaca is simply the name of the instruction, input, output format: each row is an instruction, the question, and the score the model should answer. Advanced at the foot of the card holds the YAML LlamaFactory will read, kept in step with the rows: check that eval_dataset is router_val and save_steps is 25, so the run reports a validation loss and saves a checkpoint every 25 steps for the evaluation to choose from. In the screenshot the length was changed from 10 to 12 steps. You can also say what to change in the box: the Agent answers with a new checklist, and only the newest one can be confirmed.",
   "images": {
     "logo": "prismshadow-violet.png",
-    "shot": "a-dataset-tree-en.png"
+    "shot": "a-checklist-en.png"
   }
 }

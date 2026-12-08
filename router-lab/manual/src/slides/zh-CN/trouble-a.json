@@ -4,7 +4,7 @@
     "subhead": "路径 A 最常遇到的六个问题，以及怎么办。",
     "footnote": "还是不行？在失败的训练上点「让 AI 看看」，或者在对话里问 LlamaFactory Lab 这个 Agent。"
   },
-  "speaker_notes": "路径 A 最常见的问题。大多数和机器有关，而不是软件本身：显卡驱动、Docker 及其 NVIDIA 工具包、到远程服务器的 SSH 连接，以及访问 Hugging Face 和 GitHub 的网络。卡片下方的机器检查会告诉你缺的是哪一个。服务器一直连不上，几乎都是 ssh 的问题：在这台电脑的终端里用同样的用户名、地址和端口试一下 ssh，必须不用输入密码就能登录；带口令的密钥要先用 ssh-add 加入。用 GitHub 链接获取插件时，如果服务器访问不了 GitHub 就会失败，这在国内网络很常见；像第 A6 步那样附加下载好的文件，就不需要服务器下载。国内访问 Hugging Face 可以用镜像：在显卡服务器的 ~/.env 里写入 HF_ENDPOINT=https://hf-mirror.com，PenguinHarness 在那里启动时会读取它；工作台随后显示使用镜像，并把它传给每一次训练。在国内的新服务器上拉取 Docker 镜像，可能还需要配置镜像加速，这一点我们没有测试。",
+  "speaker_notes": "路径 A 最常见的问题。大多数和机器有关，而不是软件本身：显卡驱动、Docker 及其 NVIDIA 工具包、到远程服务器的 SSH 连接，以及访问 Hugging Face 和 GitHub 的网络。输入框下方的机器检查会告诉你缺的是哪一个。服务器一直连不上，几乎都是 ssh 的问题：在这台电脑的终端里用同样的用户名、地址和端口试一下 ssh，必须不用输入密码就能登录；带口令的密钥要先用 ssh-add 加入。用 GitHub 链接获取插件时，如果服务器访问不了 GitHub 就会失败，这在国内网络很常见；像第 A6 步那样附加下载好的文件，就不需要服务器下载。国内访问 Hugging Face 可以用镜像：在显卡服务器的 ~/.env 里写入 HF_ENDPOINT=https://hf-mirror.com，PenguinHarness 在那里启动时会读取它；工作台随后显示使用镜像，并把它传给每一次训练。在国内的新服务器上拉取 Docker 镜像，可能还需要配置镜像加速，这一点我们没有测试。",
   "tables": {
     "table": [
       [
@@ -28,7 +28,7 @@
         "自己下载 .tgz，在对话里附加给 Agent（第 A6 步）"
       ],
       [
-        "卡片下方提示没有显卡或 Docker",
+        "输入框下方提示没有显卡或 Docker",
         "缺少驱动、Docker 或 NVIDIA Container Toolkit",
         "检查 nvidia-smi 和 docker info，再点让 AI 准备环境"
       ],

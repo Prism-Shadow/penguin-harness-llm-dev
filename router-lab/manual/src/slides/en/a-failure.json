@@ -4,14 +4,14 @@
     "do-label": "DO THIS",
     "see-label": "YOU SHOULD SEE",
     "check-label": "IF NOT",
-    "headline": "A11 · When a run fails, let AI look at it",
-    "do": "Failed run: click Let AI look at it\nThen click Retrain with the fix",
-    "see": "The cause in plain words, here a misspelled template, and a fixed config.",
+    "headline": "A12 · When a run fails, let AI look at it",
+    "do": "Failed run: click Let AI look at it\nCheck its checklist, then Confirm and start training",
+    "see": "The cause in plain words, here a misspelled template, and the fixed run as a checklist.",
     "check": "Nothing to fix, say the GPU was busy: free it and retrain."
   },
-  "speaker_notes": "Step A11. Look at this before the curves: if a run fails, this is what you see right after Start. The workbench turns the most common errors into plain words, here an unknown template. Let AI look at it reads the log and the configuration, explains the cause in a few lines and prepares a fixed configuration; Retrain with the fix opens it in the form for you to start. Analyze again asks once more. We made this mistake on purpose: the template is qwen3_5, not qwen3.5.",
+  "speaker_notes": "Step A12. Look at this before the curves: if a run fails, this is what you see on its task page. The workbench turns the most common errors into plain words, here an unknown template. Let AI look at it reads the log and the configuration and explains the cause in a few lines; when the fix is in the configuration, the fixed run comes back under it as a checklist, which you check and confirm as in steps A9 and A10. Analyze again asks once more. We made this mistake on purpose: the template is qwen3_5, not qwen3_5x.",
   "images": {
     "logo": "prismshadow-violet.png",
-    "shot": "a-failure-en.png"
+    "shot": "a-diagnose-en.png"
   }
 }

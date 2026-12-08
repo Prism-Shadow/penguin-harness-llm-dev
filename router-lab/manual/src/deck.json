@@ -39,6 +39,7 @@
         "a-prepare-data",
         "a-check-plan",
         "a-start-run",
+        "a-open-task",
         "a-failure",
         "a-curves",
         "a-evaluate",
