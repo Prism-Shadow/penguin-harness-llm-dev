@@ -1,0 +1,51 @@
+{
+  "layout": "table-trouble",
+  "copy": {
+    "headline": "If something goes wrong: desktop app",
+    "subhead": "The six problems you are most likely to meet on path A, and what to do.",
+    "footnote": "Still stuck? Click Let AI look at it on a failed run, or ask the LlamaFactory Lab Agent in a chat."
+  },
+  "speaker_notes": "The most common problems on path A. Most of them are about the machine, not the app: the GPU driver, Docker and its NVIDIA toolkit, and network access to Hugging Face and GitHub. The workbench's machine check on the launch page tells you which one is missing. For Hugging Face in mainland China, a mirror solves it: start the app with HF_ENDPOINT set, and the workbench passes it to every run.",
+  "images": {
+    "logo": "prismshadow-violet.png"
+  },
+  "tables": {
+    "table": [
+      [
+        "What you see",
+        "Likely cause",
+        "What to do"
+      ],
+      [
+        "The Agent stops and asks Allow or Deny",
+        "A command matched a safety rule, for example one that deletes files",
+        "Read the command; allow it if it only touches the repository or /tmp"
+      ],
+      [
+        "Models row says Not connected",
+        "The key is mistyped or has no balance",
+        "Paste the key again; check the balance on the provider's site"
+      ],
+      [
+        "Plugin install fails",
+        "This computer cannot reach GitHub",
+        "Download the .tgz in a browser; give its path on the Agent tab"
+      ],
+      [
+        "No GPU or no Docker under the cards",
+        "Driver, Docker or the NVIDIA Container Toolkit is missing",
+        "Check nvidia-smi and docker info; then click Let AI prepare it"
+      ],
+      [
+        "Run fails: the GPU ran out of memory",
+        "Batch or cutoff too large, or another program uses the GPU",
+        "Batch size 1 with accumulation 16, or LoRA; or pick a free GPU"
+      ],
+      [
+        "Run fails: model download",
+        "Hugging Face is unreachable",
+        "Start the app with HF_ENDPOINT=https://hf-mirror.com set"
+      ]
+    ]
+  }
+}

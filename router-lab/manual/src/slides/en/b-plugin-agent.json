@@ -1,0 +1,19 @@
+{
+  "layout": "terminal",
+  "copy": {
+    "window": "you@my-gpu-server: ~",
+    "terminal": "$ curl -LO https://github.com/Prism-Shadow/penguin-harness-llm-dev/\\\nreleases/download/use-llamafactory-v0.2.0/\\\npenguinharness-use-llamafactory-0.2.0.tgz\n$ tar -xzf penguinharness-use-llamafactory-0.2.0.tgz     # gives ./package\n$ penguin plugin install ./package\nUploading @penguinharness/use-llamafactory 0.2.0 (69 files)…\nInstalled @penguinharness/use-llamafactory 0.2.0.\nIt is in the plugin library: install it on an agent from the Plugins page\n  (Install on Agent).\n\n$ penguin agent create --agent-id lf --name LlamaFactory \\\n    --plugins use-llamafactory\nAgent lf created in project default_project.\n\n$ ls ~/.penguin/data/projects/default_project/agents/lf/agent_state/skills\nuse-llamafactory",
+    "do-label": "DO THIS",
+    "see-label": "YOU SHOULD SEE",
+    "check-label": "IF IT LOOKS DIFFERENT",
+    "headline": "B3 · Add the plugin and create the Agent",
+    "do": "Download the plugin's .tgz from the Releases page and unpack it\nInstall the unpacked folder\nCreate an Agent that carries the plugin",
+    "see": "Installed … 0.2.0, then Agent lf created. The Agent now has the use-llamafactory Skill.",
+    "check": "Give the folder, not the .tgz: a file path is refused with error 400. Plugins are added when the Agent is created.",
+    "caption": "Real output; the .tgz was the 0.2.0 package built from the plugin's source."
+  },
+  "speaker_notes": "Step B3. Download the plugin package from the repository's Releases page, unpack it, and install the folder; installing the .tgz file directly is refused. Then create an Agent with the plugin. On the command line a plugin can only be given when the Agent is created, so do both in this order. The Agent id lf is what you will chat with.",
+  "images": {
+    "logo": "prismshadow-violet.png"
+  }
+}

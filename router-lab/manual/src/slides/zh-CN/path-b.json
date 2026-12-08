@@ -1,0 +1,9 @@
+{
+  "copy": {
+    "part": "B",
+    "headline": "用命令行完成实验",
+    "subhead": "全程通过 SSH：安装 penguin 命令，填密钥、装插件，然后让 Agent 训练和评估。",
+    "contents": "安装、填 AI 密钥、启动服务：第 {{page:b-install}} 到 {{page:b-model-key}} 页\n装插件、建 Agent、下载代码：第 {{page:b-plugin-agent}} 到 {{page:b-get-repo}} 页\n在对话里让 Agent 训练和评估：第 {{page:b-train-chat}} 到 {{page:b-evaluate}} 页\n之后回来查看；或者不用 Agent，直接跑脚本：第 {{page:b-follow}} 到 {{page:b-scripts}} 页"
+  },
+  "speaker_notes": "路径 B，命令行。后面几页的每条命令都在一台带两块 RTX 5090 的 Linux 服务器上通过 SSH 真实运行过。输出按终端原样展示，省略处用省略号标出；密钥和登录令牌已遮盖，安装目录、数据目录和端口按默认值显示。"
+}

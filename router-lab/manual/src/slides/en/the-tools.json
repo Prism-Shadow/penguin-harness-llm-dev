@@ -1,0 +1,22 @@
+{
+  "layout": "tools",
+  "copy": {
+    "headline": "Two tools do the work",
+    "subhead": "PenguinHarness runs the Agent and the training workbench; LlamaFactory does the training.",
+    "tool-1-label": "AGENT PLATFORM",
+    "mark-1-name": "PenguinHarness",
+    "tool-1-title": "PenguinHarness",
+    "tool-1": "A desktop app and a command line for AI Agents. Its LlamaFactory plugin adds a training workbench (start runs, watch curves, let AI fix a failed run) and a Skill, so the Agent can also train from a chat.",
+    "tool-2-label": "FINE-TUNING FRAMEWORK",
+    "tool-2-title": "LlamaFactory",
+    "tool-2": "An open-source framework that fine-tunes hundreds of language models from one YAML file. Here it runs inside a Docker container on your NVIDIA GPU.",
+    "repo-label": "EVERYTHING IS IN ONE REPOSITORY",
+    "repo": "github.com/Prism-Shadow/penguin-harness-llm-dev: router-lab holds the data, the training recipes and the evaluation scripts; plugins/use-llamafactory holds the plugin."
+  },
+  "speaker_notes": "Two tools. PenguinHarness is the Agent platform: a desktop app, a command line and a server. Its LlamaFactory plugin gives you a workbench with buttons and curves, and a Skill, a set of instructions the Agent follows, so you can also ask the Agent to train in plain words. LlamaFactory is the open-source training framework that does the actual fine-tuning, inside Docker. Everything for this lab lives in one public repository.",
+  "images": {
+    "logo": "prismshadow-violet.png",
+    "mark-1": "penguinharness-mark.png",
+    "mark-2": "llamafactory-wordmark.png"
+  }
+}

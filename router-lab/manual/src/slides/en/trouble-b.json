@@ -1,0 +1,51 @@
+{
+  "layout": "table-trouble",
+  "copy": {
+    "headline": "If something goes wrong: command line",
+    "subhead": "The six problems you are most likely to meet on path B, and what to do.",
+    "footnote": "penguin --help and penguin <command> --help list every option."
+  },
+  "speaker_notes": "And the common problems on path B. Two are worth remembering. The server, not your shell, makes the model calls and starts the training, so environment variables such as HF_ENDPOINT must be set where penguin server runs. And a run lives in Docker, not in your SSH session, so closing the terminal does not stop it.",
+  "images": {
+    "logo": "prismshadow-violet.png"
+  },
+  "tables": {
+    "table": [
+      [
+        "What you see",
+        "Likely cause",
+        "What to do"
+      ],
+      [
+        "penguin: command not found",
+        "~/.local/bin is not on PATH yet",
+        "Open a new terminal, or run the PATH line the installer printed"
+      ],
+      [
+        "Server error 503 on the first command",
+        "The server was started by that command and is not ready yet",
+        "Wait a few seconds and run it again, or start penguin server first"
+      ],
+      [
+        "plugin install: error 400 on a .tgz",
+        "A file path is not accepted",
+        "Unpack it with tar -xzf and install the ./package folder"
+      ],
+      [
+        "Docker: permission denied",
+        "Your user is not in the docker group",
+        "sudo usermod -aG docker $USER, then log in again"
+      ],
+      [
+        "Run fails: model download",
+        "The server cannot reach Hugging Face",
+        "Start penguin server with HF_ENDPOINT=https://hf-mirror.com set"
+      ],
+      [
+        "Evaluation picks the wrong GPU",
+        "04_evaluate.sh uses GPU 0 by default",
+        "Put GPU=1 (or another index) before the script"
+      ]
+    ]
+  }
+}

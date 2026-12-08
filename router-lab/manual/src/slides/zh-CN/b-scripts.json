@@ -1,0 +1,15 @@
+{
+  "copy": {
+    "window": "you@my-gpu-server: ~/penguin-harness-llm-dev",
+    "terminal": "# L0: rebuild every table and the figure from the released predictions\n$ router-lab/scripts/reproduce_tables.sh\n{\"event\": \"done\", \"command\": \"tables\", \"runs\": 14,\n  \"best_by_val_auc\": \"b1-l64-lr5e5-e5\", \"files\": [...]}\n$ git diff --exit-code router-lab/results/ && echo identical\nidentical\n\n# L1: retrain base-1 from scratch (150 steps), keep the best checkpoint,\n#     score validation and test, compare with the committed row\n$ GPU=1 router-lab/scripts/reproduce_train.sh \\\n    router-lab/configs/train/base-1.yaml\n...\n{\"event\": \"done\", \"command\": \"repro\", \"run\": \"base-1\",\n  \"rerun\":     {\"kept_step\": 150, \"test_auc\": 0.6804,\n                \"test_accuracy\": 0.71, \"test_savings_pct\": 17.72, ...},\n  \"committed\": {\"kept_step\": 125, \"test_auc\": 0.6987,\n                \"test_accuracy\": 0.72, \"test_savings_pct\": 20.06, ...}}\n# 5 min 38 s in all",
+    "do-label": "操作",
+    "see-label": "你应该看到",
+    "check-label": "如果不一样",
+    "headline": "B8 · 不用 Agent：直接运行脚本",
+    "do": "用仓库里存好的结果复算全部表格（只用 CPU，不需要密钥）\n或者从头重新训练 base-1，并与参考结果对比",
+    "see": "表格复算结果为 identical；重新训练的路由模型接近参考结果，但不完全相同。",
+    "check": "显卡训练不能完全复现：差一两个百分点是正常的。GPU=1 表示用第二块显卡。",
+    "caption": "真实输出；JSON 行有删节和折行。"
+  },
+  "speaker_notes": "第 B8 步。也可以完全不用 Agent。第一个脚本用仓库里存好的预测结果，几秒钟就能在任何电脑上复算 README 里的全部表格和图，git diff 确认结果完全一致。第二个脚本一次完成 base-1 的重新训练和评估，不到六分钟。它的数字接近参考结果但不完全相同，因为显卡上的训练不能完全复现。"
+}

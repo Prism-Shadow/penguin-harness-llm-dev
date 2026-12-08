@@ -1,0 +1,18 @@
+{
+  "layout": "step-shot",
+  "copy": {
+    "do-label": "DO THIS",
+    "see-label": "YOU SHOULD SEE",
+    "check-label": "IF IT LOOKS DIFFERENT",
+    "headline": "A2 · Start it for the first time",
+    "do": "Open PenguinHarness from your applications menu\nWait a few seconds while it starts its local server\nA Default model settings window opens: click Done for now",
+    "see": "You are signed in as admin with no account to create; the version is at the bottom of the page.",
+    "check": "The window stays blank for more than a minute: quit every PenguinHarness window and start it again.",
+    "caption": "First start of the desktop app on Linux: it asks for a default model."
+  },
+  "speaker_notes": "Step A2. The first start takes a few seconds because the app sets up its local data folder and server. There is no sign-up: the desktop app opens already signed in. It immediately asks for a default chat model, but there is nothing to choose until you add an AI key, so click Done; the next step adds the key and comes back to this window. This screenshot is the real desktop app; the following ones come from the same version in a browser, which shows identical screens.",
+  "images": {
+    "logo": "prismshadow-violet.png",
+    "shot": "a-first-start-en.png"
+  }
+}

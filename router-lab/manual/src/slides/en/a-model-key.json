@@ -1,0 +1,18 @@
+{
+  "layout": "step-shot",
+  "copy": {
+    "do-label": "DO THIS",
+    "see-label": "YOU SHOULD SEE",
+    "check-label": "IF IT LOOKS DIFFERENT",
+    "headline": "A3 · Add your AI key",
+    "do": "Open App Center, then Models\nOn the DeepSeek row, click the gear, then Group settings…\nPaste your API key and click Save\nClick Default model settings and pick DeepSeek V4.1 Flash as the default chat model",
+    "see": "The DeepSeek row shows your balance instead of Not connected.",
+    "check": "Still Not connected: the key is mistyped or has no balance. Get a key at platform.deepseek.com.",
+    "caption": "DeepSeek group settings. The key is never shown again once saved."
+  },
+  "speaker_notes": "Step A3. The Agent and the Configure with AI button need a chat model. Open Models, find DeepSeek, open its group settings and paste the key you created on the DeepSeek platform. After saving, the row shows the account balance. Then set DeepSeek V4.1 Flash as the default model: it is cheap and good at the tool calls the Agent makes. Any other provider in the list works the same way.",
+  "images": {
+    "logo": "prismshadow-violet.png",
+    "shot": "a-model-key-en.png"
+  }
+}

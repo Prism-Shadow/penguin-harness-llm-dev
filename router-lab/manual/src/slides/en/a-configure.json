@@ -1,0 +1,18 @@
+{
+  "layout": "step-prompt",
+  "copy": {
+    "do-label": "DO THIS",
+    "check-label": "IF IT LOOKS DIFFERENT",
+    "prompt-label": "TYPE THIS",
+    "headline": "A8 · Let AI fill in the training settings",
+    "do": "Type the request below into the top box\nClick Configure with AI; wait about a minute\nRead its one-line summary",
+    "prompt": "Fully fine-tune Qwen3.5-0.8B on router_train to score question difficulty: learning rate 1e-5, 3 epochs, batch size 2, gradient accumulation 8, cutoff length 2048, validate on router_val, save every 25 steps, GPU 0 only, run name router-base-1",
+    "check": "AI chose something else? Click that card and change it yourself; nothing starts until you click Start training.",
+    "caption": "Cards marked with a sparkle are the ones AI changed."
+  },
+  "speaker_notes": "Step A8. Instead of filling every field, describe the run in one sentence. These are the settings of router-lab's base-1 recipe. The AI reads your datasets and the machine, then fills in the cards; a sparkle marks each card it changed, and a line summarises the plan. It only fills the form; you stay in control of the start button. This call costs a fraction of a cent.",
+  "images": {
+    "logo": "prismshadow-violet.png",
+    "shot": "a-configure-en.png"
+  }
+}

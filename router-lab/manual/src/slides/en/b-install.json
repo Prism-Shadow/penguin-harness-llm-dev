@@ -1,0 +1,19 @@
+{
+  "layout": "terminal",
+  "copy": {
+    "window": "you@my-gpu-server: ~",
+    "terminal": "$ curl -fsSL https://penguin.ooo/install.sh | sh\nTesting OSS mirror and GitHub download sources ...\nSelected OSS mirror (GitHub probe unavailable).\nDownloading penguin-linux-x64.tar.gz from OSS mirror ...\n######################################################## 100.0%\nBundle checksum OK.\nPayload checksum OK.\n\nPenguinHarness v0.2.21 installed to /home/you/.penguin\n\nGet started:\n  penguin --help    # all commands\n  penguin web       # start the Web UI at http://127.0.0.1:7364\n                    #   (a first-login link is printed on first start)\n  penguin server    # headless server (PORT / HOST to override)\n\n$ penguin -v\nv0.2.21",
+    "do-label": "DO THIS",
+    "see-label": "YOU SHOULD SEE",
+    "check-label": "IF IT LOOKS DIFFERENT",
+    "headline": "B1 · Install the penguin command",
+    "do": "Log in to the GPU server over SSH\nRun the install line\nCheck the version with penguin -v",
+    "see": "Both checksums OK and version 0.2.21 or newer. Nothing else is needed: the bundle brings its own Node.js.",
+    "check": "penguin: command not found? Open a new terminal, or add ~/.local/bin to PATH as the installer says.",
+    "caption": "Real output, 28 seconds."
+  },
+  "speaker_notes": "Step B1. One line installs PenguinHarness: it picks the fastest download source, checks the files and puts the penguin command in your home folder. It needs no administrator rights and no Node.js. If the shell cannot find penguin afterwards, your ~/.local/bin folder is not on the PATH yet; the installer prints the line that adds it.",
+  "images": {
+    "logo": "prismshadow-violet.png"
+  }
+}

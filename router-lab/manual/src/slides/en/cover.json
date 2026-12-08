@@ -1,0 +1,18 @@
+{
+  "layout": "cover",
+  "copy": {
+    "headline": "Train a difficulty router",
+    "positioning": "A step-by-step lab manual: fine-tune Qwen3.5-0.8B with LlamaFactory so it sends only the hard questions to the expensive model.",
+    "footer-left": "Router Lab · Lab manual",
+    "footer-center": "Two paths: desktop app or command line",
+    "footer-right": "December 2026"
+  },
+  "speaker_notes": "Welcome. In this lab you train a small model, Qwen3.5-0.8B, to judge how hard a question is, and use that judgement to decide which of two AI models should answer it. You can follow it in the desktop app by clicking, or on a server through the command line; both reach the same result. Every screen and every output in this manual comes from a real run.",
+  "images": {
+    "logo": "prismshadow-white.png",
+    "wave": "cover-wave.png"
+  },
+  "font_points": {
+    "headline": 46
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "copy": {
+    "window": "you@my-gpu-server: ~/penguin-harness-llm-dev",
+    "terminal": "$ penguin chat --resume 3d92af07\nPenguinHarness chat v0.2.21\n> Now evaluate this run the way router-lab does: GPU=1 router-lab/scripts/04_evaluate.sh router-lab/configs/train/base-1.yaml\n  <the run's folder>. Show me the savings table it prints, and compare it with the base-1 row of router-lab/results/main.json.\n  · …  8 calls: the script, its configs, the repository's state\n  · exec_command  Run router-lab evaluation on GPU 1\n  · input_command  Check evaluation progress\n      {\"event\": \"done\", \"command\": \"repro\", \"run\": \"base-1\", \"rerun\": {\"kept_step\": 15, \"val_auc\": 0.5712, …\n  · exec_command  Render savings table for the rerun\n| Policy | Accuracy | Δ vs all-hy4 | Cost (CNY) | Savings | hy4 share | AUC |\n| --- | --- | --- | --- | --- | --- | --- |\n| All hy4-flash (no thinking) | 60.7% | -11.7 pt | 0.043 | 99.7% | 0.0% | – |\n| All hy4 (thinking) | 72.3% | +0.0 pt | 14.757 | 0.0% | 100.0% | – |\n| Oracle (hy4-flash when its first sample is right) | 81.0% | +8.7 pt | 8.467 | 42.6% | 39.3% | – |\n| Router base-1-smoke: strings target, full fine-tune, 30 steps | 70.7% | -1.7 pt | 13.595 | 7.9% | 92.0% | 0.508 |\n| Ceiling: the labels as scores | 75.3% | +3.0 pt | 6.912 | 53.2% | 31.3% | 0.990 |\nSo 30 steps produce a router barely better than chance at ranking difficulty: test AUC 0.508 vs 0.699 …\n[turn: 24 tool calls, 1m56s]",
+    "do-label": "操作",
+    "see-label": "你应该看到",
+    "check-label": "如果不一样",
+    "headline": "B6 · 让 Agent 评估",
+    "do": "回到同一个对话\n请它对训练目录运行 router-lab 的评估脚本，并给出节省费用的表格",
+    "see": "脚本的一行汇总，然后是 Agent 用 router-lab 自带代码整理出的表格。",
+    "check": "脚本默认用 GPU 0，除非设置 GPU=1。它会保留最好的检查点，删掉其余的。",
+    "caption": "真实输出，… 处有删节；30 步只证明流程跑通，还不是有用的路由模型。"
+  },
+  "speaker_notes": "第 B6 步。回到对话，请 Agent 评估。它会先读脚本，再运行；脚本只输出一行汇总，所以 Agent 用 router-lab 自带的表格代码把结果整理成表。冒烟测试得到的路由模型只比随机略好，测试 AUC 为 0.508，30 步之后这是意料之中的：这里要证明的是整个流程能跑通。完整的 base-1 训练能达到第 {{page:your-run}} 页的数字。"
+}

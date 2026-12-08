@@ -1,0 +1,22 @@
+{
+  "layout": "closing",
+  "copy": {
+    "headline": "Where to go next",
+    "subhead": "Everything in this manual is in the repository; questions and fixes are welcome there.",
+    "link-1-label": "The experiment",
+    "link-1": "github.com/Prism-Shadow/penguin-harness-llm-dev: router-lab/README.md has every number and recipe",
+    "link-2-label": "Try other recipes",
+    "link-2": "router-lab/configs/train holds LoRA and longer variants: retrain with one change and compare",
+    "link-3-label": "PenguinHarness",
+    "link-3": "penguin.ooo: the desktop app, the command line and the documentation",
+    "link-4-label": "LlamaFactory",
+    "link-4": "github.com/hiyouga/LlamaFactory: the fine-tuning framework and its documentation"
+  },
+  "speaker_notes": "That is the whole lab. Where next: the router-lab README has the full method and the fourteen-run sweep; the configs folder has LoRA and longer recipes to try with one change at a time; and both tools have their own documentation. If something in this manual did not match what you saw, please open an issue in the repository. Thank you.",
+  "images": {
+    "logo": "prismshadow-white.png",
+    "mark-1": "penguinharness-mark.png",
+    "mark-2": "llamafactory-wordmark.png",
+    "mark-3": "prismshadow-violet.png"
+  }
+}

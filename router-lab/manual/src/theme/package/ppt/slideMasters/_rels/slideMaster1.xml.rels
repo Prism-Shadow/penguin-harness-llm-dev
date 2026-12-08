@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="/ppt/slideMasters/theme/theme2.xml" Id="Rb991c6a16f574f71"/>
+  <Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="/ppt/slideLayouts/slideLayout1.xml" Id="R615ac1856342459a"/>
+  <Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="/ppt/slideLayouts/slideLayout2.xml" Id="Re7e279ac2aea4551"/>
+  <Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="/ppt/slideLayouts/slideLayout3.xml" Id="R0c72c0caa3154afe"/>
+  <Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="/ppt/slideLayouts/slideLayout4.xml" Id="Rca228df22df74977"/>
+  <Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="/ppt/slideLayouts/slideLayout5.xml" Id="R452971cccb34485b"/>
+  <Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="/ppt/slideLayouts/slideLayout6.xml" Id="Rfdf9fccbed8645f6"/>
+</Relationships>

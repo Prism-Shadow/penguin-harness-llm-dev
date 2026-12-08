@@ -1,0 +1,15 @@
+{
+  "copy": {
+    "headline": "接下来",
+    "subhead": "手册里的所有内容都在仓库里，欢迎在那里提问和提交修正。",
+    "link-1-label": "实验仓库",
+    "link-1": "github.com/Prism-Shadow/penguin-harness-llm-dev：router-lab/README.md 有全部数字和配方",
+    "link-2-label": "试试其他配方",
+    "link-2": "router-lab/configs/train 里有 LoRA 和更长训练的配方：每次改一处，重新训练并对比",
+    "link-3-label": "PenguinHarness",
+    "link-3": "penguin.ooo：桌面端、命令行和文档",
+    "link-4-label": "LlamaFactory",
+    "link-4": "github.com/hiyouga/LlamaFactory：微调框架及其文档"
+  },
+  "speaker_notes": "整个实验到这里就结束了。接下来可以：读 router-lab 的 README，里面有完整的方法和 14 次训练的对比；configs 目录里有 LoRA 和更长训练的配方，每次改一处去试；两个工具也都有各自的文档。如果手册里有和你看到的不一致的地方，欢迎在仓库里提 issue。谢谢。"
+}

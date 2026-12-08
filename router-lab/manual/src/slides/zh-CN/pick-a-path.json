@@ -1,0 +1,20 @@
+{
+  "copy": {
+    "headline": "选一条路径",
+    "subhead": "两条路径用同一份配方训练同一个路由模型。按你怎么接触显卡机器来选。",
+    "path-a-label": "路径 A · 第 {{page:path-a}} 页起",
+    "path-a-title": "桌面端，可视化操作",
+    "path-a-for": "你就坐在显卡电脑前，有屏幕\n你更习惯点按钮，而不是敲命令\n你想边训练边看曲线",
+    "path-a-uses-label": "你会用到",
+    "path-a-uses": "PenguinHarness 桌面端及其 LlamaFactory 工作台。",
+    "path-a-note": "桌面端在它所在的电脑上训练，所以要装在 Linux 显卡机器上。",
+    "path-b-label": "路径 B · 第 {{page:path-b}} 页起",
+    "path-b-title": "只用命令行",
+    "path-b-for": "显卡在一台通过 SSH 登录的服务器上\n服务器上没有屏幕和桌面\n你能接受敲几条命令",
+    "path-b-uses-label": "你会用到",
+    "path-b-uses": "penguin 命令行，在终端里和 Agent 对话。",
+    "path-b-note": "用 Mac 或 Windows 笔记本？走路径 B，在远程 Linux 显卡服务器上训练。",
+    "footnote": "两条路径最后都到同一组结果页，从第 {{page:results}} 页开始。"
+  },
+  "speaker_notes": "现在做选择。如果你就坐在显卡电脑前、喜欢点按钮，走路径 A：所有操作都在桌面端的工作台里完成，曲线实时可见。如果显卡在机房、你只有 SSH，走路径 B：装好命令行，在终端对话里让 Agent 干活。用 Mac 或 Windows 的同学也走路径 B，因为训练必须在带显卡的 Linux 机器上进行。"
+}

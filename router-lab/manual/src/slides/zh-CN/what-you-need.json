@@ -1,0 +1,24 @@
+{
+  "copy": {
+    "headline": "准备清单",
+    "subhead": "两条路径需要同样的机器，区别只在于你怎么操作它。",
+    "step-1-label": "机器",
+    "step-1-title": "带 NVIDIA 显卡的 Linux",
+    "step-1": "完整配方需要 32 GB 显存（RTX 5090 等）\nNVIDIA 驱动\nDocker 和 NVIDIA Container Toolkit",
+    "step-1-note": "检查：nvidia-smi 能列出显卡。",
+    "step-2-label": "磁盘和网络",
+    "step-2-title": "约 25 GB 空间",
+    "step-2": "LlamaFactory Docker 镜像 9 到 13 GB\nQwen3.5-0.8B 1.7 GB，每次训练另需 3 GB\n能访问 Docker Hub、Hugging Face 和 GitHub",
+    "step-2-note": "访问不了 Hugging Face？见第 {{page:trouble-a}} 页。",
+    "step-3-label": "AI 密钥",
+    "step-3-title": "大模型 API 密钥",
+    "step-3": "DeepSeek 好用又便宜\nAgent 和「AI 帮我配置」都会用到\n整本手册的实验花费不到 1 元",
+    "step-3-note": "训练在你的显卡上运行，不调用 API。",
+    "step-4-label": "时间",
+    "step-4-title": "第一次约一小时",
+    "step-4": "安装：30 到 60 分钟，主要是下载\n一次训练：约 5 分钟\n一次评估：几分钟",
+    "step-4-note": "之后再训练就不用重新下载。",
+    "footnote": "没有显卡？第 {{page:b-scripts}} 页的脚本能在任何电脑上用仓库里的数据复算全部结果表。"
+  },
+  "speaker_notes": "开始前先确认四件事。一台带 NVIDIA 显卡的 Linux 机器；完整配方的显存峰值约 27.5 GB，所以按 32 GB 显卡准备，显存小的话可以用仓库里的 LoRA 配方。约 25 GB 磁盘，大头是 Docker 镜像。一个大模型 API 密钥；我们用的是 DeepSeek，整本手册的实验花费不到一元。第一次大约需要一小时，大部分时间在下载。训练本身不调用任何 API。"
+}

@@ -1,0 +1,13 @@
+{
+  "layout": "section",
+  "copy": {
+    "part": "A",
+    "headline": "Do it in the desktop app",
+    "subhead": "Install, add a key and the LlamaFactory plugin, then train and evaluate without typing a command.",
+    "contents": "Install the app and add your AI key: pages {{page:a-download}} to {{page:a-model-key}}\nAdd the plugin and an Agent, open the workbench: pages {{page:a-install-plugin}} to {{page:a-open-workbench}}\nUpload the data, configure with AI, train: pages {{page:a-upload-data}} to {{page:a-curves}}\nEvaluate, fix a failed run, compare two runs: pages {{page:a-evaluate}} to {{page:a-retrain-compare}}"
+  },
+  "speaker_notes": "Path A, the desktop app. Fourteen short steps, each on one page with what to do, what you should see and what to do if it looks different. The screenshots come from PenguinHarness 0.2.21; the desktop app shows the same screens as the Web App in a browser.",
+  "images": {
+    "logo": "prismshadow-white.png"
+  }
+}

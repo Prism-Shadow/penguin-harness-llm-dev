@@ -1,0 +1,18 @@
+{
+  "layout": "step-prompt",
+  "copy": {
+    "do-label": "DO THIS",
+    "check-label": "IF IT LOOKS DIFFERENT",
+    "prompt-label": "TYPE THIS",
+    "headline": "A12 · Evaluate the router",
+    "do": "Click New chat, choose the LlamaFactory Lab Agent, and pick the unzipped repository as the workspace\nSend the request below, with your run's name from Tasks",
+    "prompt": "Evaluate my workbench run qwen3.5-0.8b-full-router-base-1 with router-lab's 04_evaluate.sh and router-lab/configs/train/base-1.yaml, on GPU 0 only. The script prints one result line: turn it into the savings table and compare it with base-1 in router-lab/results/main.json.",
+    "check": "Asked to allow a command? Read it, and allow it if it only touches the repository or /tmp. Then compare with page {{page:your-run}}.",
+    "caption": "The Agent's savings table for our workbench run; this English view was asked to report the finished evaluation."
+  },
+  "speaker_notes": "Step A12. Evaluation is a script in the repository, so we ask the Agent to run it. The script scores the saved checkpoints on the 200 checking questions, keeps the best one, picks the threshold there, and only then reads the test set once. It prints one line of numbers, so we ask for a table next to the reference. In our run the Agent first read the script, saw that it deletes the run's other checkpoints, and copied them aside so the workbench run stayed intact; it stopped once to ask permission for a command that removes a temporary folder. It took about ten minutes of work and cost about CNY 0.2.",
+  "images": {
+    "logo": "prismshadow-violet.png",
+    "shot": "a-evaluate-en.png"
+  }
+}

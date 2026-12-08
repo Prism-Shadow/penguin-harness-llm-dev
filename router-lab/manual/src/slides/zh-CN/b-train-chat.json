@@ -1,0 +1,15 @@
+{
+  "copy": {
+    "window": "you@my-gpu-server: ~/penguin-harness-llm-dev",
+    "terminal": "$ penguin chat --agent-id lf --workspace .\nPenguinHarness chat v0.2.21\n> Use your use-llamafactory Skill to train the router in router-lab/ of this repository: a full fine-tune of Qwen/Qwen3.5-0.8B\n  on router_train, evaluated on router_val. It is a quick smoke test, so keep it tiny: 30 steps, eval and save every 15 steps,\n  everything else as in router-lab/configs/train/base-1.yaml. Use GPU 1 only. … Name the run base-1-smoke, follow it until it\n  ends, then tell me the final train loss, the eval losses and where the run's folder is.\n  · read_file  …/use-llamafactory/SKILL.md\n  · …  9 more calls: the recipe, the data, the workbench's machine check, the model cache, a free GPU\n  · write_file  …/base-1-smoke/config.yaml\n  · exec_command  Start the smoke run on GPU 1 in Docker\n  · exec_command  Follow the run for a first stretch\n      09:36:07 base-1-smoke: running · step 15/30 · loss 0.1528 · best eval_loss 0.1812 · 0:00:56 left\n  · input_command  Wait for the watcher to report the run's end\n      09:36:37 base-1-smoke: done · step 30/30 · loss 0.1865 · best eval_loss 0.1796 · llamafactory-cli exited with status 0\nThe run finished: 30 steps in 76 s on GPU 1, exit status 0.\n| Train loss (final step 30) | 0.1865 |\n| Eval loss @ step 15 | 0.1812 |\n| Eval loss @ step 30 (final, best) | 0.1796 |\nWhere: ~/.penguin/data/projects/default_project/agents/lf/app/data/llamaboard/runs/base-1-smoke — it holds config.yaml, …\n[turn: 16 tool calls, 2m35s]",
+    "do-label": "操作",
+    "see-label": "你应该看到",
+    "check-label": "如果不一样",
+    "headline": "B5 · 让 Agent 训练",
+    "do": "在仓库目录里开始和 Agent 对话\n描述这次训练；要跑完整配方，就让它按 base-1 原样训练",
+    "see": "每次工具调用一行，然后是训练进度，最后是损失和训练目录。",
+    "check": "图中是手册验证时跑的 30 步冒烟测试。完整的 base-1 训练约 5 分钟。",
+    "caption": "真实输出，… 处有删节；在一块 RTX 5090 上训练了 76 秒。"
+  },
+  "speaker_notes": "第 B5 步。这是路径 B 的核心：用大白话描述训练，Agent 借助 LlamaFactory 这个 Skill 完成工作。它会读配方、检查机器、写配置、在你指定的显卡上用 Docker 启动 LlamaFactory，并一直跟到结束。为了让验证更快，手册里只跑了 30 步的冒烟测试；要得到真正的结果，就让它按 router-lab 的 base-1 配方原样训练。你也可以用中文提问，Agent 会用你的语言回答。"
+}

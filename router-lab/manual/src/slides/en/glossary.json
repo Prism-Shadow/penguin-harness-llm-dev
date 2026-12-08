@@ -1,0 +1,58 @@
+{
+  "layout": "table-glossary",
+  "copy": {
+    "headline": "Words used in this manual",
+    "subhead": "Each term in one plain sentence.",
+    "footnote": "The repository's router-lab/README.md explains the method in full."
+  },
+  "speaker_notes": "A glossary for reference. If a word on a slide is unfamiliar, it is probably here, explained in one sentence.",
+  "images": {
+    "logo": "prismshadow-violet.png"
+  },
+  "tables": {
+    "table": [
+      [
+        "Term",
+        "Meaning",
+        "Term",
+        "Meaning"
+      ],
+      [
+        "Agent",
+        "An AI assistant that uses tools, such as running commands, to do a task for you",
+        "Fine-tuning",
+        "Training an existing model a little more on your own examples"
+      ],
+      [
+        "Plugin",
+        "A package that adds abilities to PenguinHarness, here the workbench and a Skill",
+        "Full / LoRA",
+        "Update all of the model's weights, or only a small add-on (less memory)"
+      ],
+      [
+        "Workbench",
+        "The plugin's training screen: launch form, task list, curves",
+        "Epoch / step",
+        "One pass over all training rows / one update of the weights"
+      ],
+      [
+        "Skill",
+        "Written instructions the Agent follows for a kind of task",
+        "Learning rate",
+        "How big each update is; too high learns fast but less well"
+      ],
+      [
+        "API key",
+        "A secret that lets the app use a paid AI model in your name",
+        "Loss",
+        "How far the answers are from the labels; validation loss uses unseen rows"
+      ],
+      [
+        "Docker image",
+        "A packaged environment with LlamaFactory and its libraries ready to run",
+        "Checkpoint / threshold",
+        "A saved copy of the model mid-training / the score above which hy4 answers"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "layout": "step-shot",
+  "copy": {
+    "do-label": "DO THIS",
+    "see-label": "YOU SHOULD SEE",
+    "check-label": "IF IT LOOKS DIFFERENT",
+    "headline": "A9 · Check the settings before you start",
+    "do": "Click More settings under the cards\nCheck: learning rate 1e-5, cutoff 2048, batch size 2, gradient accumulation 8\nScroll to the YAML: eval_dataset is router_val, save_steps is 25",
+    "see": "The form and the YAML are one configuration: change either, and the other follows.",
+    "check": "A value differs: type the right one into the form. All values come from router-lab's base-1 recipe.",
+    "caption": "More settings, with the YAML LlamaFactory will read."
+  },
+  "speaker_notes": "Step A9. Always look before you start. The YAML at the bottom is exactly what LlamaFactory will read. The two lines that matter most here are eval_dataset, which makes the run report a validation loss on the 200 checking questions, and save_steps, which saves a checkpoint every 25 steps so the evaluation can pick the best one.",
+  "images": {
+    "logo": "prismshadow-violet.png",
+    "shot": "a-settings-en.png"
+  }
+}

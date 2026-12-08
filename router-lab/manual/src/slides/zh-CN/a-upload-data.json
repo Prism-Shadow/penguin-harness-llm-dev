@@ -1,0 +1,16 @@
+{
+  "copy": {
+    "do-label": "操作",
+    "see-label": "你应该看到",
+    "check-label": "如果不一样",
+    "headline": "A7 · 上传训练数据",
+    "do": "在仓库的 GitHub 页面点 Code，再点 Download ZIP，然后解压\n在工作台点数据集卡片，再点我的数据集\n点上传 .json / .jsonl，选 router-lab/data/llamafactory 里的 router_val.json\n再用同样方法上传 router_train.json",
+    "see": "router_train · 800 条 · Alpaca，并有预览：每道题和它的难度分。",
+    "check": "上传被拒：要选 .json 文件本身，而不是 ZIP。超过 20 MB 的文件请交给 Agent。",
+    "caption": "选中最后上传的数据集，并显示三条样例。"
+  },
+  "speaker_notes": "第 A7 步。需要的两个文件就在刚下载的仓库里。先传验证集，再传训练集，这样最后选中的是训练集。预览显示模型要学的内容：一条指令、题目，以及它应该给出的答案，也就是 0.00 或 1.00 这样的分数。Alpaca 只是这种「指令、输入、输出」格式的名字。",
+  "images": {
+    "shot": "a-upload-zh.png"
+  }
+}

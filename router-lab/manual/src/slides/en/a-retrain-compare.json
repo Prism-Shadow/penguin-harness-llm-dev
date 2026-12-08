@@ -1,0 +1,18 @@
+{
+  "layout": "step-shot",
+  "copy": {
+    "do-label": "DO THIS",
+    "see-label": "YOU SHOULD SEE",
+    "check-label": "IF IT LOOKS DIFFERENT",
+    "headline": "A14 · Change one thing and compare",
+    "do": "In a finished run, click Retrain\nChange one setting, for example the learning rate to 5e-5, and start\nIn the new run's Curves, click Compare and add the first run",
+    "see": "Both runs on the same charts: here 5e-5 learns faster but ends with a higher validation loss.",
+    "check": "Compare only runs on the same data; a different dataset changes what the loss means.",
+    "caption": "Learning rate 5e-5 (violet) against base-1 at 1e-5 (gold)."
+  },
+  "speaker_notes": "Step A14. This is how you experiment: change one thing, retrain, compare. Retrain copies the old configuration into the form, so only your change differs. On the same charts you see that the higher learning rate drops the training loss faster but ends with a higher validation loss than base-1. Evaluate any run you like the same way as in step A12.",
+  "images": {
+    "logo": "prismshadow-violet.png",
+    "shot": "a-compare-en.png"
+  }
+}
