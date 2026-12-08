@@ -9,7 +9,7 @@ which ends with a quick evaluation on 50 test questions. Each slide is one step;
 the data, configures the run, prepares the environment and evaluates. Every screen and terminal
 output in it comes from a real run.
 
-![Path A, step A8: let the Agent bring the data and configure the run](docs/preview-en-a8.png)
+![Path A, step A9: check the run checklist the Agent prepared, change what is wrong](docs/preview-en-a9.png)
 ![Path B, step B6: ask the Agent to evaluate on 50 questions](docs/preview-en-b6.png)
 
 ```sh
@@ -34,7 +34,7 @@ PenguinHarness 桌面端及其 LlamaFactory 工作台（路径 A），显卡可�
 放数据、配置训练、准备环境和评估都交给 Agent。其中的每个界面和每段终端输出都来自真实运行。
 
 ![概览：你要做出什么](docs/preview-zh-overview.png)
-![路径 A 第 A11 步：训练失败时，让 AI 看看](docs/preview-zh-a11.png)
+![路径 A 第 A12 步：训练失败时，让 AI 看看](docs/preview-zh-a12.png)
 
 构建方法见上面的命令：`make test` 检查源文件，`make build` 在 `dist/` 下生成两种语言的
 PPTX 和 PDF，`make preview` 把 PDF 的每一页转成 PNG。生成 PDF 需要 LibreOffice，以及
