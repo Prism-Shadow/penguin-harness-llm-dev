@@ -5,12 +5,12 @@
     "check-label": "不一样？",
     "prompt-label": "输入这段话",
     "headline": "A6 · 让这个 Agent 安装 LlamaFactory 插件",
-    "do": "给 LlamaFactory Lab 新建对话\n发送下面这段话",
-    "prompt": "请把这个 PenguinHarness 插件安装到你自己（当前 Agent）身上：https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.3.0/penguinharness-use-llamafactory-0.3.0.tgz",
-    "see": "TODO(remote)：插件装好后对话里显示什么。",
-    "check": "TODO(remote)：国内网络的备用方法。"
+    "do": "从 Releases 下载插件的 .tgz\n给 LlamaFactory Lab 新建对话\n用 + 附加文件，发送这段话",
+    "prompt": "这是 LlamaFactory 插件包（use-llamafactory）。请把它装进这台机器的插件库，再装到你自己身上。",
+    "see": "Agent 回复：插件已进服务器的插件库，也装到了 lf_lab 身上。",
+    "check": "不要用插件页的导入插件 → 链接：那样会装到这台电脑上。"
   },
-  "speaker_notes": "第 A6 步。插件提供 LlamaFactory 工作台和 use-llamafactory 这个 Skill。通过运行在显卡服务器上的 Agent 来安装，插件就装在那台服务器上，也就是真正训练的地方；而在插件页用链接导入，插件会装在你这台电脑上。TODO(remote)：按远程机器的实测结果补全可用的安装方式、读者会看到什么，以及国内网络下的备用方法（服务器自己下载 .tgz，GitHub 链接可能失败）。",
+  "speaker_notes": "第 A6 步。插件提供 LlamaFactory 工作台和 use-llamafactory 这个 Skill，它必须装在显卡服务器上，也就是真正训练的地方。可行的办法是把文件交给住在那台服务器上的 Agent。先在你自己的电脑上，从 github.com/Prism-Shadow/penguin-harness-llm-dev 的 Releases 页面下载 penguinharness-use-llamafactory-0.3.0.tgz。给 LlamaFactory Lab 新建对话，点输入框里的 +，选回形针那一项附加文件，或者直接把文件拖进来；「上传图片」只能传图片。然后发送这段话。Agent 会在服务器上解压插件包，装进服务器的插件库，再装到自己身上：在一个新 Agent 上，这用了 71 步、1 分 23 秒，花费约 4 美分的 DeepSeek 费用，中途没有请求批准。LlamaFactory 页签马上就有；Skill 要从下一次对话起才会列出。不要改成粘贴 GitHub 链接：那样服务器要自己下载文件，我们测试时很慢，在国内网络下可能失败。也不要在查看服务器时用插件页的「导入插件 → 链接」：目前它会装到这台电脑上，而不是服务器上。命令行还有另一种办法：在显卡服务器上用 tar -xzf 解压 .tgz，运行 penguin plugin install ./package（已有其他版本时加 --overwrite），再创建 Agent，在插件里选 use-llamafactory；直接传 .tgz 路径会被拒绝。",
   "images": {
     "shot": "a-machine-plugin-zh.png"
   }

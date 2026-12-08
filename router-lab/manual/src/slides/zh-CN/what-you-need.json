@@ -5,7 +5,7 @@
     "step-1-label": "机器",
     "step-1-title": "带 NVIDIA 显卡的 Linux",
     "step-1": "32 GB 显存（RTX 5090 等）\nDocker 和 NVIDIA Container Toolkit\n约 45 GB 空闲磁盘",
-    "step-1-note": "可以是这台电脑，也可以是一台通过 SSH 登录的远程服务器。",
+    "step-1-note": "可以是这台电脑，也可以是一台能免密码 SSH 登录的远程服务器。",
     "step-2-label": "AI 密钥",
     "step-2-title": "大模型 API 密钥",
     "step-2": "DeepSeek 好用又便宜\nAgent 准备数据、配置和评估都要用它",
@@ -16,5 +16,5 @@
     "step-3-note": "具体下载什么，见下一页。",
     "footnote": "没有显卡？router-lab/scripts/reproduce_tables.sh 能在任何电脑上用仓库里的数据复算全部结果表。"
   },
-  "speaker_notes": "开始前确认三件事。一台带 NVIDIA 显卡的 Linux 机器；完整配方的显存峰值约 27.5 GB，所以按 32 GB 显卡准备，显存小的话可以用仓库里的 LoRA 配方。它需要 Docker 和 NVIDIA Container Toolkit，以及约 45 GB 空闲磁盘，大头是 Docker 镜像。显卡机器可以就是你面前的电脑，也可以是一台通过 SSH 登录的服务器，桌面端在第 A4 步连接它。一个大模型 API 密钥；我们用的是 DeepSeek，命令行路径的两轮 Agent 对话共花了 0.147 元。第一次大约需要一小时，大部分时间在下载，下载内容见下一页。"
+  "speaker_notes": "开始前确认三件事。一台带 NVIDIA 显卡的 Linux 机器；完整配方的显存峰值约 27.5 GB，所以按 32 GB 显卡准备，显存小的话可以用仓库里的 LoRA 配方。它需要 Docker 和 NVIDIA Container Toolkit，以及约 45 GB 空闲磁盘，大头是 Docker 镜像。显卡机器可以就是你面前的电脑，也可以是一台通过 SSH 登录的服务器，桌面端在第 A4 步连接它，这要求这台电脑能免密码 SSH 登录它。一个大模型 API 密钥；我们用的是 DeepSeek，命令行路径的两轮 Agent 对话共花了 0.147 元。第一次大约需要一小时，大部分时间在下载，下载内容见下一页。"
 }

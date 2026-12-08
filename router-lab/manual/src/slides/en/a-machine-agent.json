@@ -5,11 +5,11 @@
     "see-label": "YOU SHOULD SEE",
     "check-label": "IF NOT",
     "headline": "A5 · Create the Agent on that server",
-    "do": "Agents → Create manually\nLocation: my-gpu-server; name LlamaFactory Lab, id lf_lab; Create",
-    "see": "The new Agent, running on my-gpu-server.",
-    "check": "No such location: wait until step A4 shows the server connected."
+    "do": "Agents → Create manually\nLocation: my-gpu-server\nName LlamaFactory Lab, id lf_lab; Create",
+    "see": "On my-gpu-server: the new Agent, LlamaFactory Lab.",
+    "check": "No such location? Wait until step A4 shows Running."
   },
-  "speaker_notes": "Step A5. An Agent is an AI assistant with its own tools and instructions; create one just for this lab. Its location decides where it works: pick the GPU server, or this computer when the GPU is here. The id is permanent and allows only lowercase letters, digits and underscores; the name can change later. Leave the plugins empty: the next step lets this Agent install the plugin itself. TODO(remote): confirm against the remote-machine run.",
+  "speaker_notes": "Step A5. An Agent is an AI assistant with its own tools and instructions; create one just for this lab. Its location decides where it works and keeps its files: pick the GPU server, or this computer when the GPU is here. The id is permanent and allows only lowercase letters, digits and underscores; the name can change later. Leave Plugins empty: the server's plugin library does not have use-llamafactory yet, so the list would show nothing to pick; the next step lets this Agent install it.",
   "images": {
     "logo": "prismshadow-violet.png",
     "shot": "a-machine-agent-en.png"
