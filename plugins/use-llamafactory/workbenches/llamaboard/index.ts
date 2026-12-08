@@ -1,9 +1,12 @@
 /**
- * The LlamaFactory workbench's handler: a small training app over the workbench's own folders.
+ * The LlamaFactory workbench's handler: a small training app over one work folder.
  *
- *   <dataDir>/runs/<run>/     one run each: config.yaml, running_log.txt, what LlamaFactory writes
- *   <dataDir>/datasets/       the user's datasets and their dataset_info.json
- *   <dataDir>/drafts/         configs the AI assists write for the launch form
+ *   <work folder>/runs/<run>/     one run each: config.yaml, running_log.txt, what LlamaFactory writes
+ *   <work folder>/datasets/       the user's datasets and their dataset_info.json
+ *   <work folder>/drafts/         configs the AI assists write for the launch form
+ *
+ * The work folder is the workbench's data folder unless the user chose another in the page's
+ * settings (./lib/work-folder.ts).
  *
  * It starts runs itself when the user clicks Start (./lib/job-runner.ts) — in Docker or with
  * `llamafactory-cli`, detached so they survive a restart — and reads every run under the runs
@@ -21,8 +24,9 @@ import { JobRunner } from "./lib/job-runner.js";
 import { Machine } from "./lib/machine.js";
 import { createApi } from "./lib/routes.js";
 import { Runs } from "./lib/runs.js";
-import { ensureDir } from "./lib/safe-write.js";
 import { StateStore } from "./lib/state.js";
+import { perFolder, WorkFolder } from "./lib/work-folder.js";
+import type { Places } from "./lib/work-folder.js";
 
 /** Whether a URL answers at all (any HTTP status) within a few seconds. */
 async function probeUrl(url: string): Promise<boolean> {
@@ -40,13 +44,12 @@ export default {
       create({ use, effect }) {
         const host = use.host;
         const { dataDir, cacheDir } = host.dataPaths();
-        const runsRoot = path.join(dataDir, "runs");
-        const datasetsDir = path.join(dataDir, "datasets");
-        const draftsDir = path.join(dataDir, "drafts");
-        for (const dir of [runsRoot, datasetsDir, draftsDir]) ensureDir(dir);
 
         const exec = nodeExec();
         const store = new StateStore(host);
+        // Nothing may change folders while a run or an assist is under way: they name the folder they began in.
+        const folder: WorkFolder = new WorkFolder({ store, defaultRoot: dataDir, now: Date.now, log: (message) => host.log(message), busy: (): boolean => runner.busy() || assists.busy() });
+        const places = (): Places => folder.places();
         const machine = new Machine(exec);
         const env = process.env;
         const environment = new Environment({ exec, machine, store, env, now: Date.now, probeUrl });
@@ -62,13 +65,13 @@ export default {
           }
         };
         const timers = new Set<ReturnType<typeof setTimeout>>();
-        const runner = new JobRunner({
+        const runner: JobRunner = new JobRunner({
           exec,
           machine,
           environment,
           store,
-          runsRoot,
-          datasetsDir,
+          places,
+          defaultRoot: dataDir,
           hfCache,
           env,
           user: typeof process.getuid === "function" && typeof process.getgid === "function" ? { uid: process.getuid(), gid: process.getgid() } : null,
@@ -87,20 +90,22 @@ export default {
           },
           sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
         });
-        const runs = new Runs(runsRoot);
-        const datasets = new Datasets(datasetsDir);
+        const runsIn = perFolder((root) => new Runs(root));
+        const datasetsIn = perFolder((dir) => new Datasets(dir));
+        const runs = () => runsIn(places().runsRoot);
+        const datasets = () => datasetsIn(places().datasetsDir);
         const assists = new Assists({
           host,
           store,
-          places: { runsRoot, datasetsDir, draftsDir },
+          places,
           env: () => environment.report(runner.holders()),
-          datasets: () => ({ builtin: BUILTIN_DATASETS, user: datasets.list() }),
-          runNames: () => new Set(runs.names()),
+          datasets: () => ({ builtin: BUILTIN_DATASETS, user: datasets().list() }),
+          runNames: () => new Set(runs().names()),
           now: Date.now,
           sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
           log: (message) => host.log(message),
         });
-        const api = createApi({ runsRoot, datasetsDir, runs, runner, environment, datasets, assists });
+        const api = createApi({ folder, runs, datasets, runner, environment, assists });
 
         // A load (and a server restart) picks up where the last one left off: running jobs are
         // checked against their containers and processes, the queue advances, assists resume.

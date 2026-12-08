@@ -41,7 +41,7 @@ describe("an upload", () => {
       columns: { messages: "messages" },
       tags: { role_tag: "role", content_tag: "content", user_tag: "user", assistant_tag: "assistant", system_tag: "system" },
     });
-    expect((await st.get("/datasets")).body.user).toContainEqual({ name: "Support_Chats", source: "user", format: "openai", rows: 12, stages: ["sft"] });
+    expect((await st.get("/datasets")).body.user).toContainEqual({ name: "Support_Chats", source: "user", file: "Support_Chats.jsonl", format: "openai", rows: 12, stages: ["sft"] });
   });
 
   it("tells alpaca, ShareGPT, preference pairs and plain text apart", () => {
@@ -89,5 +89,53 @@ describe("a dataset the Agent put in the folder", () => {
     fs.writeFileSync(path.join(st.datasetsDir, "dataset_info.json"), JSON.stringify({ linked: { file_name: "linked.json" } }));
     expect((await st.get("/datasets")).body.user).toEqual([]);
     expect((await st.get("/datasets/linked")).status).toBe(404);
+    expect((await st.post("/datasets/register", { file: "linked.json" })).body.error.code).toBe("register_no_file");
+  });
+});
+
+describe("registering a file the Agent put in the folder", () => {
+  const routerRows = [
+    { instruction: "Is this question hard?", input: "What is 2 + 2?", output: "easy" },
+    { instruction: "Is this question hard?", input: "Prove the Riemann hypothesis.", output: "hard" },
+    { instruction: "Is this question hard?", input: "Name a colour.", output: "easy" },
+  ];
+
+  it("tells its format, counts its rows and writes its entry, under the file's name or the one asked for", async () => {
+    const st = await new Studio().ready();
+    fs.writeFileSync(path.join(st.datasetsDir, "router_train.jsonl"), jsonl(routerRows));
+    const res = await st.post("/datasets/register", { file: "router_train.jsonl" });
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ name: "router_train", format: "alpaca", rows: 3 });
+    expect(info(st).router_train).toEqual({ file_name: "router_train.jsonl", columns: { prompt: "instruction", query: "input", response: "output" } });
+    expect((await st.get("/datasets")).body.user).toEqual([{ name: "router_train", source: "user", file: "router_train.jsonl", format: "alpaca", rows: 3, stages: ["sft"] }]);
+
+    expect((await st.post("/datasets/register", { file: "router_train.jsonl", name: "router" })).body.name).toBe("router");
+    expect(Object.keys(info(st)).sort()).toEqual(["router", "router_train"]);
+  });
+
+  it("refuses a name another file holds, a file outside the folder, and rows LlamaFactory cannot read", async () => {
+    const st = await new Studio().ready();
+    fs.writeFileSync(path.join(st.datasetsDir, "a.jsonl"), jsonl(routerRows));
+    fs.writeFileSync(path.join(st.datasetsDir, "b.jsonl"), jsonl(routerRows));
+    fs.writeFileSync(path.join(st.datasetsDir, "odd.json"), JSON.stringify([{ question: "q", answer: "a" }]));
+    await st.post("/datasets/register", { file: "a.jsonl", name: "shared" });
+    const code = async (body: unknown) => (await st.post("/datasets/register", body)).body.error.code;
+    expect(await code({ file: "b.jsonl", name: "shared" })).toBe("register_name_taken");
+    expect(await code({ file: "../secret.json" })).toBe("register_bad_name");
+    expect(await code({ file: "dataset_info.json" })).toBe("register_bad_name");
+    expect(await code({ file: "odd.json" })).toBe("register_unknown_format");
+    expect(await code({ file: "missing.json" })).toBe("register_no_file");
+    expect(info(st)).toEqual({ shared: expect.objectContaining({ file_name: "a.jsonl" }) });
+  });
+});
+
+describe("the dataset picker's list", () => {
+  it("names the file of each of the user's datasets, and none for LlamaFactory's built-in ones", async () => {
+    const st = await new Studio().ready();
+    fs.writeFileSync(path.join(st.datasetsDir, "mine.json"), JSON.stringify([{ instruction: "q", input: "", output: "a" }]));
+    const { builtin, user } = (await st.get("/datasets")).body;
+    expect(builtin.length).toBeGreaterThan(0);
+    for (const d of builtin) expect(d).toMatchObject({ source: "builtin", file: null });
+    expect(user).toEqual([{ name: "mine", source: "user", file: "mine.json", format: "alpaca", rows: 1, stages: ["sft"], unregistered: true }]);
   });
 });

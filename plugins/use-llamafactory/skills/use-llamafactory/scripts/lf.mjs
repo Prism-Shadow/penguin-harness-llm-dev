@@ -1,9 +1,16 @@
 #!/usr/bin/env node
 // The use-llamafactory Skill's helper. Two halves:
 //
-// - Workbench reads, through the LlamaFactory workbench's API with this Session's injected server
+// - The workbench, through the LlamaFactory workbench's API with this Session's injected server
 //   URL, token, Project and Agent (the token goes in a header only and is never printed):
-//     node lf.mjs paths                   {"runsRoot": "..."}: where every run's output_dir goes
+//     node lf.mjs paths                   {"workDir", "runsRoot", "datasetsDir", "draftsDir"}: the
+//                                         work folder the user chose, where every run's output_dir
+//                                         goes and where datasets go
+//     node lf.mjs datasets                the datasets a run can use: LlamaFactory's demos and the
+//                                         user's, with their files, formats and row counts
+//     node lf.mjs register <file> [name]  registers a .json / .jsonl file you put directly in the
+//                                         datasets folder: the workbench detects its format, counts
+//                                         its rows and writes its dataset_info.json entry
 //     node lf.mjs runs                    every run: status, step, loss, best eval loss
 //     node lf.mjs run <run>               one run's summary
 //     node lf.mjs log <run> [lines=60]    the end of its running_log.txt
@@ -40,14 +47,16 @@ function apiPrefix() {
 
 const redact = (text) => (env.PENGUIN_API_TOKEN ? text.replaceAll(env.PENGUIN_API_TOKEN, "[redacted]") : text);
 
-function get(route) {
+function request(method, route, body) {
   const { base, token, path } = apiPrefix();
   const url = new URL(path + route, base);
+  const payload = body === undefined ? null : JSON.stringify(body);
+  const headers = { authorization: `Bearer ${token}`, ...(payload !== null ? { "content-type": "application/json" } : {}) };
   return new Promise((resolve, reject) => {
     // Straight to the injected server: a shell proxy must not carry loopback requests.
     const req = (url.protocol === "https:" ? https : http).request(
       url,
-      { method: "GET", headers: { authorization: `Bearer ${token}` }, timeout: 30000 },
+      { method, headers, timeout: 30000 },
       (res) => {
         let text = "";
         res.setEncoding("utf8");
@@ -63,14 +72,21 @@ function get(route) {
         });
       },
     );
-    req.on("timeout", () => req.destroy(new Error(`GET ${route} timed out`)));
+    req.on("timeout", () => req.destroy(new Error(`${method} ${route} timed out`)));
     req.on("error", reject);
-    req.end();
+    req.end(payload ?? undefined);
   });
 }
 
 async function getOk(route) {
-  const { status, json } = await get(route);
+  return ok(await request("GET", route));
+}
+
+async function postOk(route, body) {
+  return ok(await request("POST", route, body));
+}
+
+function ok({ status, json }) {
   if (status < 200 || status >= 300) {
     const message = json?.error?.message ?? `HTTP ${status}`;
     if (status === 404 && json?.error?.code !== "no_such_run")
@@ -191,6 +207,17 @@ function check() {
 const [cmd, a, b] = process.argv.slice(2);
 try {
   if (cmd === "paths") console.log(JSON.stringify(await getOk("/paths"), null, 2));
+  else if (cmd === "datasets") {
+    const { builtin, user, datasetsDir } = await getOk("/datasets");
+    const row = (d) => `  ${d.name}${d.file ? ` (${d.file})` : ""}: ${[d.format ?? "format unknown", d.rows !== null ? `${d.rows} rows` : null, `for ${d.stages.join("/")}`, d.unregistered ? "not registered yet" : null].filter(Boolean).join(", ")}`;
+    console.log(`LlamaFactory demos (dataset_dir: <builtin> in the workbench, /app/data in its Docker image):`);
+    console.log(builtin.length > 0 ? builtin.map(row).join("\n") : "  none here (they come with the Docker image)");
+    console.log(`The user's datasets (${datasetsDir ?? "the datasets folder"}):`);
+    console.log(user.length > 0 ? user.map(row).join("\n") : "  none yet");
+  } else if (cmd === "register" && a) {
+    const got = await postOk("/datasets/register", b ? { file: a, name: b } : { file: a });
+    console.log(`Registered ${got.name}: ${got.format}, ${got.rows} rows.`);
+  }
   else if (cmd === "runs") {
     const { runs } = await getOk("/runs");
     if (runs.length === 0) console.log("No runs yet.");
@@ -208,7 +235,7 @@ try {
   }
   else if (cmd === "check") check();
   else {
-    console.error("usage: node lf.mjs paths | runs | run <run> | log <run> [lines] | watch <run> [minutes] | check");
+    console.error("usage: node lf.mjs paths | datasets | register <file> [name] | runs | run <run> | log <run> [lines] | watch <run> [minutes] | check");
     process.exitCode = 2;
   }
 } catch (error) {

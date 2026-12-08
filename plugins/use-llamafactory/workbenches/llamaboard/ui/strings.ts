@@ -3,7 +3,7 @@
  * dictionary and not the other is a type error.
  */
 import type { DetailTab } from "./place.js";
-import type { DatasetFormat, EnvMissing, FailureKind, Problem, RunStatus } from "./types.js";
+import type { DatasetFormat, EnvMissing, FailureKind, Problem, RunStatus, WorkFolderProblem } from "./types.js";
 
 export type UploadErrorCode = "too_large" | "bad_name" | "not_json" | "empty" | "unknown_format";
 
@@ -17,7 +17,11 @@ export interface Strings {
     sub: string;
     promptLabel: string;
     promptPlaceholder: string;
+    followUpPlaceholder: string;
     aiConfigure: string;
+    send: string;
+    newChat: string;
+    examples: string[];
     aiModel: string;
     defaultModel: string;
     formTitle: string;
@@ -41,9 +45,11 @@ export interface Strings {
     dataset: string;
     datasetBuiltin: string;
     datasetMine: string;
-    datasetPick: string;
     datasetRows: (rows: number | null, format: DatasetFormat | null) => string;
     datasetStages: (stages: string[]) => string;
+    datasetFolder: (path: string) => string;
+    datasetEmpty: string;
+    datasetUnregistered: string;
     upload: string;
     uploading: string;
     uploaded: (name: string, rows: number) => string;
@@ -153,6 +159,31 @@ export interface Strings {
     tools: Record<"command" | "read" | "write" | "search" | "other", string>;
     applied: string;
     problems: string;
+    busy: string;
+    you: string;
+    ai: string;
+  };
+  settings: {
+    open: string;
+    title: string;
+    intro: string;
+    current: string;
+    isDefault: string;
+    runs: (n: number) => string;
+    newPath: string;
+    placeholder: string;
+    exists: (runs: number) => string;
+    missing: string;
+    confirm: string;
+    apply: string;
+    recent: string;
+    use: string;
+    gone: string;
+    locked: string;
+    keepNote: string;
+    fellBack: (path: string) => string;
+    saved: string;
+    problem: (p: WorkFolderProblem) => string;
   };
   curves: {
     loss: string;
@@ -194,10 +225,18 @@ const en: Strings = {
   status: { queued: "Queued", running: "Running", done: "Done", failed: "Failed", stopped: "Stopped" },
   launch: {
     heading: "What do you want to train?",
-    sub: "Describe it and let AI fill in the configuration, or set it yourself below.",
-    promptLabel: "Describe the run",
-    promptPlaceholder: "For example: fine-tune Qwen3.5-0.8B on my uploaded customer-service chats with LoRA for 3 epochs",
+    sub: "Tell the AI what to train and on which data. It brings the data into your datasets and fills in the plan below; you review it and start.",
+    promptLabel: "Tell the AI",
+    promptPlaceholder: "For example: download an instruction dataset from Hugging Face into my datasets, then fine-tune Qwen3.5-0.8B on it with LoRA",
+    followUpPlaceholder: "Tell the AI what to change",
     aiConfigure: "Configure with AI",
+    send: "Send",
+    newChat: "New conversation",
+    examples: [
+      "LoRA fine-tune Qwen3.5-0.8B on the alpaca demo data",
+      "Download a Chinese instruction dataset from Hugging Face into my datasets and set up SFT on it",
+      "Turn the Q&A files in ~/data into a training set and set up a run",
+    ],
     aiModel: "The model the AI uses",
     defaultModel: "Project default",
     formTitle: "Configuration",
@@ -222,9 +261,11 @@ const en: Strings = {
     dataset: "Dataset",
     datasetBuiltin: "LlamaFactory demos",
     datasetMine: "My datasets",
-    datasetPick: "Choose a dataset",
     datasetRows: (rows, format) => [rows === null ? null : `${rows.toLocaleString("en-US")} rows`, format === null ? null : en.formats[format]].filter(Boolean).join(" · "),
     datasetStages: (stages) => `Suits ${stages.map((x) => x.toUpperCase()).join(" / ")}.`,
+    datasetFolder: (path) => `In ${path}`,
+    datasetEmpty: "No datasets of your own yet. Ask the AI above to bring one in, or upload a file.",
+    datasetUnregistered: "Not registered yet: registered when a run first uses it",
     upload: "Upload .json / .jsonl",
     uploading: "Uploading",
     uploaded: (name, rows) => `Added ${name}: ${rows.toLocaleString("en-US")} rows.`,
@@ -406,6 +447,52 @@ const en: Strings = {
     tools: { command: "Running a command", read: "Reading a file", write: "Writing a file", search: "Searching", other: "Using a tool" },
     applied: "The form now holds the AI's configuration.",
     problems: "Check these before starting:",
+    busy: "The AI is still answering your last message.",
+    you: "You",
+    ai: "AI",
+  },
+  settings: {
+    open: "Work folder",
+    title: "Work folder",
+    intro: "Runs, datasets and the AI's drafts all live in this folder, in runs/, datasets/ and drafts/.",
+    current: "In use",
+    isDefault: "Default",
+    runs: (n) => (n === 1 ? "1 run" : `${n} runs`),
+    newPath: "Another folder",
+    placeholder: "For example ~/llamafactory or /data/llamafactory",
+    exists: (runs) => (runs > 0 ? `Exists, with ${runs === 1 ? "1 run" : `${runs} runs`}.` : "Exists."),
+    missing: "Does not exist yet: it is created when you use it.",
+    confirm: "Use this folder outside my home folder",
+    apply: "Use this folder",
+    recent: "Used before",
+    use: "Switch",
+    gone: "No longer there",
+    locked: "A run is queued or running, or the AI is working: the folder can change once they end.",
+    keepNote: "Changing folders moves nothing: runs stay in their folder and show again when you switch back.",
+    fellBack: (path) => `The work folder ${path} is no longer usable; the default folder is in use for now.`,
+    saved: "The work folder changed.",
+    problem: (p) => {
+      switch (p.code) {
+        case "not_absolute":
+          return "Enter a full path, starting with / or ~.";
+        case "dot_segments":
+          return "The path may not contain . or .. segments.";
+        case "link":
+          return `The path goes through a link. Use the real folder instead: ${p.value ?? ""}`;
+        case "not_dir":
+          return `${p.value ?? "Part of the path"} is not a folder.`;
+        case "system":
+          return "A system folder cannot be the work folder.";
+        case "nested":
+          return "It cannot be inside the workbench's own runs, datasets or drafts folder.";
+        case "unwritable":
+          return `${p.value ?? "The folder"} cannot be created or written.`;
+        case "confirm_needed":
+          return "This folder is outside your home folder: confirm it first.";
+        case "busy":
+          return "A run is queued or running, or the AI is working: the folder can change once they end.";
+      }
+    },
   },
   curves: {
     loss: "Training loss",
@@ -453,10 +540,18 @@ const zh: Strings = {
   status: { queued: "排队中", running: "运行中", done: "已完成", failed: "失败", stopped: "已停止" },
   launch: {
     heading: "想训练什么模型？",
-    sub: "用一句话描述，让 AI 帮你填好配置；也可以直接在下面设置。",
-    promptLabel: "描述这次训练",
-    promptPlaceholder: "例如：用我上传的客服对话微调 Qwen3.5-0.8B，LoRA，跑 3 个 epoch",
+    sub: "告诉 AI 想训练什么、用什么数据。它会把数据放进你的数据集，并填好下面的方案；你检查后开始训练。",
+    promptLabel: "告诉 AI",
+    promptPlaceholder: "例如：从 Hugging Face 下载一个指令数据集放进我的数据集，再用 LoRA 微调 Qwen3.5-0.8B",
+    followUpPlaceholder: "继续告诉 AI 要改什么",
     aiConfigure: "AI 帮我配置",
+    send: "发送",
+    newChat: "新对话",
+    examples: [
+      "用 alpaca 示例数据给 Qwen3.5-0.8B 做 LoRA 微调",
+      "从 Hugging Face 下载一个中文指令数据集放进我的数据集，再配置 SFT",
+      "把 ~/data 里的问答文件整理成训练集，并配置一次训练",
+    ],
     aiModel: "AI 使用的模型",
     defaultModel: "项目默认模型",
     formTitle: "训练配置",
@@ -480,9 +575,11 @@ const zh: Strings = {
     dataset: "数据集",
     datasetBuiltin: "LlamaFactory 示例数据",
     datasetMine: "我的数据集",
-    datasetPick: "选择数据集",
     datasetRows: (rows, format) => [rows === null ? null : `${rows.toLocaleString("zh-CN")} 条`, format === null ? null : zh.formats[format]].filter(Boolean).join(" · "),
     datasetStages: (stages) => `适用于 ${stages.map((x) => x.toUpperCase()).join(" / ")}。`,
+    datasetFolder: (path) => `位于 ${path}`,
+    datasetEmpty: "还没有你自己的数据集。可以在上方让 AI 把数据放进来，也可以上传文件。",
+    datasetUnregistered: "尚未登记：第一次用它训练时自动登记",
     upload: "上传 .json / .jsonl",
     uploading: "正在上传",
     uploaded: (name, rows) => `已添加 ${name}：${rows.toLocaleString("zh-CN")} 条。`,
@@ -664,6 +761,52 @@ const zh: Strings = {
     tools: { command: "正在运行命令", read: "正在读取文件", write: "正在写入文件", search: "正在搜索", other: "正在使用工具" },
     applied: "表单已填入 AI 给出的配置。",
     problems: "开始前请检查：",
+    busy: "AI 还在回答上一条消息。",
+    you: "你",
+    ai: "AI",
+  },
+  settings: {
+    open: "工作目录",
+    title: "工作目录",
+    intro: "训练记录、数据集和 AI 写的草稿都放在这个文件夹里，分别在 runs/、datasets/ 和 drafts/ 下。",
+    current: "当前目录",
+    isDefault: "默认",
+    runs: (n) => `${n} 次训练`,
+    newPath: "换一个目录",
+    placeholder: "例如 ~/llamafactory 或 /data/llamafactory",
+    exists: (runs) => (runs > 0 ? `已存在，里面有 ${runs} 次训练。` : "已存在。"),
+    missing: "还不存在，使用时会自动创建。",
+    confirm: "确认使用这个主目录之外的文件夹",
+    apply: "使用这个目录",
+    recent: "用过的目录",
+    use: "切换",
+    gone: "已不存在",
+    locked: "有训练在排队或运行，或 AI 正在工作，结束后才能更换目录。",
+    keepNote: "更换目录不会移动任何文件：训练留在原来的目录里，切换回去就能再看到。",
+    fellBack: (path) => `工作目录 ${path} 已不可用，暂时改用默认目录。`,
+    saved: "已更换工作目录。",
+    problem: (p) => {
+      switch (p.code) {
+        case "not_absolute":
+          return "请输入完整路径，以 / 或 ~ 开头。";
+        case "dot_segments":
+          return "路径里不能有 . 或 ..。";
+        case "link":
+          return `这个路径经过了链接，请直接使用真实的文件夹：${p.value ?? ""}`;
+        case "not_dir":
+          return `${p.value ?? "路径中的一段"} 不是文件夹。`;
+        case "system":
+          return "不能把系统目录用作工作目录。";
+        case "nested":
+          return "不能放在工作台自己的 runs、datasets 或 drafts 目录里。";
+        case "unwritable":
+          return `无法创建或写入 ${p.value ?? "这个文件夹"}。`;
+        case "confirm_needed":
+          return "这个目录在你的主目录之外，请先确认。";
+        case "busy":
+          return "有训练在排队或运行，或 AI 正在工作，结束后才能更换目录。";
+      }
+    },
   },
   curves: {
     loss: "训练损失",

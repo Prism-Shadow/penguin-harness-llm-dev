@@ -38,12 +38,15 @@ export function PlanSummary({
   catalog,
   gpus,
   name,
+  home = null,
   onUploaded,
 }: {
   s: Strings;
   state: LaunchState;
   edit: Edit;
   catalog: DatasetCatalog | null;
+  /** The home folder, to write folders as ~/…. */
+  home?: string | null;
   gpus: GpuInfo[];
   /** The run name as it will start: the user's, or the one that follows the model. */
   name: string;
@@ -102,7 +105,7 @@ export function PlanSummary({
           </>
         );
       case "dataset":
-        return <DatasetField s={s} value={f.dataset} stage={f.stage} catalog={catalog} onChange={(v) => set("dataset", v)} onUploaded={onUploaded} legend={false} />;
+        return <DatasetField s={s} value={f.dataset} stage={f.stage} catalog={catalog} home={home} onChange={(v) => set("dataset", v)} onUploaded={onUploaded} legend={false} />;
       case "method":
         return (
           <div className="lf-editor-pair">

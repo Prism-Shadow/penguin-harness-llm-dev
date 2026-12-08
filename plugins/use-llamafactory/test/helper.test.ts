@@ -17,20 +17,26 @@ const HELPER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../sk
 const TOKEN = "test-token-0123456789abcdef";
 const PREFIX = "/api/projects/proj1/agents/agent1/workbenches/llamaboard/api";
 
-type Route = (url: string) => { status: number; body: unknown };
+type Route = (url: string, method: string, body: string) => { status: number; body: unknown };
 
 const servers: http.Server[] = [];
 afterEach(async () => {
   await Promise.all(servers.splice(0).map((s) => new Promise((resolve) => s.close(resolve))));
 });
 
-async function fakeServer(route: Route): Promise<{ url: string; seen: { url: string; auth: string | undefined }[] }> {
-  const seen: { url: string; auth: string | undefined }[] = [];
+async function fakeServer(route: Route): Promise<{ url: string; seen: { url: string; auth: string | undefined; method?: string; body?: string }[] }> {
+  const seen: { url: string; auth: string | undefined; method?: string; body?: string }[] = [];
   const server = http.createServer((req, res) => {
-    seen.push({ url: req.url ?? "", auth: req.headers.authorization });
-    const { status, body } = route(req.url ?? "");
-    res.writeHead(status, { "content-type": "application/json" });
-    res.end(JSON.stringify(body));
+    let text = "";
+    req.setEncoding("utf8");
+    req.on("data", (chunk) => (text += chunk));
+    req.on("end", () => {
+      const method = req.method ?? "GET";
+      seen.push(method === "GET" ? { url: req.url ?? "", auth: req.headers.authorization } : { url: req.url ?? "", auth: req.headers.authorization, method, body: text });
+      const { status, body } = route(req.url ?? "", method, text);
+      res.writeHead(status, { "content-type": "application/json" });
+      res.end(JSON.stringify(body));
+    });
   });
   servers.push(server);
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -122,5 +128,24 @@ describe("the helper", () => {
     const { code, err } = await run(["paths"], {});
     expect(code).toBe(2);
     expect(err).toContain("PENGUIN_API_URL");
+  });
+
+  it("registers a file the Agent put in the datasets folder, and says why when the workbench refuses", async () => {
+    const server = await fakeServer((url, method, body) => {
+      if (url !== `${PREFIX}/datasets/register` || method !== "POST") return { status: 404, body: {} };
+      const { file } = JSON.parse(body) as { file: string };
+      return file === "router_train.jsonl"
+        ? { status: 201, body: { name: "router", format: "alpaca", rows: 800, samples: [] } }
+        : { status: 400, body: { error: { code: "register_no_file", message: "There is no such regular file in the datasets folder (a link is not followed)." } } };
+    });
+    const ok = await run(["register", "router_train.jsonl", "router"], sessionEnv(server.url));
+    expect(ok.code).toBe(0);
+    expect(ok.out.trim()).toBe("Registered router: alpaca, 800 rows.");
+    expect(server.seen[0]).toEqual({ url: `${PREFIX}/datasets/register`, auth: `Bearer ${TOKEN}`, method: "POST", body: JSON.stringify({ file: "router_train.jsonl", name: "router" }) });
+
+    const refused = await run(["register", "missing.jsonl"], sessionEnv(server.url));
+    expect(refused.code).toBe(1);
+    expect(refused.err).toContain("no such regular file");
+    expect(refused.out + refused.err).not.toContain(TOKEN);
   });
 });

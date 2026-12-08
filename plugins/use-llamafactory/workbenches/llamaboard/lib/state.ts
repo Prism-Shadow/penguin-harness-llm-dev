@@ -1,6 +1,7 @@
 /**
  * The workbench's own document (`host.getState()` / `host.setState()`): the jobs it started and
- * their queue, the AI assists it opened, and what it learned of each Docker image. Files stay the
+ * their queue, the AI assists it opened, what it learned of each Docker image, and the work
+ * folder the user chose (./work-folder.ts) with the ones used before. Files stay the
  * truth about a run; this holds only what files cannot say — which process or container is a
  * run's, which GPUs it was given, what waits for a GPU — so the queue and every Stop survive a
  * reload and a server restart.
@@ -30,6 +31,8 @@ export interface Job {
   procStart: string | null;
   /** The user stopped it. */
   stopped: boolean;
+  /** The work folder it started in (./work-folder.ts); null for a job of 0.2, which had only the default one. */
+  root: string | null;
 }
 
 export interface Assist {
@@ -41,6 +44,10 @@ export interface Assist {
   createdAt: string;
   answer: string | null;
   error: string | null;
+  /** configure: what the user asked, in their words. */
+  request: string | null;
+  /** configure: the id of the first assist of its conversation (its own id for the first). */
+  thread: string | null;
 }
 
 export interface ImageProbe {
@@ -56,9 +63,17 @@ export interface StudioState {
   assists: Record<string, Assist>;
   /** By Docker image id. */
   images: Record<string, ImageProbe>;
+  /** The work folder the user chose (./work-folder.ts); null: the workbench's own data folder. */
+  workRoot: string | null;
+  /** Work folders used before, newest first. */
+  recentRoots: string[];
 }
 
-export const emptyState = (): StudioState => ({ jobs: {}, queue: [], assists: {}, images: {} });
+export const emptyState = (): StudioState => ({ jobs: {}, queue: [], assists: {}, images: {}, workRoot: null, recentRoots: [] });
+
+/** A folder path as a state file may hold one: absolute, bounded, no NUL. */
+const folder = (v: unknown): string | null =>
+  typeof v === "string" && v.length > 0 && v.length <= 1024 && (v.startsWith("/") || /^[A-Za-z]:[\\/]/.test(v)) && !v.includes("\0") ? v : null;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
@@ -83,6 +98,7 @@ function readJob(run: string, v: unknown): Job | null {
     pid: int(v.pid),
     procStart: str(v.procStart),
     stopped: v.stopped === true,
+    root: folder(v.root),
   };
 }
 
@@ -93,7 +109,7 @@ function readAssist(id: string, v: unknown): Assist | null {
   const sessionId = str(v.sessionId);
   const createdAt = str(v.createdAt);
   if (kind === null || status === null || sessionId === null || createdAt === null) return null;
-  return { id, kind, sessionId, run: str(v.run), status, createdAt, answer: str(v.answer), error: str(v.error) };
+  return { id, kind, sessionId, run: str(v.run), status, createdAt, answer: str(v.answer), error: str(v.error), request: str(v.request), thread: str(v.thread) };
 }
 
 /** The state document as read from disk, every entry checked; null or junk reads as empty. */
@@ -121,6 +137,13 @@ export function readState(raw: unknown): StudioState {
     for (const [id, v] of Object.entries(raw.images)) {
       if (!isObject(v) || str(v.checkedAt) === null) continue;
       out.images[id] = { torch: str(v.torch), cuda: str(v.cuda), checkedAt: str(v.checkedAt)! };
+    }
+  }
+  out.workRoot = folder(raw.workRoot);
+  if (Array.isArray(raw.recentRoots)) {
+    for (const v of raw.recentRoots) {
+      const p = folder(v);
+      if (p !== null && !out.recentRoots.includes(p) && out.recentRoots.length < 5) out.recentRoots.push(p);
     }
   }
   return out;

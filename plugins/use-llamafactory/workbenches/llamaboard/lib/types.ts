@@ -221,6 +221,8 @@ export type DatasetFormat = "alpaca" | "sharegpt" | "openai" | "preference" | "t
 export interface DatasetInfo {
   name: string;
   source: "builtin" | "user";
+  /** The file in the datasets folder (a user dataset), or null: a built-in, or a Hugging Face dataset. */
+  file: string | null;
   format: DatasetFormat | null;
   /** Rows, when known. */
   rows: number | null;
@@ -250,6 +252,76 @@ export interface AssistView {
   createdAt: string;
   answer: string | null;
   error: string | null;
+  /** configure: what the user asked, in their words. */
+  request: string | null;
+  /** configure: the conversation it belongs to — the id of its first assist (its own id for the first). */
+  thread: string | null;
+}
+
+/** One turn of a launch-page conversation, as the page shows it. */
+export interface ThreadTurn {
+  id: string;
+  status: "running" | "completed" | "failed";
+  request: string | null;
+  /** What the Agent wrote for the user once the turn ended: plain words, no paths. */
+  summary: string | null;
+  error: string | null;
+  createdAt: string;
+}
+
+/** Why a work folder was refused; the page words it from `code`. */
+export type WorkFolderProblemCode =
+  | "not_absolute"
+  | "dot_segments"
+  | "link"
+  | "not_dir"
+  | "system"
+  | "nested"
+  | "unwritable"
+  | "confirm_needed"
+  | "busy";
+
+export interface WorkFolderProblem {
+  code: WorkFolderProblemCode;
+  /** The path it is about: the link, the file in the way, the real path to use instead. */
+  value?: string;
+}
+
+/** One folder the workbench used, with how many runs it holds. */
+export interface WorkFolderEntry {
+  path: string;
+  isDefault: boolean;
+  /** Runs under its runs/ folder; null when it is no longer there. */
+  runs: number | null;
+}
+
+/** What `GET /settings` answers about the work folder. */
+export interface WorkFolderView {
+  /** The folder in effect: its runs/, datasets/ and drafts/ hold everything the workbench keeps. */
+  path: string;
+  isDefault: boolean;
+  defaultPath: string;
+  /** The home folder of this computer's user, so the page can write a path under it as ~/…. */
+  home: string;
+  runs: number;
+  /** Folders used before (the default among them when it is not in effect), newest first. */
+  recent: WorkFolderEntry[];
+  /** It cannot change now: a run is queued or running, or an AI assist is working. */
+  locked: boolean;
+  /** The chosen folder no longer holds up (removed, or a link now): the default is in effect. */
+  fellBack: string | null;
+}
+
+/** What checking a folder before using it answers. */
+export interface WorkFolderCheck {
+  /** The folder as it would be saved (a leading ~ expanded, a trailing slash dropped). */
+  path: string;
+  problems: WorkFolderProblem[];
+  /** It lies outside the home folder and the default folder: the user must confirm it. */
+  needsConfirm: boolean;
+  exists: boolean;
+  /** Runs already under its runs/ folder. */
+  runs: number;
 }
 
 export interface ApiErrorBody {

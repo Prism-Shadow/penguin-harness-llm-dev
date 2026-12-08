@@ -17,6 +17,10 @@
  *   goes into running_log.txt. A container the Agent started with the run label can be stopped
  *   too. A process the workbench did not start is never signalled: nothing it reads from the run
  *   folders, which the Agent can write, names a pid to kill.
+ * - **Work folders.** A job remembers the work folder it started in (./work-folder.ts) and keeps
+ *   to it — its folder, its container's mounts, its log — whatever folder is in effect later. The
+ *   task list's facts are those of the folder in effect; a record of the same run name left in
+ *   another folder is not this run's.
  */
 import path from "node:path";
 import type { Environment } from "./environment.js";
@@ -29,6 +33,8 @@ import { STOP_MARKER_LINE } from "./run-status.js";
 import type { LiveFacts } from "./runs.js";
 import { appendText, ensureDir, makeDir, removeDir, writeWhole } from "./safe-write.js";
 import type { Job, StateStore, StudioState } from "./state.js";
+import { placesOf } from "./work-folder.js";
+import type { Places } from "./work-folder.js";
 
 /** How often a non-empty queue is looked at. */
 export const QUEUE_TICK_MS = 15_000;
@@ -42,8 +48,10 @@ export interface RunnerDeps {
   machine: Machine;
   environment: Environment;
   store: StateStore;
-  runsRoot: string;
-  datasetsDir: string;
+  /** The work folder in effect (./work-folder.ts): where a new run goes. */
+  places: () => Places;
+  /** The default work folder, which a job of 0.2 (no `root`) started in. */
+  defaultRoot: string;
   /** The host folder Docker runs mount as their model cache (made when first needed). */
   hfCache: () => string;
   env: NodeJS.ProcessEnv;
@@ -65,14 +73,40 @@ export class JobRunner {
 
   constructor(private readonly d: RunnerDeps) {}
 
-  private runDir(run: string): string {
-    return path.join(this.d.runsRoot, run);
+  /** The work folder a job started in. */
+  private rootOf(job: Job): string {
+    return job.root ?? this.d.defaultRoot;
   }
 
-  /** Makes the run's folder, writes its config, queues it and starts it if its GPUs are free. */
+  /** A job's own places: where it started, whatever the folder in effect is now. */
+  private placesOf(job: Job): Places {
+    return placesOf(this.rootOf(job));
+  }
+
+  /** Whether a job belongs to the work folder in effect, whose runs the list shows. */
+  private here(job: Job): boolean {
+    return this.rootOf(job) === this.d.places().root;
+  }
+
+  /** A run's folder in the work folder in effect. */
+  private runDir(run: string): string {
+    return path.join(this.d.places().runsRoot, run);
+  }
+
+  /** A job's run folder, in the work folder it started in. */
+  private jobDir(job: Job): string {
+    return path.join(this.placesOf(job).runsRoot, job.run);
+  }
+
+  /**
+   * Makes the run's folder, writes its config, queues it and starts it if its GPUs are free. An
+   * ended record of the same name from another work folder is replaced: that run keeps its files
+   * and its status, and loses only the note that the workbench started it.
+   */
   async launch(run: string, savedYaml: string, gpus: readonly number[]): Promise<void> {
-    if (!makeDir(this.d.runsRoot, run)) throw new RunExists(run);
-    writeWhole(this.runDir(run), "config.yaml", savedYaml);
+    const places = this.d.places();
+    if (!makeDir(places.runsRoot, run)) throw new RunExists(run);
+    writeWhole(path.join(places.runsRoot, run), "config.yaml", savedYaml);
     const queuedAt = iso(this.d.now());
     await this.d.store.update((s) => {
       s.jobs[run] = {
@@ -88,6 +122,7 @@ export class JobRunner {
         pid: null,
         procStart: null,
         stopped: false,
+        root: places.root,
       };
       s.queue = [...s.queue.filter((r) => r !== run), run];
     });
@@ -180,7 +215,8 @@ export class JobRunner {
   private async start(job: Job, choice: Awaited<ReturnType<Environment["choose"]>>): Promise<void> {
     if (!choice.ok) return;
     const run = job.run;
-    const dir = this.runDir(run);
+    const own = this.placesOf(job);
+    const dir = this.jobDir(job);
     const startedAt = iso(this.d.now());
     let started: Partial<Job> | null = null;
     let failure: { code: number; lines: string[] } | null = null;
@@ -188,9 +224,9 @@ export class JobRunner {
       if (choice.runner === "docker") {
         const hfCache = this.d.hfCache();
         ensureDir(hfCache);
-        const container = containerName(run, this.d.runsRoot);
+        const container = containerName(run, own.runsRoot);
         const args = dockerRunArgs(
-          { image: choice.image.ref, container, runDir: dir, datasetsDir: this.d.datasetsDir, hfCache, gpus: job.gpus, user: this.d.user, env: this.d.env },
+          { image: choice.image.ref, container, runDir: dir, datasetsDir: own.datasetsDir, hfCache, gpus: job.gpus, user: this.d.user, env: this.d.env },
           RUN_LABEL,
         );
         const r = await this.d.exec.run("docker", args, { timeoutMs: 120_000, env: this.d.env });
@@ -205,7 +241,7 @@ export class JobRunner {
     }
     if (failure !== null) {
       const lines = failure.lines.map((l) => redact(l)).join("\n");
-      this.appendLog(run, `${lines}\nllamafactory-cli exited with status ${failure.code < 0 ? 1 : failure.code}\n`);
+      this.appendLog(dir, `${lines}\nllamafactory-cli exited with status ${failure.code < 0 ? 1 : failure.code}\n`);
     }
     const startedJob = started;
     await this.d.store.update((s) => {
@@ -227,21 +263,24 @@ export class JobRunner {
     this.d.log(`${run}: ${startedJob !== null ? `started (${startedJob.runner}, GPU ${job.gpus.join(",")})` : "failed to start"}`);
   }
 
-  private appendLog(run: string, text: string): void {
+  /** Appends to the running_log.txt of the run folder `dir`. */
+  private appendLog(dir: string, text: string): void {
     try {
-      appendText(this.runDir(run), "running_log.txt", text);
+      appendText(dir, "running_log.txt", text);
     } catch (error) {
-      this.d.log(`${run}: could not write running_log.txt (${error instanceof Error ? error.message : String(error)})`);
+      this.d.log(`${path.basename(dir)}: could not write running_log.txt (${error instanceof Error ? error.message : String(error)})`);
     }
   }
 
   /** Stops a queued or running run. `not_stoppable`: the workbench neither started it nor sees its container. */
   async stop(run: string): Promise<"stopped" | "not_stoppable"> {
     const state = this.d.store.read();
-    const job = state.jobs[run];
+    const found = state.jobs[run];
+    // A record of the same name from another work folder is not this run's.
+    const job = found !== undefined && this.here(found) ? found : undefined;
     if (job?.state === "queued") {
       await this.markStopped(run);
-      this.appendLog(run, `${STOP_MARKER_LINE}\n`);
+      this.appendLog(this.jobDir(job), `${STOP_MARKER_LINE}\n`);
       return "stopped";
     }
     if (job?.state === "running") {
@@ -252,7 +291,7 @@ export class JobRunner {
         for (let waited = 0; waited < KILL_GRACE_MS && this.d.exec.groupAlive(job.pid); waited += 500) await this.d.sleep(500);
         if (this.d.exec.groupAlive(job.pid)) this.d.exec.signalGroup(job.pid, "SIGKILL");
       }
-      this.appendLog(run, `${STOP_MARKER_LINE}\n`);
+      this.appendLog(this.jobDir(job), `${STOP_MARKER_LINE}\n`);
       await this.markStopped(run);
       this.d.machine.invalidate();
       await this.reconcile();
@@ -261,7 +300,7 @@ export class JobRunner {
     const agentContainer = (await this.d.machine.containers(true))?.find((c) => c.runDir === this.runDir(run));
     if (agentContainer !== undefined) {
       await this.d.exec.run("docker", ["stop", "-t", "10", agentContainer.name], { timeoutMs: 60_000 });
-      this.appendLog(run, `${STOP_MARKER_LINE}\n`);
+      this.appendLog(this.runDir(run), `${STOP_MARKER_LINE}\n`);
       this.d.machine.invalidate();
       return "stopped";
     }
@@ -277,26 +316,32 @@ export class JobRunner {
     });
   }
 
-  /** Deletes an ended run's folder and its record. */
+  /** Deletes an ended run's folder (in the work folder in effect) and its record. */
   async remove(run: string): Promise<void> {
-    removeDir(this.d.runsRoot, run);
+    removeDir(this.d.places().runsRoot, run);
     await this.d.store.update((s) => {
-      delete s.jobs[run];
+      const job = s.jobs[run];
+      if (job !== undefined && this.here(job)) delete s.jobs[run];
       s.queue = s.queue.filter((r) => r !== run);
     });
   }
 
-  /** What the task list needs to know of each run beyond its files. */
+  /** What the task list needs to know of each run of the work folder in effect beyond its files. */
   async facts(): Promise<(run: string) => LiveFacts> {
     const state = this.d.store.read();
+    const runsRoot = this.d.places().runsRoot;
     const running = Object.values(state.jobs).filter((j) => j.state === "running");
     const containers = await this.d.machine.containers();
     const aliveByRun = new Map(running.map((j) => [j.run, this.alive(j, containers)] as const));
+    const mine = (run: string) => {
+      const job = state.jobs[run];
+      return job !== undefined && this.here(job) ? job : undefined;
+    };
     const agentRuns = new Set(
-      (containers ?? []).filter((c) => path.dirname(c.runDir) === this.d.runsRoot && state.jobs[path.basename(c.runDir)] === undefined).map((c) => path.basename(c.runDir)),
+      (containers ?? []).filter((c) => path.dirname(c.runDir) === runsRoot && mine(path.basename(c.runDir)) === undefined).map((c) => path.basename(c.runDir)),
     );
     return (run) => {
-      const job = state.jobs[run];
+      const job = mine(run);
       if (job !== undefined) {
         const launch = { origin: "workbench" as const, runner: job.runner, gpus: job.gpus, queuedAt: job.queuedAt, startedAt: job.startedAt };
         if (job.state === "queued") return { queued: true, alive: null, launch, stoppable: true };
@@ -308,6 +353,11 @@ export class JobRunner {
       }
       return { queued: false, alive: null, launch: null, stoppable: false };
     };
+  }
+
+  /** Whether a run is queued or running: while one is, the work folder stays where it is. */
+  busy(): boolean {
+    return Object.values(this.d.store.read().jobs).some((j) => j.state !== "ended");
   }
 
   /** Which run holds each GPU: a running job's, or the first queued job waiting for it. */

@@ -1,18 +1,21 @@
 ---
 name: use-llamafactory
 description: Fine-tune, evaluate, export and serve language models with LlamaFactory (llamafactory-cli) yourself — write the YAML, launch the run in the background on a GPU through the local CLI or Docker (RTX 50xx / Blackwell included), follow it, and read its failures — beside the LlamaFactory workbench, where the user starts runs too and follows every run with its curves. Use whenever the user asks to fine-tune, SFT, LoRA, QLoRA, DPO or otherwise train a model with LlamaFactory, to predict or evaluate with a trained model, to merge a LoRA adapter, to serve a model, or to see training curves.
-version: 2026.12.06.1
+version: 2026.12.08.1
 ---
 
 # LlamaFactory
 
-You run LlamaFactory yourself, from your shell: `llamafactory-cli train | export | api` with a YAML you write. The **LlamaFactory workbench** (the *LlamaFactory* tab beside the chat, workbench id `llamaboard`) is a training app beside you: the user starts runs from its launch form (or has AI fill the form), follows every run in its task list — yours included — and opens one for its curves, config, results and log. Both of you work in the same runs root, with the same conventions (section 5, *Sharing the runs root with the workbench*), so every run shows up in one list whoever started it.
+You run LlamaFactory yourself, from your shell: `llamafactory-cli train | export | api` with a YAML you write. The **LlamaFactory workbench** (the *LlamaFactory* tab beside the chat, workbench id `llamaboard`) is a training app beside you: the user tells you there what to train and on which data, you bring the data in and fill its launch form, and the user starts the run; every run — yours included — shows in its task list with its curves, config, results and log. Both of you work in the same work folder, with the same conventions (section 5, *Sharing the runs root with the workbench*), so every run shows up in one list whoever started it.
 
 Use the helper that ships with this Skill for everything that touches the workbench and for the machine check:
 
 ```bash
 LF="node <this skill directory>/scripts/lf.mjs"
-$LF paths            # {"runsRoot": "...", "datasetsDir": "..."} — where runs and the user's datasets go
+$LF paths            # {"workDir", "runsRoot", "datasetsDir", "draftsDir"} — where runs and datasets go
+$LF datasets         # the datasets a run can use, with their files, formats and row counts
+$LF register <file> [name]
+                     # registers a .json / .jsonl file you put in datasetsDir (section 3)
 $LF check            # llamafactory-cli, Docker and its LlamaFactory images, the GPUs
 $LF runs             # every run, the workbench's and yours: status, step, loss, best eval loss
 $LF watch <run> 60   # follow one run until it ends (60 minutes at most)
@@ -21,7 +24,7 @@ $LF log <run> 80     # the end of its running_log.txt
 
 ## 1. Where runs go
 
-Run `$LF paths` and use the `runsRoot` it prints, exactly; never work a path out from the Environment block or guess one. A **run** is one folder `<runsRoot>/<run>/`, and that folder is the run's LlamaFactory `output_dir`. The workbench lists every folder under the runs root as a run.
+Run `$LF paths` and use the `runsRoot` it prints, exactly; never work a path out from the Environment block, guess one, or reuse one from an earlier conversation. Everything the workbench keeps is in one **work folder** (`workDir`): `runs/`, `datasets/` and `drafts/`. It is the workbench's own data folder unless the user chose another in the workbench's settings (the gear in its header) — a larger disk, say — and it can change between conversations, so ask `$LF paths` each time. A **run** is one folder `<runsRoot>/<run>/`, and that folder is the run's LlamaFactory `output_dir`. The workbench lists every folder under the runs root as a run.
 
 - Name a run with letters, digits, `.`, `_` and `-` only (at most 128 characters), saying what it is: `qwen3.5-0.8b-lora-alpaca`. A new attempt gets a new name (`…-2`) rather than reusing a folder, so both stay comparable on the Curves tab.
 - Only runs go in the runs root: no datasets, no code, no downloaded models.
@@ -48,15 +51,29 @@ Pick a GPU whose `memoryUsedMiB` is small, and use one GPU unless the user asks 
 
 ## 3. Data
 
-Datasets live in the workbench's datasets folder (`datasetsDir` from `$LF paths`), with the user's files, in your workspace, or in a repository you clone — never in the runs root. The workbench's launch form offers the datasets of its datasets folder (and the user uploads files there from the form): to make a dataset the user can pick there, put the .json or .jsonl file in `datasetsDir` and add its entry to `datasetsDir/dataset_info.json` (keep the entries already there), or leave the entry out and the workbench registers the file when a run first uses it. Files larger than the form's upload limit (20 MB) are put there this way. LlamaFactory reads a dataset by its name in `dataset_info.json` inside `dataset_dir`:
+The user's datasets live in the work folder's **datasets folder** (`datasetsDir` from `$LF paths`), registered in `datasetsDir/dataset_info.json` — LlamaFactory's registry, which reads a dataset by its name there. Those are the datasets the workbench's dataset picker shows under 「我的数据集」 (My datasets). When the user asks for data that is not there yet — a Hugging Face dataset, a file at a URL or on this machine, data you generate or convert — bring it in yourself rather than asking them to upload it:
 
-- **alpaca** (the default): a JSON list or JSONL of `{"instruction", "input", "output"}` (plus optional `system`, `history`); other column names are mapped with `columns`.
-- **sharegpt**: `{"conversations": [{"from": "human", "value": …}, {"from": "gpt", "value": …}]}`, with `"formatting": "sharegpt"`; OpenAI-style `messages` with `role`/`content` take `tags`.
-- **preference** data for DPO/ORPO adds `"ranking": true` with `chosen` and `rejected` columns; KTO data instead marks each answer good or bad in a boolean column mapped as `kto_tag`.
+1. Write it as **one .json (a JSON list) or .jsonl file directly in `datasetsDir`** — a file name, no subfolder, no link — in one of the formats below. Convert other shapes (CSV, parquet, a different column layout) with a short script; keep the rows otherwise as they are.
+2. **Register it**: `$LF register <file name> [dataset name]`. The workbench reads the file's first rows, tells its format, counts the rows and writes the entry with the columns that format needs (keeping the entries already there). The dataset name defaults to the file name without its extension; letters, digits, `.`, `_` and `-` only. It refuses a name another file holds, a file outside the folder or a link, and rows of no format below — and says which.
+3. Check with `$LF datasets`: the dataset is listed with its rows and format, and the user sees it in the picker.
 
-`reference/examples/dataset_info.json` has an entry of each kind. `file_name` is relative to `dataset_dir`; a Hugging Face dataset uses `"hf_hub_url": "<org>/<name>"` instead. Read a few rows of the data before training and check that the columns you map exist.
+If the helper cannot reach the workbench (no workbench on this Agent), add the entry to `dataset_info.json` yourself: `{"<name>": {"file_name": "<file>", …}}` with the `formatting` and `columns` below. A file left unregistered still shows in the picker and is registered when a run first uses it. Files larger than the picker's upload limit (20 MB) only come in this way.
 
-LlamaFactory's own demo datasets (`alpaca_en_demo`, `alpaca_zh_demo`, `identity`, `dpo_en_demo`, …) are in its `data/` folder, which is `/app/data` inside the Docker images: `dataset_dir: /app/data` uses them with nothing to mount.
+The formats the workbench detects, and the entry `register` writes for each:
+
+| Rows | Format | Entry |
+| --- | --- | --- |
+| `{"instruction", "input", "output"}` (plus optional `system`, `history`) | alpaca | `"columns": {"prompt": "instruction", "query": "input", "response": "output"}` |
+| `{"conversations": [{"from": "human", "value": …}, {"from": "gpt", "value": …}]}` | ShareGPT | `"formatting": "sharegpt", "columns": {"messages": "conversations"}` |
+| `{"messages": [{"role": "user", "content": …}, {"role": "assistant", "content": …}]}` | OpenAI messages | `"formatting": "sharegpt"`, `"columns": {"messages": "messages"}` and the role `tags` |
+| `{"instruction", "input", "chosen", "rejected"}` | preference pairs (DPO) | `"ranking": true` with `chosen` and `rejected` columns |
+| `{"text"}` | plain text (pre-training) | `"columns": {"prompt": "text"}` |
+
+`reference/examples/dataset_info.json` has an entry of each kind. KTO data instead marks each answer good or bad in a boolean column mapped as `kto_tag` (write that entry yourself). A Hugging Face dataset can also be registered without a file, as `"hf_hub_url": "<org>/<name>"`, but a file in the folder is what the picker counts and previews. Read a few rows of the data before training and check that the columns exist.
+
+Example: the Router Lab data (a difficulty label per question, alpaca format) is in the repository `github.com/Prism-Shadow/penguin-harness-llm-dev` under `router-lab/data/llamafactory/`: `router_train.json` (800 rows), `router_val.json` (200), `router_test.json` (300). To bring it in, download those files into `datasetsDir` (or clone the repository elsewhere and copy them) and register each.
+
+In a config the workbench writes, `dataset_dir: <datasets>` means the datasets folder and `<builtin>` LlamaFactory's own demo data. LlamaFactory's demo datasets (`alpaca_en_demo`, `alpaca_zh_demo`, `identity`, `dpo_en_demo`, …) are in its `data/` folder, which is `/app/data` inside the Docker images: `dataset_dir: /app/data` uses them with nothing to mount. Never put datasets in the runs root.
 
 ## 4. Write the YAML
 
@@ -113,7 +130,7 @@ The user starts runs from the workbench too, and its runs follow the same conven
 - **`launch.json`** in a workbench run's folder says how it started (runner, GPUs, image, container); it is information, not a control.
 - **Containers.** The workbench's are named `lf-<run>-<6 hex>`; yours `lf-<run>`. Both carry the `penguin.llamafactory.run` label.
 - **GPUs.** The workbench queues a run whose GPUs are busy — with its own runs or any other process — and starts it when they free. Check `$LF runs` and `$LF check` before you take a GPU, so you do not start on one a queued run is waiting for without telling the user.
-- **When the workbench asks you** (its 「AI 帮我配置」, 「让 AI 看看」 or 「让 AI 准备环境」 buttons start a turn with you), its message says exactly what to write and where — a config in its drafts folder, or a ready machine. Do what it asks and do not start training then: the user starts the run with the 开始训练 (Start training) button.
+- **When the workbench asks you** (its 「AI 帮我配置」, 「让 AI 看看」 or 「让 AI 准备环境」 buttons start a turn with you), its message says exactly what to write and where — a config in its drafts folder, or a ready machine. The launch page is a conversation: the user's follow-ups arrive as further messages in the same Session, each naming its own draft files. Bring in any data the request needs (section 3), do what the message asks, and do not start training then: the user starts the run with the 开始训练 (Start training) button.
 
 ## 6. Follow it
 
@@ -162,5 +179,5 @@ If the cause is none of these, stop and report the run's name, the error line an
 ## Rules
 
 - Never edit a run's files after it started — yours or the workbench's — and never delete or stop a run unless the user asks.
-- Paths come from `$LF paths`; datasets and code stay outside the runs root.
+- Paths come from `$LF paths`; datasets go in `datasetsDir`, registered; code stays outside the work folder.
 - Never print or write a token or key: not in a YAML, not in a command line you echo, not in a log.

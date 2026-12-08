@@ -40,6 +40,7 @@ async function call<T>(method: string, route: string, init: { json?: unknown; by
 
 export const get = <T>(route: string) => call<T>("GET", route);
 export const post = <T>(route: string, json: unknown = {}) => call<T>("POST", route, { json });
+export const put = <T>(route: string, json: unknown = {}) => call<T>("PUT", route, { json });
 export const del = <T>(route: string) => call<T>("DELETE", route);
 export const upload = <T>(route: string, bytes: ArrayBuffer) => call<T>("POST", route, { bytes });
 

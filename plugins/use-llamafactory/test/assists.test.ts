@@ -124,3 +124,67 @@ describe("an assist across a restart, and a turn that fails", () => {
     expect(got.draft).toBeNull();
   });
 });
+
+describe("the launch page's conversation", () => {
+  const routerRows = [
+    { instruction: "Is this question hard for a small model?", input: "What is 2 + 2?", output: "easy" },
+    { instruction: "Is this question hard for a small model?", input: "Prove that there are infinitely many primes.", output: "hard" },
+  ];
+
+  it("lets the Agent bring the data in: it writes the file into the datasets folder, registers it, and the draft trains on it", async () => {
+    const st = await new Studio().ready();
+    const { assist } = (await st.post("/assists", { kind: "configure", lang: "en", request: "Fetch the Router Lab training data and train a LoRA router on it", yaml: FORM_YAML, gpus: [0] })).body;
+    const prompt = st.host.session(assist.sessionId).prompts[0]!;
+    expect(prompt).toContain(`directly in ${st.datasetsDir}`);
+    expect(prompt).toContain("lf.mjs register <file name>");
+
+    // What the Agent does with its tools: the file, then the helper's register call, then the draft.
+    fs.writeFileSync(path.join(st.datasetsDir, "router_train.jsonl"), routerRows.map((r) => JSON.stringify(r)).join("\n"));
+    expect((await st.post("/datasets/register", { file: "router_train.jsonl" })).status).toBe(201);
+    const yaml = FORM_YAML.replace("dataset_dir: <builtin>", "dataset_dir: <datasets>").replace("dataset: alpaca_en_demo", "dataset: router_train");
+    writeDraft(st, assist.id, yaml, { name: "router-lora", gpus: [0], summary: "Fetched the Router Lab training data (2 rows) and set up a LoRA run on GPU 0." });
+    st.host.complete(assist.sessionId, "Done.");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const got = (await st.get(`/assists/${assist.id}`)).body;
+    expect(got.problems).toEqual([]);
+    expect(got.draft.yaml).toContain("dataset: router_train");
+    expect((await st.get("/datasets")).body.user).toEqual([expect.objectContaining({ name: "router_train", file: "router_train.jsonl", rows: 2 })]);
+    expect((await st.launch("router-lora", [0], got.draft.yaml)).status).toBe(201);
+  });
+
+  it("continues in the same Session when the user follows up, and reads back every turn with what the Agent said", async () => {
+    const st = await new Studio().ready();
+    const first = (await st.post("/assists", { kind: "configure", lang: "en", request: "Train Qwen3.5-0.8B on alpaca", yaml: FORM_YAML, model: MODEL })).body.assist;
+    writeDraft(st, first.id, FORM_YAML, { name: "alpaca-lora", gpus: [0], summary: "LoRA on the alpaca demo, 30 steps on GPU 0." });
+    st.host.complete(first.sessionId, "Done.");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const res = await st.post("/assists", { kind: "configure", lang: "en", request: "Make it 3 epochs instead", yaml: FORM_YAML, follow: first.id });
+    expect(res.status).toBe(201);
+    const second = res.body.assist;
+    expect(second).toMatchObject({ sessionId: first.sessionId, thread: first.id, request: "Make it 3 epochs instead", status: "running" });
+    const session = st.host.session(first.sessionId);
+    expect(session.prompts).toHaveLength(2);
+    expect(session.prompts[1]).toContain("Make it 3 epochs instead");
+    expect(session.prompts[1]).toContain(path.join(st.draftsDir, `${second.id}.yaml`));
+
+    // While the Agent answers, a second follow-up waits.
+    expect((await st.post("/assists", { kind: "configure", lang: "en", request: "and 2 GPUs", follow: second.id })).status).toBe(409);
+
+    writeDraft(st, second.id, FORM_YAML.replace("max_steps: 30", "num_train_epochs: 3"), { name: "alpaca-lora-3ep", gpus: [0], summary: "Now 3 epochs instead of 30 steps." });
+    st.host.complete(first.sessionId, "Done.");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect((await st.get(`/assists/${second.id}/thread`)).body.turns).toEqual([
+      expect.objectContaining({ id: first.id, status: "completed", request: "Train Qwen3.5-0.8B on alpaca", summary: "LoRA on the alpaca demo, 30 steps on GPU 0." }),
+      expect.objectContaining({ id: second.id, status: "completed", request: "Make it 3 epochs instead", summary: "Now 3 epochs instead of 30 steps." }),
+    ]);
+    expect((await st.get(`/assists/${second.id}`)).body.draft.yaml).toContain("num_train_epochs: 3");
+  });
+
+  it("refuses to follow up a conversation it does not know", async () => {
+    const st = await new Studio().ready();
+    expect((await st.post("/assists", { kind: "configure", lang: "en", request: "more", follow: "a-unknown123" })).status).toBe(404);
+  });
+});

@@ -1,20 +1,26 @@
 /**
- * The launch page. The prompt is the page: say what to train and 「AI 帮我配置」 fills the plan,
- * answering with a short summary of what it chose and why (the fields it changed carry a mark).
- * Under it, the plan — the decisions that matter, each a card with its own editor — and right
- * after, always in view, 「开始训练」 with whatever stands in its way. 「更多参数」 holds the rest
- * and the YAML. Start checks, writes and starts the run, then opens the task list with it picked
- * out; Retrain and an AI fix open here prefilled.
+ * The launch page. A conversation with the Agent is the page: say what to train and on which
+ * data, and 「AI 帮我配置」 sends it — the Agent brings the data into the datasets folder,
+ * registers it and fills the plan, answering with a short summary of what it did (the fields it
+ * changed carry a mark). Follow-ups continue the same conversation, in the same Session, while
+ * the steps the Agent takes show live (./conversation.tsx). Under it, the plan — the decisions
+ * that matter, each a card with its own editor — and right after, always in view, 「开始训练」
+ * with whatever stands in its way. 「更多参数」 holds the rest and the YAML. Start checks, writes
+ * and starts the run, then opens the task list with it picked out; Retrain and an AI fix open
+ * here prefilled.
  *
- * The draft, the prompt and the AI model picked are kept in this browser, so a reload or a trip
- * to the task list loses nothing; which AI drafts were taken is kept with the draft, so none
- * fills the form twice (./launch-state.ts).
+ * The draft, the prompt, the conversation and the AI model picked are kept in this browser, so a
+ * reload or a trip to the task list loses nothing; which AI drafts were taken is kept with the
+ * draft, so none fills the form twice (./launch-state.ts). A conversation belongs to the work
+ * folder it began in: after the folder changes, a new one starts.
  */
 import { useEffect, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
 import { GlyphIcon, ICONS, Button, Notice, Textarea } from "@prismshadow/penguin-ui";
 import { ApiFailure, get, post, runPath } from "./api.js";
 import { AssistPanel, AssistSummary, useAssist } from "./assist-panel.js";
 import type { AssistResult } from "./assist-panel.js";
+import { Conversation } from "./conversation.js";
 import { readForm } from "./config-form.js";
 import type { DatasetCatalog } from "./dataset-field.js";
 import { usePoll, useStored } from "./hooks.js";
@@ -28,7 +34,7 @@ import { loadSdk } from "./sdk.js";
 import type { ChatModel } from "./sdk.js";
 import { StartBar } from "./start-bar.js";
 import type { Strings } from "./strings.js";
-import type { AssistView, EnvReport, LaunchDraft, Problem, RunSummary } from "./types.js";
+import type { AssistView, EnvReport, LaunchDraft, Problem, RunSummary, ThreadTurn } from "./types.js";
 
 const RUN_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -53,6 +59,8 @@ export function LaunchView({
   place,
   go,
   refreshEnv,
+  workDir,
+  home,
 }: {
   s: Strings;
   env: EnvReport | null;
@@ -60,10 +68,16 @@ export function LaunchView({
   place: Extract<Place, { view: "new" }>;
   go: (place: Place) => void;
   refreshEnv: () => void;
+  /** The work folder in effect; null while it is being read. */
+  workDir: string | null;
+  home: string | null;
 }) {
   const [state, setState] = useStored<LaunchState>("lf-launch-state", () => freshState(), isLaunchState);
   const [prompt, setPrompt] = useStored<string>("lf-launch-prompt", () => "", isString);
-  const [configureId, setConfigureId] = useStored<string | null>("lf-configure-assist", () => null, isId);
+  // The newest turn of the conversation, and the work folder the conversation began in.
+  const [storedConfigureId, setConfigureId] = useStored<string | null>("lf-configure-assist", () => null, isId);
+  const [configureFolder, setConfigureFolder] = useStored<string | null>("lf-configure-folder", () => null, isId);
+  const configureId = storedConfigureId !== null && workDir !== null && configureFolder !== null && configureFolder !== workDir ? null : storedConfigureId;
   const [prepareId, setPrepareId] = useStored<string | null>("lf-prepare-assist", () => null, isId);
   const [aiModel, setAiModel] = useStored<ChatModel | null>("lf-ai-model", () => null, isModel);
   const [defaultModel, setDefaultModel] = useState<string | null>(null);
@@ -71,7 +85,7 @@ export function LaunchView({
   const [starting, setStarting] = useState(false);
   const [asking, setAsking] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [catalogLoaded, refreshCatalog] = usePoll(() => get<DatasetCatalog>("/datasets"), 0, [env?.builtinDatasets ?? null]);
+  const [catalogLoaded, refreshCatalog] = usePoll(() => get<DatasetCatalog>("/datasets"), 0, [env?.builtinDatasets ?? null, workDir]);
   const catalog = catalogLoaded.state === "ready" ? catalogLoaded.value : null;
   const taken = new Set(runs.map((r) => r.name));
   const name = state.nameAuto ? suggestName(state.yaml, taken) : state.name;
@@ -134,11 +148,22 @@ export function LaunchView({
     return () => clearTimeout(t);
   }, [state.yaml, name, state.gpus.join(",")]);
 
-  // A configure assist that ends with a draft fills the plan — once (launch-state.ts).
+  // A turn that ends with a draft fills the plan — once (launch-state.ts); the Agent may have
+  // brought in a dataset too, so the picker reads the folder again.
   const configure = useAssist(configureId, (r) => {
     if (r.assist.status === "completed" && r.draft !== null) setState((prev) => takeDraft(prev, r.draft!, { kind: "ai", assist: r.assist.id }));
+    refreshCatalog();
+    refreshThread();
   });
   const prepare = useAssist(prepareId, () => refreshEnv());
+  const configuring = configure.result?.assist.status === "running";
+  const [threadLoaded, refreshThread] = usePoll(
+    () => (configureId === null ? Promise.resolve({ turns: [] as ThreadTurn[] }) : get<{ turns: ThreadTurn[] }>(`/assists/${encodeURIComponent(configureId)}/thread`)),
+    configuring ? 3000 : 0,
+    [configureId],
+  );
+  const turns = configureId === null ? [] : threadLoaded.state === "ready" ? threadLoaded.value.turns : [];
+  const inThread = configureId !== null && turns.length > 0;
 
   const chooseModel = async () => {
     const sdk = await loadSdk();
@@ -152,15 +177,31 @@ export function LaunchView({
     try {
       const body =
         kind === "configure"
-          ? { kind, lang: s.lang, request: prompt, yaml: state.yaml, name, gpus: state.gpus, model: aiModel ?? undefined }
+          ? { kind, lang: s.lang, request: prompt, yaml: state.yaml, name, gpus: state.gpus, model: aiModel ?? undefined, follow: inThread ? configureId : undefined }
           : { kind, lang: s.lang, model: aiModel ?? undefined };
       const { assist } = await post<{ assist: AssistView }>("/assists", body);
-      if (kind === "configure") setConfigureId(assist.id);
-      else setPrepareId(assist.id);
+      if (kind === "configure") {
+        setConfigureId(assist.id);
+        if (!inThread) setConfigureFolder(workDir);
+        setPrompt("");
+      } else setPrepareId(assist.id);
     } catch (e) {
-      fail(e);
+      if (e instanceof ApiFailure && e.code === "assist_running") setNotice(s.assist.busy);
+      else if (e instanceof ApiFailure && e.code === "no_such_assist") {
+        // The conversation is gone (a reset state, another folder): the next message starts a new one.
+        setConfigureId(null);
+        fail(e);
+      } else fail(e);
     } finally {
       setAsking(false);
+    }
+  };
+
+  // Ctrl+Enter (⌘+Enter) sends, as in a chat.
+  const onPromptKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && prompt.trim() !== "" && !configuring && !asking) {
+      e.preventDefault();
+      void askAi("configure");
     }
   };
 
@@ -180,14 +221,7 @@ export function LaunchView({
     }
   };
 
-  const configuring = configure.result?.assist.status === "running";
   const origin = state.origin;
-  // The configure result shows while it runs, when it failed, and while its draft is the plan.
-  const showConfigure =
-    configureId !== null &&
-    configure.result !== null &&
-    configure.result.assist.id === configureId &&
-    (configure.result.assist.status !== "completed" || configure.result.draft === null || (origin?.kind === "ai" && origin.assist === configureId));
   const originNote =
     origin?.kind === "run" ? s.launch.fromRun(origin.run) : origin?.kind === "fix" ? s.launch.fromDraft : origin?.kind === "ai" ? s.launch.fromAi : null;
 
@@ -196,8 +230,16 @@ export function LaunchView({
       <section className="lf-hero">
         <h1 className="lf-h1">{s.launch.heading}</h1>
         <p className="lf-muted lf-note">{s.launch.sub}</p>
+        <Conversation s={s} turns={turns} live={configure.steps} last={configure.result} onStop={() => void configure.stop()} />
         <div className="lf-prompt">
-          <Textarea aria-label={s.launch.promptLabel} rows={4} value={prompt} placeholder={s.launch.promptPlaceholder} onChange={(e) => setPrompt(e.target.value)} />
+          <Textarea
+            aria-label={s.launch.promptLabel}
+            rows={inThread ? 2 : 4}
+            value={prompt}
+            placeholder={inThread ? s.launch.followUpPlaceholder : s.launch.promptPlaceholder}
+            onChange={(e) => setPrompt(e.target.value)}
+            onKeyDown={onPromptKey}
+          />
           <div className="lf-prompt-actions">
             <button type="button" className="lf-model-chip" data-tooltip={s.launch.aiModel} onClick={() => void chooseModel()}>
               <GlyphIcon d={ICONS.sparkle} />
@@ -205,26 +247,30 @@ export function LaunchView({
               <GlyphIcon d={ICONS.chevronDown} />
             </button>
             <span className="lf-grow" />
-            <Button variant="secondary" loading={asking} disabled={prompt.trim() === "" || configuring} onClick={() => void askAi("configure")} leading={<GlyphIcon d={ICONS.sparkles} />}>
-              {s.launch.aiConfigure}
+            {configureId !== null ? (
+              <Button variant="ghost" disabled={configuring} onClick={() => setConfigureId(null)} leading={<GlyphIcon d={ICONS.messagePlus} />}>
+                {s.launch.newChat}
+              </Button>
+            ) : null}
+            <Button
+              variant="secondary"
+              loading={asking}
+              disabled={prompt.trim() === "" || configuring}
+              onClick={() => void askAi("configure")}
+              leading={<GlyphIcon d={inThread ? ICONS.paperPlane : ICONS.sparkles} />}
+            >
+              {inThread ? s.launch.send : s.launch.aiConfigure}
             </Button>
           </div>
         </div>
-        {showConfigure ? (
-          <AssistPanel
-            s={s}
-            state={configure}
-            working={s.assist.configuring}
-            done={(r) => (
-              <AssistSummary text={r.summary ?? (r.draft !== null ? s.assist.noSummary : s.failure.noDraft)}>
-                {r.problems.length > 0 ? (
-                  <p className="lf-muted lf-note">
-                    {s.assist.problems} {r.problems.map((p) => s.problem(p)).join(" ")}
-                  </p>
-                ) : null}
-              </AssistSummary>
-            )}
-          />
+        {configureId === null && prompt.trim() === "" ? (
+          <div className="lf-examples">
+            {s.launch.examples.map((ex) => (
+              <button key={ex} type="button" className="lf-example" onClick={() => setPrompt(ex)}>
+                {ex}
+              </button>
+            ))}
+          </div>
         ) : null}
       </section>
 
@@ -237,7 +283,7 @@ export function LaunchView({
             </Button>
           </div>
         ) : null}
-        <PlanSummary s={s} state={state} edit={edit} catalog={catalog} gpus={env?.gpus ?? []} name={name} onUploaded={refreshCatalog} />
+        <PlanSummary s={s} state={state} edit={edit} catalog={catalog} gpus={env?.gpus ?? []} name={name} home={home} onUploaded={refreshCatalog} />
         <StartBar
           s={s}
           env={env}

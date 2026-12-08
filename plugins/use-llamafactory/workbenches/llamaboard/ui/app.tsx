@@ -9,22 +9,27 @@
  * time (Start opens the list with the new run picked out, Retrain opens the launch page
  * prefilled), and a page cannot switch the host's tabs. Where the user is lives in the app's
  * address (./place.ts), so a reload, a link, Back and Forward come back to it.
+ *
+ * The gear in the header opens the work folder settings (./settings-view.tsx): where runs,
+ * datasets and drafts are kept on the workbench's computer.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { Button, EmptyState, Spinner, Tabs, TooltipLayer } from "@prismshadow/penguin-ui";
+import { Button, EmptyState, GlyphIcon, IconButton, ICONS, Notice, Spinner, Tabs, TooltipLayer } from "@prismshadow/penguin-ui";
 import { get } from "./api.js";
+import { tildify } from "./format.js";
 import { useLang, usePoll } from "./hooks.js";
 import { LaunchView } from "./launch-view.js";
 import { parsePlace, placeOf } from "./place.js";
 import type { Place } from "./place.js";
 import { useRunActions } from "./run-actions.js";
+import { WorkFolderDialog } from "./settings-view.js";
 import type { ChatModel } from "./sdk.js";
 import { DICTIONARIES } from "./strings.js";
 import { TaskDetail } from "./task-detail.js";
 import { TasksView } from "./tasks-view.js";
-import type { EnvReport, RunSummary } from "./types.js";
+import type { EnvReport, RunSummary, WorkFolderView } from "./types.js";
 
 /** The AI model picked on the launch page, which the failure view's assist uses too. */
 function storedModel(): ChatModel | null {
@@ -46,6 +51,16 @@ function App() {
   const [loaded, refreshRuns] = usePoll(() => get<{ runsRoot: string; runs: RunSummary[] }>("/runs"), 3000, []);
   const [envLoaded, refreshEnv] = usePoll(() => get<EnvReport>("/env"), place.view === "new" || place.view === "home" ? 5000 : 30_000, [place.view]);
   const env = envLoaded.state === "ready" ? envLoaded.value : null;
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsLoaded, refreshSettings] = usePoll(() => get<WorkFolderView>("/settings"), settingsOpen ? 5000 : 60_000, [settingsOpen]);
+  const settings = settingsLoaded.state === "ready" ? settingsLoaded.value : null;
+  const workDir = settings?.path ?? null;
+  // A new work folder holds other runs and datasets: read them again.
+  useEffect(() => {
+    if (workDir === null) return;
+    refreshRuns();
+    refreshEnv();
+  }, [workDir]);
   const actions = useRunActions(s, {
     go,
     onChanged: refreshRuns,
@@ -88,7 +103,7 @@ function App() {
   const nav = shown.view === "new" ? "launch" : "tasks";
 
   let body: ReactNode;
-  if (shown.view === "new") body = <LaunchView s={s} env={env} runs={runs} place={shown} go={go} refreshEnv={refreshEnv} />;
+  if (shown.view === "new") body = <LaunchView s={s} env={env} runs={runs} place={shown} go={go} refreshEnv={refreshEnv} workDir={workDir} home={settings?.home ?? null} />;
   else if (shown.view === "tasks") body = <TasksView s={s} runs={runs} sel={shown.sel} go={go} actions={actions} />;
   else if (shown.view === "task") body = <TaskDetail s={s} runs={runs} place={shown} go={go} actions={actions} model={storedModel()} />;
 
@@ -104,9 +119,18 @@ function App() {
           active={nav}
           onChange={(key) => go(key === "launch" ? { view: "new", from: null, draft: null } : { view: "tasks", sel: null })}
         />
+        <IconButton label={s.settings.open} variant="ghost" onClick={() => setSettingsOpen(true)}>
+          <GlyphIcon d={ICONS.gear} />
+        </IconButton>
       </header>
+      {settings?.fellBack ? (
+        <Notice tone="attention" variant="inline">
+          {s.settings.fellBack(tildify(settings.fellBack, settings.home))}
+        </Notice>
+      ) : null}
       <main className="lf-main">{body}</main>
       {actions.modal}
+      <WorkFolderDialog s={s} open={settingsOpen} view={settings} onClose={() => setSettingsOpen(false)} onChanged={refreshSettings} />
     </div>
   );
 }

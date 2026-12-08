@@ -1,12 +1,15 @@
 /* The workbench's own elements only; the components bring their own styles. Every colour is a
    token, and every gap a step of the host's space unit. */
-.lf-page {
+/* On the root, not the page: a dialog is portalled outside the page and spaces by the same steps. */
+:root {
   --lf-1: calc(var(--ui-space-unit, 0.25rem) * 1);
   --lf-2: calc(var(--ui-space-unit, 0.25rem) * 2);
   --lf-3: calc(var(--ui-space-unit, 0.25rem) * 3);
   --lf-4: calc(var(--ui-space-unit, 0.25rem) * 4);
   --lf-6: calc(var(--ui-space-unit, 0.25rem) * 6);
   --lf-8: calc(var(--ui-space-unit, 0.25rem) * 8);
+}
+.lf-page {
   max-width: 76rem;
   margin: 0 auto;
   padding: var(--lf-3) var(--lf-4) var(--lf-8);
@@ -189,6 +192,135 @@
   font-size: 0.875rem;
   line-height: 1.6;
 }
+/* The conversation with the Agent */
+.lf-thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lf-turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-3);
+}
+.lf-turn-user {
+  align-self: flex-end;
+  max-width: min(36rem, 85%);
+  padding: var(--lf-2) var(--lf-3);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+}
+.lf-turn-text {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lf-turn-ai {
+  display: flex;
+  gap: var(--lf-2);
+  align-items: flex-start;
+}
+.lf-turn-ai > .lf-summary-body {
+  flex: 1 1 auto;
+}
+.lf-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ui-fg-muted);
+  font-size: 0.8125rem;
+}
+.lf-step {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--lf-2);
+}
+.lf-step[data-last] {
+  color: var(--ui-fg);
+}
+.lf-step-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lf-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lf-2);
+}
+.lf-example {
+  padding: var(--lf-1) var(--lf-3);
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+  background: none;
+  color: var(--ui-fg-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+.lf-example:hover {
+  color: var(--ui-fg);
+  border-color: var(--ui-accent);
+}
+
+/* The work folder dialog */
+.lf-folder-dialog {
+  max-width: 40rem;
+}
+.lf-folder-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lf-folder-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--lf-2);
+  font-size: 0.875rem;
+}
+.lf-folder-row[data-current] {
+  padding: var(--lf-2) var(--lf-3);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+}
+.lf-folder-row > .lf-num {
+  flex: none;
+  white-space: nowrap;
+}
+.lf-folder-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lf-badge {
+  flex: none;
+  padding: 0 var(--lf-2);
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+  color: var(--ui-fg-muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.lf-dialog-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--lf-2);
+}
+
 .lf-summary-actions {
   display: flex;
   flex-wrap: wrap;
@@ -356,14 +488,70 @@
   border: 0;
   min-width: 0;
 }
-.lf-dataset-row {
+/* The dataset picker: a small file tree of two folders */
+.lf-tree,
+.lf-tree-files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lf-tree {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: var(--lf-1);
+}
+.lf-tree-files {
+  padding-left: var(--lf-6);
+}
+.lf-tree-folder,
+.lf-tree-file {
+  display: flex;
+  width: 100%;
+  min-width: 0;
   align-items: center;
   gap: var(--lf-2);
+  padding: var(--lf-1) var(--lf-2);
+  border: 0;
+  border-radius: var(--ui-radius-md);
+  background: none;
+  color: var(--ui-fg);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
 }
-.lf-dataset-row .lf-grow {
-  min-width: 12rem;
+.lf-tree-folder {
+  font-weight: 500;
+}
+.lf-tree-folder:hover,
+.lf-tree-file:hover {
+  background: var(--ui-surface);
+}
+.lf-tree-file[data-picked] {
+  background: color-mix(in srgb, var(--ui-accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
+}
+.lf-tree-folder:focus-visible,
+.lf-tree-file:focus-visible,
+.lf-example:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+.lf-tree-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lf-tree-flag {
+  display: inline-flex;
+  color: var(--ui-fg-muted);
+}
+.lf-tree-empty {
+  padding: var(--lf-1) var(--lf-2);
+  line-height: 1.5;
+}
+.lf-tree-foot {
+  padding: var(--lf-1) 0 0;
 }
 .lf-upload {
   position: relative;

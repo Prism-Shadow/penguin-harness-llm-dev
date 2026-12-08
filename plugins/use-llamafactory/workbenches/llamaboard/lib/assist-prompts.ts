@@ -1,14 +1,14 @@
 /**
  * What the AI assists ask the Agent. Each asks for judgement only — a config, a diagnosis, a
  * ready machine — and says plainly that starting a run is the user's click in the workbench.
- * Every path the Agent needs is named here, from the handler's own folders.
+ * Every path the Agent needs is named here, from the work folder in effect.
+ *
+ * The configure assist is also how data comes in: asked for a dataset that is not there yet,
+ * the Agent fetches or prepares it, writes it into the datasets folder and registers it — so the
+ * user never has to upload a file by hand.
  */
 import type { DatasetInfo, EnvReport, FailureKind } from "./types.js";
-
-export interface Places {
-  datasetsDir: string;
-  draftsDir: string;
-}
+import type { Places } from "./work-folder.js";
 
 export type Lang = "zh" | "en";
 
@@ -21,6 +21,11 @@ function noTraining(lang: Lang): string {
     "Do NOT start training: do not run `llamafactory-cli train`, `docker run` of a LlamaFactory image, or anything else that trains or occupies a GPU for long.",
     `The user starts the run with the workbench's ${START[lang]} button after reviewing what you prepared.`,
   ].join(" ");
+}
+
+/** The page shows each tool call's description while the Agent works: in the user's language. */
+function stepRule(lang: Lang): string {
+  return `The user watches your steps on the workbench page as they happen: write the description of every command or tool call in ${LANGUAGE[lang]}, one short plain sentence (what, not how).`;
 }
 
 /**
@@ -71,9 +76,20 @@ function datasetList(builtin: readonly DatasetInfo[], user: readonly DatasetInfo
     user.length > 0
       ? `The user's (dataset_dir: <datasets>): ${user.map(line).join("; ")}.`
       : "The user has no datasets of their own yet.",
-    `The user's datasets folder is ${places.datasetsDir}; its registry is ${places.datasetsDir}/dataset_info.json (LlamaFactory's format). You may read files there to check the data, and you may add a dataset there (a .json or .jsonl file plus its entry in dataset_info.json) when the user asks for data that is not there yet.`,
+    `The user's datasets folder is ${places.datasetsDir}; its registry is ${places.datasetsDir}/dataset_info.json (LlamaFactory's format). You may read files there to check the data.`,
   ];
   return parts.join("\n");
+}
+
+/** How the Agent brings in a dataset the user asks for: into the folder, then registered. */
+function addingData(places: Places): string {
+  return [
+    "When the user asks for data that is not listed above (a Hugging Face dataset, a file at a URL or on this machine, data you generate), bring it in yourself — the user should not have to upload anything:",
+    `1. Write it as one .json (a JSON array) or .jsonl file directly in ${places.datasetsDir} — no subfolder, no link — in one of LlamaFactory's formats: alpaca ({"instruction", "input", "output"}), ShareGPT ({"conversations": [{"from", "value"}]}), OpenAI messages ({"messages": [{"role", "content"}]}), preference pairs ({"instruction", "input", "chosen", "rejected"}) or plain text ({"text"}). Convert other shapes; keep the rows as they are otherwise.`,
+    "2. Register it: run your use-llamafactory Skill's helper, `node <that Skill's folder>/scripts/lf.mjs register <file name> [dataset name]`. It detects the format, counts the rows and writes the entry. If the helper cannot reach the workbench, add the entry to dataset_info.json yourself (`file_name` plus `formatting` and `columns` for the format).",
+    "3. Use it in the config with `dataset_dir: <datasets>` and its dataset name.",
+    "Ask nothing back: if the request names data you cannot find, say so in the summary.",
+  ].join("\n");
 }
 
 function draftFiles(places: Places, id: string): string {
@@ -85,7 +101,7 @@ function draftFiles(places: Places, id: string): string {
   ].join("\n");
 }
 
-export function configurePrompt(o: {
+export interface ConfigureForm {
   id: string;
   lang: Lang;
   request: string;
@@ -96,10 +112,13 @@ export function configurePrompt(o: {
   builtin: readonly DatasetInfo[];
   user: readonly DatasetInfo[];
   places: Places;
-}): string {
+}
+
+export function configurePrompt(o: ConfigureForm): string {
   return [
     "You are helping the user configure a LlamaFactory fine-tuning run in the LlamaFactory workbench.",
     noTraining(o.lang),
+    stepRule(o.lang),
     "",
     "What the user wants:",
     o.request.trim(),
@@ -113,11 +132,43 @@ export function configurePrompt(o: {
     machine(o.env),
     datasetList(o.builtin, o.user, o.places, o.env.builtinDatasets),
     "",
+    addingData(o.places),
+    "",
     CONFIG_RULES,
     "",
     draftFiles(o.places, o.id),
     "",
     "If the request cannot be met (no such data, the model will not fit), say so in the summary and still write the closest config.",
+    summaryRules(o.lang),
+    "Your final message is not shown to the user: one short line is enough.",
+  ].join("\n");
+}
+
+/**
+ * The next message of the same conversation: the Session already holds the rules and what the
+ * Agent found, so this carries what changed — the request, the form as it is now, the data now
+ * listed — and where this turn's draft goes.
+ */
+export function followUpPrompt(o: ConfigureForm): string {
+  return [
+    "The user follows up in the LlamaFactory workbench. Every rule of the first message still holds: do NOT start training.",
+    stepRule(o.lang),
+    "",
+    "What the user says now:",
+    o.request.trim(),
+    "",
+    "The launch form right now (they may have edited it):",
+    "```yaml",
+    o.yaml.trim(),
+    "```",
+    `Run name in the form: ${o.name || "(none)"}. GPUs selected: ${o.gpus.length > 0 ? o.gpus.join(", ") : "none"}.`,
+    "",
+    machine(o.env),
+    datasetList(o.builtin, o.user, o.places, o.env.builtinDatasets),
+    "",
+    "Bring in any data the request needs as before (into the datasets folder, then registered with the helper).",
+    draftFiles(o.places, o.id),
+    "Write both files even when the config does not change, with a summary of what this turn did.",
     summaryRules(o.lang),
     "Your final message is not shown to the user: one short line is enough.",
   ].join("\n");
