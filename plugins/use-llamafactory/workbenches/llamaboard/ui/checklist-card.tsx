@@ -102,7 +102,7 @@ export function ChecklistCard(p: ChecklistCardProps) {
 
   const f = readForm(values.yaml);
   // The estimate is the Agent's: a Retrain has none, and no row for it.
-  const rows = rowsFor(values.yaml).filter((row) => row !== "estimate" || p.estimate !== null);
+  const rows = rowsFor(values.yaml).filter((row) => row !== "estimate" || (p.estimate ?? "") !== "");
   const numbers = live ? numberIssues(values.yaml) : [];
   const onRow = new Map<RowKey, string[]>();
   const loose: string[] = [];

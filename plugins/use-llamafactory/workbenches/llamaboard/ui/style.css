@@ -480,10 +480,8 @@
 }
 .lf-started-link {
   color: var(--ui-accent);
-  text-decoration: none;
-}
-.lf-started-link:hover {
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .lf-turn-local {
   display: flex;
