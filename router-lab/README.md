@@ -95,8 +95,9 @@ The scripts and the `router-lab` CLI are documented in [`scripts/README.md`](scr
 
 The same retraining, done by a PenguinHarness Agent with the `@penguinharness/use-llamafactory`
 plugin: a LlamaFactory Skill (`use-llamafactory`; the Agent runs `llamafactory-cli` itself) and a
-read-only LlamaBoard-style workbench (`llamaboard`, the "LlamaFactory" tab) that shows every run
-under its runs root: curves, config, results and log.
+LlamaFactory training app (`llamaboard`, the "LlamaFactory" tab) that lists every run under its
+runs root — the Agent's and the ones started from its own launch form — with curves, config,
+results and log.
 
 1. Install `@penguinharness/use-llamafactory` in PenguinHarness.
 2. Ask the Agent: *Clone https://github.com/Prism-Shadow/penguin-harness-llm-dev and reproduce

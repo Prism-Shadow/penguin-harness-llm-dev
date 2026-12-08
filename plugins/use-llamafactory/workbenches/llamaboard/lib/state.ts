@@ -1,0 +1,174 @@
+/**
+ * The workbench's own document (`host.getState()` / `host.setState()`): the jobs it started and
+ * their queue, the AI assists it opened, and what it learned of each Docker image. Files stay the
+ * truth about a run; this holds only what files cannot say — which process or container is a
+ * run's, which GPUs it was given, what waits for a GPU — so the queue and every Stop survive a
+ * reload and a server restart.
+ *
+ * Only the handler writes it, through one queue of read/modify/write steps (`update`), so two
+ * requests never lose each other's change. What comes back from disk is checked field by field:
+ * an entry that does not hold up is dropped, never trusted.
+ */
+import type { AssistKind } from "./types.js";
+
+export interface Job {
+  run: string;
+  /** How it runs; null while queued (chosen when it starts). */
+  runner: "docker" | "cli" | null;
+  gpus: number[];
+  state: "queued" | "running" | "ended";
+  queuedAt: string;
+  startedAt: string | null;
+  endedAt: string | null;
+  /** The Docker image, for a Docker run. */
+  image: string | null;
+  /** The container's name, for a Docker run. */
+  container: string | null;
+  /** The process group, for a CLI run. */
+  pid: number | null;
+  /** When that process started (Linux), so a reused pid is never mistaken for it. */
+  procStart: string | null;
+  /** The user stopped it. */
+  stopped: boolean;
+}
+
+export interface Assist {
+  id: string;
+  kind: AssistKind;
+  sessionId: string;
+  run: string | null;
+  status: "running" | "completed" | "failed";
+  createdAt: string;
+  answer: string | null;
+  error: string | null;
+}
+
+export interface ImageProbe {
+  torch: string | null;
+  cuda: string | null;
+  checkedAt: string;
+}
+
+export interface StudioState {
+  jobs: Record<string, Job>;
+  /** Queued runs, first in line first. */
+  queue: string[];
+  assists: Record<string, Assist>;
+  /** By Docker image id. */
+  images: Record<string, ImageProbe>;
+}
+
+export const emptyState = (): StudioState => ({ jobs: {}, queue: [], assists: {}, images: {} });
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
+const int = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null);
+
+function readJob(run: string, v: unknown): Job | null {
+  if (!isObject(v)) return null;
+  const state = v.state === "queued" || v.state === "running" || v.state === "ended" ? v.state : null;
+  const queuedAt = str(v.queuedAt);
+  if (state === null || queuedAt === null) return null;
+  const gpus = Array.isArray(v.gpus) ? v.gpus.map(int).filter((g): g is number => g !== null) : [];
+  return {
+    run,
+    runner: v.runner === "docker" || v.runner === "cli" ? v.runner : null,
+    gpus,
+    state,
+    queuedAt,
+    startedAt: str(v.startedAt),
+    endedAt: str(v.endedAt),
+    image: str(v.image),
+    container: str(v.container),
+    pid: int(v.pid),
+    procStart: str(v.procStart),
+    stopped: v.stopped === true,
+  };
+}
+
+function readAssist(id: string, v: unknown): Assist | null {
+  if (!isObject(v)) return null;
+  const kind = v.kind === "configure" || v.kind === "diagnose" || v.kind === "prepare" ? v.kind : null;
+  const status = v.status === "running" || v.status === "completed" || v.status === "failed" ? v.status : null;
+  const sessionId = str(v.sessionId);
+  const createdAt = str(v.createdAt);
+  if (kind === null || status === null || sessionId === null || createdAt === null) return null;
+  return { id, kind, sessionId, run: str(v.run), status, createdAt, answer: str(v.answer), error: str(v.error) };
+}
+
+/** The state document as read from disk, every entry checked; null or junk reads as empty. */
+export function readState(raw: unknown): StudioState {
+  const out = emptyState();
+  if (!isObject(raw)) return out;
+  if (isObject(raw.jobs)) {
+    for (const [run, v] of Object.entries(raw.jobs)) {
+      const job = readJob(run, v);
+      if (job !== null) out.jobs[run] = job;
+    }
+  }
+  if (Array.isArray(raw.queue)) {
+    for (const run of raw.queue) if (typeof run === "string" && out.jobs[run]?.state === "queued" && !out.queue.includes(run)) out.queue.push(run);
+  }
+  // A queued job missing from the queue goes to its end, so nothing waits forever unseen.
+  for (const job of Object.values(out.jobs)) if (job.state === "queued" && !out.queue.includes(job.run)) out.queue.push(job.run);
+  if (isObject(raw.assists)) {
+    for (const [id, v] of Object.entries(raw.assists)) {
+      const assist = readAssist(id, v);
+      if (assist !== null) out.assists[id] = assist;
+    }
+  }
+  if (isObject(raw.images)) {
+    for (const [id, v] of Object.entries(raw.images)) {
+      if (!isObject(v) || str(v.checkedAt) === null) continue;
+      out.images[id] = { torch: str(v.torch), cuda: str(v.cuda), checkedAt: str(v.checkedAt)! };
+    }
+  }
+  return out;
+}
+
+/** The host's two state calls, which is all this module needs of it. */
+export interface StateHost {
+  getState(): unknown;
+  setState(state: unknown): Promise<void>;
+}
+
+/** The most assists kept; the oldest settled ones go first. */
+export const MAX_ASSISTS = 40;
+
+export class StateStore {
+  private chain: Promise<unknown> = Promise.resolve();
+
+  constructor(private readonly host: StateHost) {}
+
+  /** A copy of the current document. */
+  read(): StudioState {
+    return readState(structuredClone(this.host.getState()));
+  }
+
+  /**
+   * Runs `change` on a fresh copy and saves the result, one change at a time. What `change`
+   * returns is passed on; a change that throws saves nothing.
+   */
+  update<T>(change: (draft: StudioState) => T | Promise<T>): Promise<T> {
+    const next = this.chain.then(async () => {
+      const draft = this.read();
+      const result = await change(draft);
+      trimAssists(draft);
+      await this.host.setState(draft);
+      return result;
+    });
+    this.chain = next.catch(() => undefined);
+    return next;
+  }
+}
+
+function trimAssists(state: StudioState): void {
+  const all = Object.values(state.assists).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  let extra = all.length - MAX_ASSISTS;
+  for (const assist of all) {
+    if (extra <= 0) break;
+    if (assist.status === "running") continue;
+    delete state.assists[assist.id];
+    extra--;
+  }
+}

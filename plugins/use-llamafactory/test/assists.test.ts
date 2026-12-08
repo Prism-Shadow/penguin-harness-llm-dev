@@ -1,0 +1,126 @@
+/**
+ * The AI assists: 「AI 帮我配置」, 「让 AI 看看」 and 「让 AI 准备环境」.
+ *
+ * Given the workbench's Agent (the fake host's Sessions),
+ * when the page asks for an assist,
+ * then the handler opens a Session on the model the user chose, with every tool allowed and a
+ * prompt that names every path the Agent needs and forbids starting training; it settles the
+ * assist from the Session's result when the turn ends — live, or on the next read, or after a
+ * restart — and reads the config the Agent wrote back as the launch form's draft.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { FORM_YAML, Studio } from "./helpers.js";
+
+const MODEL = { provider: "deepseek", modelId: "deepseek-flash" };
+
+function writeDraft(st: Studio, id: string, yaml: string, meta: unknown) {
+  fs.writeFileSync(path.join(st.draftsDir, `${id}.yaml`), yaml);
+  fs.writeFileSync(path.join(st.draftsDir, `${id}.json`), JSON.stringify(meta));
+}
+
+describe("「AI 帮我配置」", () => {
+  it("asks the Agent on the chosen model, with every path it needs, never to train, and fills the form from what it wrote", async () => {
+    const st = await new Studio().ready();
+    const res = await st.post("/assists", {
+      kind: "configure",
+      lang: "zh",
+      request: "用我上传的客服对话微调 Qwen3.5-0.8B，LoRA，跑 3 个 epoch",
+      yaml: FORM_YAML,
+      name: "",
+      gpus: [0],
+      model: MODEL,
+    });
+    expect(res.status).toBe(201);
+    const { assist } = res.body;
+    expect(assist).toMatchObject({ kind: "configure", status: "running" });
+    const session = st.host.session(assist.sessionId);
+    expect(session).toMatchObject({ model: MODEL, approvalMode: "allow-all" });
+    const prompt = session.prompts[0]!;
+    expect(prompt).toContain("Do NOT start training");
+    expect(prompt).toContain("用我上传的客服对话微调");
+    expect(prompt).toContain(st.datasetsDir);
+    expect(prompt).toContain(path.join(st.draftsDir, `${assist.id}.yaml`));
+    expect(prompt).toContain("Simplified Chinese");
+    expect(prompt).toContain("「开始训练」");
+    expect(prompt).toContain("\"summary\"");
+
+    expect((await st.get(`/assists/${assist.id}`)).body.assist.status).toBe("running");
+    writeDraft(st, assist.id, FORM_YAML.replace("max_steps: 30", "num_train_epochs: 3").concat("output_dir: /tmp/x\n"), { name: "qwen-support-lora", gpus: [1], summary: "用你上传的客服对话（64 条）做 LoRA 微调，\n跑 3 个 epoch，放在空闲的 GPU 1 上。" });
+    st.host.complete(assist.sessionId, "已按要求写好两个文件。");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const got = (await st.get(`/assists/${assist.id}`)).body;
+    expect(got.assist).toMatchObject({ status: "completed" });
+    // The page shows the summary the Agent wrote for the user, as one paragraph — not its final message.
+    expect(got.summary).toBe("用你上传的客服对话（64 条）做 LoRA 微调， 跑 3 个 epoch，放在空闲的 GPU 1 上。");
+    expect(got.draft).toMatchObject({ name: "qwen-support-lora", gpus: [1] });
+    expect(got.draft.yaml).toContain("num_train_epochs: 3");
+    expect(got.draft.yaml).not.toContain("output_dir");
+    expect(got.problems).toEqual([]);
+  });
+
+  it("says what is wrong with a draft the Agent got wrong, and drops a name already taken", async () => {
+    const st = await new Studio().ready();
+    await st.launch("taken", [0]);
+    const { assist } = (await st.post("/assists", { kind: "configure", lang: "en", request: "train something" })).body;
+    writeDraft(st, assist.id, FORM_YAML.replace("Qwen/Qwen3.5-0.8B", "/models/qwen"), { name: "taken", gpus: [0] });
+    st.host.complete(assist.sessionId, "Done.");
+    const got = (await st.get(`/assists/${assist.id}`)).body;
+    expect(got.draft.name).toBe("");
+    expect(got.problems).toContainEqual(expect.objectContaining({ code: "model_id" }));
+  });
+});
+
+describe("「让 AI 看看」", () => {
+  it("points the Agent at the failed run's folder and error, and offers its fix for Retrain", async () => {
+    const st = await new Studio().ready();
+    await st.launch("broken", [0]);
+    st.append("broken", "running_log.txt", "Traceback (most recent call last):\nValueError: Template qwen3_5x does not exist.\n");
+    st.machine.finish(st.machine.containerOf(path.join(st.runsRoot, "broken"))!.name, 1);
+
+    const { assist } = (await st.post("/assists", { kind: "diagnose", run: "broken", lang: "en" })).body;
+    const prompt = st.host.session(assist.sessionId).prompts[0]!;
+    expect(prompt).toContain(path.join(st.runsRoot, "broken"));
+    expect(prompt).toContain("ValueError: Template qwen3_5x does not exist.");
+    expect(prompt).toContain("Do NOT start training");
+
+    writeDraft(st, assist.id, FORM_YAML, { name: "broken-2", gpus: [0] });
+    st.host.complete(assist.sessionId, "The template name was wrong; it is qwen3_5.");
+    expect((await st.get("/assists", { run: "broken", kind: "diagnose" })).body.assists.map((a: { id: string }) => a.id)).toEqual([assist.id]);
+    const got = (await st.get(`/assists/${assist.id}`)).body;
+    expect(got.draft).toMatchObject({ name: "broken-2", gpus: [0] });
+  });
+
+  it("answers with a summary alone when the fix is not in the config", async () => {
+    const st = await new Studio().ready();
+    await st.launch("oom", [0]);
+    st.append("oom", "running_log.txt", "torch.OutOfMemoryError: CUDA out of memory.\n");
+    st.machine.finish(st.machine.containerOf(path.join(st.runsRoot, "oom"))!.name, 1);
+    const { assist } = (await st.post("/assists", { kind: "diagnose", run: "oom", lang: "en" })).body;
+    expect(st.host.session(assist.sessionId).prompts[0]).toContain("\u201cStart training\u201d");
+    fs.writeFileSync(path.join(st.draftsDir, `${assist.id}.json`), JSON.stringify({ summary: "The GPU is shared with another job; free it and start again." }));
+    st.host.complete(assist.sessionId, "Done.");
+    const got = (await st.get(`/assists/${assist.id}`)).body;
+    expect(got).toMatchObject({ draft: null, summary: "The GPU is shared with another job; free it and start again." });
+  });
+
+  it("refuses a run that does not exist", async () => {
+    const st = await new Studio().ready();
+    expect((await st.post("/assists", { kind: "diagnose", run: "nope", lang: "en" })).status).toBe(404);
+  });
+});
+
+describe("an assist across a restart, and a turn that fails", () => {
+  it("settles from the Session's result after a restart, and keeps a failure's error", async () => {
+    const st = await new Studio().ready();
+    const { assist } = (await st.post("/assists", { kind: "prepare", lang: "en" })).body;
+    expect(st.host.session(assist.sessionId).prompts[0]).toContain("Do NOT start any training run");
+    st.boot();
+    st.host.fail(assist.sessionId, "The provider refused the key.");
+    const got = (await st.get(`/assists/${assist.id}`)).body;
+    expect(got.assist).toMatchObject({ status: "failed", error: "The provider refused the key." });
+    expect(got.draft).toBeNull();
+  });
+});

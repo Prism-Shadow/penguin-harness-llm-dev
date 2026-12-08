@@ -1,8 +1,15 @@
-/* The workbench's own elements only; the components bring their own styles. Every colour is a token. */
+/* The workbench's own elements only; the components bring their own styles. Every colour is a
+   token, and every gap a step of the host's space unit. */
 .lf-page {
+  --lf-1: calc(var(--ui-space-unit, 0.25rem) * 1);
+  --lf-2: calc(var(--ui-space-unit, 0.25rem) * 2);
+  --lf-3: calc(var(--ui-space-unit, 0.25rem) * 3);
+  --lf-4: calc(var(--ui-space-unit, 0.25rem) * 4);
+  --lf-6: calc(var(--ui-space-unit, 0.25rem) * 6);
+  --lf-8: calc(var(--ui-space-unit, 0.25rem) * 8);
   max-width: 76rem;
   margin: 0 auto;
-  padding: 0.75rem 1rem 2.5rem;
+  padding: var(--lf-3) var(--lf-4) var(--lf-8);
   color: var(--ui-fg);
 }
 .lf-center {
@@ -16,27 +23,23 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 1rem;
-}
-.lf-top-run {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 14rem;
+  gap: var(--lf-2) var(--lf-4);
 }
 .lf-main {
-  padding-top: 1rem;
+  padding-top: var(--lf-4);
 }
 .lf-stack {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--lf-3);
 }
-.lf-block {
-  display: block;
+.lf-stack-tight {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-2);
 }
-.lf-example {
-  margin-top: 0.375rem;
+.lf-grow {
+  flex: 1 1 auto;
 }
 .lf-muted {
   color: var(--ui-fg-muted);
@@ -44,6 +47,9 @@
 }
 .lf-note {
   margin: 0;
+}
+.lf-error {
+  color: var(--ui-tone-danger-fg);
 }
 .lf-num {
   font-variant-numeric: tabular-nums;
@@ -54,13 +60,22 @@
 /* Raw text shown as it is: no ligatures turning `<|` or `->` into glyphs. */
 .lf-mono,
 .lf-cell-text,
-.lf-log {
+.lf-log,
+.lf-error-line {
   font-variant-ligatures: none;
   font-feature-settings: "liga" 0, "calt" 0;
 }
+.lf-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 .lf-clip {
   display: inline-block;
-  max-width: 18rem;
+  max-width: 12rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -69,18 +84,21 @@
 .lf-scroll-x {
   overflow-x: auto;
 }
-.lf-root {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 0.5rem;
+.lf-h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
 }
-.lf-root-path {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.8125rem;
+.lf-h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.lf-h3 {
+  margin: 0 0 var(--lf-2);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 .lf-link {
   padding: 0;
@@ -94,30 +112,433 @@
 .lf-link:hover {
   text-decoration: underline;
 }
-.lf-link:focus-visible {
+.lf-link:focus-visible,
+.lf-model-chip:focus-visible,
+.lf-plan-card:focus-visible,
+.lf-more-toggle:focus-visible,
+.lf-picker-row:focus-visible {
   outline: 2px solid var(--ui-accent);
   outline-offset: 2px;
-  border-radius: 2px;
 }
+
+/* The launch page: the prompt, the plan and Start, then 更多参数 */
+.lf-launch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-6);
+  max-width: 52rem;
+  margin: 0 auto;
+}
+.lf-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-3);
+  padding-top: var(--lf-4);
+}
+.lf-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-2);
+}
+.lf-prompt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lf-2);
+}
+.lf-model-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lf-1);
+  padding: var(--lf-1) var(--lf-2);
+  border: 0;
+  border-radius: var(--ui-radius-md);
+  background: none;
+  color: var(--ui-fg-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.lf-model-chip:hover {
+  color: var(--ui-fg);
+}
+.lf-assist-line {
+  display: flex;
+  align-items: center;
+  gap: var(--lf-2);
+  font-size: 0.8125rem;
+}
+.lf-summary {
+  display: flex;
+  gap: var(--lf-2);
+  align-items: flex-start;
+}
+.lf-summary-mark {
+  display: inline-flex;
+  padding-top: 0.125rem;
+  color: var(--ui-accent);
+}
+.lf-summary-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--lf-2);
+}
+.lf-summary-text {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.lf-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lf-3);
+}
+.lf-plan-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-3);
+}
+.lf-plan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lf-2);
+}
+.lf-plan {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  grid-auto-flow: row dense;
+  gap: var(--lf-2);
+}
+.lf-plan-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--lf-1);
+  padding: var(--lf-3);
+  border: 0;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lf-plan-card:hover,
+.lf-plan-card[aria-expanded="true"] {
+  box-shadow: inset 0 0 0 1px var(--ui-line);
+}
+.lf-plan-card[aria-expanded="true"] {
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
+}
+.lf-plan-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lf-1);
+  color: var(--ui-fg-muted);
+  font-size: 0.75rem;
+}
+.lf-plan-mark {
+  display: inline-flex;
+  color: var(--ui-accent);
+}
+.lf-plan-value {
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lf-plan-missing {
+  color: var(--ui-tone-attention-fg);
+}
+.lf-plan-editor {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-direction: column;
+  gap: var(--lf-2);
+  padding: var(--lf-3);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+}
+.lf-plan-editor-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+.lf-editor-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--lf-3);
+  align-items: end;
+}
+.lf-start-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lf-2) var(--lf-3);
+  padding: var(--lf-3) 0;
+  background: var(--ui-canvas);
+}
+.lf-start-why {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 16rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lf-2) var(--lf-3);
+  font-size: 0.8125rem;
+}
+.lf-start-reason {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lf-2);
+}
+.lf-more {
+  display: flex;
+  flex-direction: column;
+}
+.lf-more-toggle {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--lf-2);
+  padding: var(--lf-1) 0;
+  border: 0;
+  background: none;
+  color: var(--ui-fg);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lf-more-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lf-1);
+  font-weight: 400;
+}
+.lf-more-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-6);
+  padding-top: var(--lf-4);
+}
+.lf-yaml-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ui-fg-muted);
+}
+.lf-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--lf-4) var(--lf-6);
+}
+.lf-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--lf-2);
+}
+.lf-field-wide {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.lf-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.lf-dataset-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lf-2);
+}
+.lf-dataset-row .lf-grow {
+  min-width: 12rem;
+}
+.lf-upload {
+  position: relative;
+  cursor: pointer;
+}
+.lf-upload[aria-disabled="true"] {
+  cursor: wait;
+  opacity: 0.7;
+}
+.lf-preview {
+  padding-left: var(--lf-3);
+}
+.lf-samples {
+  margin: var(--lf-2) 0 0;
+  padding-left: var(--lf-4);
+  font-size: 0.8125rem;
+}
+.lf-samples li + li {
+  margin-top: var(--lf-2);
+}
+.lf-sample-q {
+  display: block;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lf-sample-a {
+  display: block;
+  color: var(--ui-fg-muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lf-gpu-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--lf-1);
+}
+
+/* The task list */
+.lf-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lf-3);
+}
+.lf-row {
+  cursor: pointer;
+}
+.lf-row-sel {
+  background: var(--ui-tone-info-bg);
+}
+.lf-row-actions {
+  display: inline-flex;
+  justify-content: flex-end;
+  gap: 0.125rem;
+}
+.lf-status {
+  display: inline-flex;
+  align-items: center;
+}
+.lf-agent-mark {
+  display: inline-flex;
+  margin-left: var(--lf-2);
+  color: var(--ui-fg-muted);
+  vertical-align: middle;
+}
+.lf-progress {
+  display: flex;
+  min-width: 9rem;
+  flex-direction: column;
+  gap: var(--lf-1);
+}
+.lf-progress-wide {
+  max-width: 32rem;
+}
+.lf-progress-text {
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+/* A task */
+.lf-detail-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-2);
+}
+.lf-detail-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lf-2) var(--lf-3);
+}
+.lf-detail-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lf-1) var(--lf-4);
+}
+.lf-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lf-2);
+}
+.lf-failure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-3);
+}
+.lf-error-line {
+  display: block;
+  margin-top: var(--lf-1);
+  font-family: var(--ui-font-mono);
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Curves */
 .lf-controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.75rem 1.5rem;
+  gap: var(--lf-3) var(--lf-6);
 }
-.lf-chips {
+.lf-compare {
   display: flex;
-  flex: 1 1 24rem;
+  min-width: 0;
+  flex: 1 1 20rem;
   flex-wrap: wrap;
-  gap: 0.375rem 1rem;
+  align-items: center;
+  gap: var(--lf-2);
 }
-.lf-chip {
+.lf-compare-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--lf-2);
+  padding: var(--lf-1) var(--lf-2);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
   font-size: 0.8125rem;
+}
+.lf-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-2);
+  padding: var(--lf-2);
+}
+.lf-picker-list {
+  max-height: 16rem;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.lf-picker-row {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--lf-2);
+  padding: var(--lf-2);
+  border: 0;
+  border-radius: var(--ui-radius-md);
+  background: none;
+  color: var(--ui-fg);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
   cursor: pointer;
+}
+.lf-picker-row:hover {
+  background: var(--ui-canvas);
+}
+.lf-picker-empty {
+  margin: 0;
+  padding: var(--lf-2);
 }
 .lf-swatch {
   display: inline-block;
@@ -127,27 +548,16 @@
   flex: none;
 }
 .lf-smooth {
-  width: 14rem;
-}
-.lf-runline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  font-size: 0.8125rem;
+  width: 10rem;
+  font-size: 0.75rem;
 }
 .lf-charts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+  gap: var(--lf-4);
 }
 .lf-cell {
   min-width: 0;
-}
-.lf-h3 {
-  margin: 0 0 0.375rem;
-  font-size: 0.875rem;
-  font-weight: 600;
 }
 .lf-chart-wrap {
   position: relative;
@@ -156,22 +566,16 @@
   display: block;
   overflow: visible;
 }
-.lf-chart-grid {
-  stroke: var(--ui-line);
-  stroke-width: 1;
-}
+.lf-chart-grid,
 .lf-chart-axis {
   stroke: var(--ui-line);
   stroke-width: 1;
 }
-.lf-chart-tick {
-  fill: var(--ui-fg-muted);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
+.lf-chart-tick,
 .lf-chart-caption {
   fill: var(--ui-fg-muted);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 .lf-chart-line {
   fill: none;
@@ -198,31 +602,30 @@
   height: 210px;
   align-items: center;
   justify-content: center;
-  border: 1px dashed var(--ui-line);
   border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
 }
 .lf-tip {
   position: absolute;
   z-index: 1;
   min-width: 9rem;
   max-width: 18rem;
-  padding: 0.375rem 0.5rem;
+  padding: var(--lf-2);
   border: 1px solid var(--ui-line);
   border-radius: var(--ui-radius-md);
   background: var(--ui-surface);
   color: var(--ui-fg);
   font-size: 0.75rem;
   pointer-events: none;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
 }
 .lf-tip-head {
-  margin-bottom: 0.25rem;
+  margin-bottom: var(--lf-1);
   color: var(--ui-fg-muted);
 }
 .lf-tip-row {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--lf-2);
 }
 .lf-tip-label {
   flex: 1 1 auto;
@@ -232,10 +635,12 @@
   white-space: nowrap;
   font-family: var(--ui-font-mono);
 }
+
+/* Results and log */
 .lf-metrics {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: 1rem;
+  gap: var(--lf-4);
 }
 .lf-cell-text {
   margin: 0;
@@ -247,7 +652,7 @@
   font-family: var(--ui-font-mono);
   font-size: 0.75rem;
 }
-.lf-prompt {
+.lf-prompt-cell {
   max-width: 34rem;
 }
 .lf-log {
@@ -255,8 +660,7 @@
   max-height: 70vh;
   min-height: 12rem;
   overflow: auto;
-  padding: 0.75rem;
-  border: 1px solid var(--ui-line);
+  padding: var(--lf-3);
   border-radius: var(--ui-radius-md);
   background: var(--ui-surface);
   font-family: var(--ui-font-mono);
@@ -269,14 +673,39 @@
   display: none !important;
 }
 @media (max-width: 45rem) {
+  .lf-page {
+    padding-inline: var(--lf-3);
+  }
+  .lf-form,
   .lf-charts {
     grid-template-columns: minmax(0, 1fr);
   }
   .lf-smooth {
     width: 100%;
   }
-  .lf-top-run {
+  .lf-col-model,
+  .lf-col-method,
+  .lf-col-dataset,
+  .lf-col-started {
+    display: none;
+  }
+  .lf-start-bar > button {
+    flex: 1 1 100%;
+  }
+  /* At dock width a plan card is one line: what on the left, the choice on the right. */
+  .lf-plan-card {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--lf-3);
+    padding: var(--lf-2) var(--lf-3);
+  }
+  .lf-plan-label {
+    flex: none;
+  }
+  .lf-plan-value {
     min-width: 0;
-    flex: 1 1 auto;
+    font-size: 0.875rem;
+    text-align: right;
   }
 }

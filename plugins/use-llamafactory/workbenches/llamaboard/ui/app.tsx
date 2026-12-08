@@ -1,54 +1,40 @@
 /**
- * The LlamaFactory workbench: a read-only view of the runs the Agent starts, laid out like
- * LlamaBoard — Runs, Curves, Config, Results and Log. The tab, the run and the runs compared live
- * in the app's address (`penguin:location`), so a reload or a link comes back to the same place.
+ * The LlamaFactory workbench: a small training app in one tab.
+ *
+ *   New run     — say what to train (AI fills the form) or fill it in; Start
+ *   Tasks       — every run, newest first, with its status and progress
+ *   a task      — its curves, config, results and log; a failure in plain words
+ *
+ * One tab with its own navigation rather than a tab per view: the flow crosses the views all the
+ * time (Start opens the list with the new run picked out, Retrain opens the launch page
+ * prefilled), and a page cannot switch the host's tabs. Where the user is lives in the app's
+ * address (./place.ts), so a reload, a link, Back and Forward come back to it.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { Button, EmptyState, Select, Spinner, Tabs } from "@prismshadow/penguin-ui";
+import { Button, EmptyState, Spinner, Tabs, TooltipLayer } from "@prismshadow/penguin-ui";
 import { get } from "./api.js";
-import { ConfigTab } from "./config-tab.js";
-import { CurvesTab } from "./curves-tab.js";
 import { useLang, usePoll } from "./hooks.js";
-import { LogTab } from "./log-tab.js";
-import { ResultsTab } from "./results-tab.js";
-import { RunsTab, StatusBadge } from "./runs-tab.js";
-import type { TabKey } from "./strings.js";
+import { LaunchView } from "./launch-view.js";
+import { parsePlace, placeOf } from "./place.js";
+import type { Place } from "./place.js";
+import { useRunActions } from "./run-actions.js";
+import type { ChatModel } from "./sdk.js";
 import { DICTIONARIES } from "./strings.js";
-import type { RunSummary } from "./types.js";
+import { TaskDetail } from "./task-detail.js";
+import { TasksView } from "./tasks-view.js";
+import type { EnvReport, RunSummary } from "./types.js";
 
-const TAB_KEYS: readonly TabKey[] = ["runs", "curves", "config", "results", "log"];
-const DEFAULT_SMOOTHING = 0.6;
-
-interface Place {
-  tab: TabKey;
-  run: string | null;
-  compare: string[];
-  smoothing: number;
-}
-
-/** `/<tab>?run=…&compare=a,b&smooth=0.6`, the place inside the page. */
-function parsePlace(at: string): Place {
-  const [pathPart = "", query = ""] = at.replace(/^#/, "").split("?");
-  const key = pathPart.replace(/^\//, "");
-  const params = new URLSearchParams(query);
-  const smooth = Number(params.get("smooth"));
-  return {
-    tab: (TAB_KEYS as readonly string[]).includes(key) ? (key as TabKey) : "runs",
-    run: params.get("run") || null,
-    compare: (params.get("compare") ?? "").split(",").filter((name) => name !== ""),
-    smoothing: params.has("smooth") && Number.isFinite(smooth) ? Math.min(Math.max(smooth, 0), 0.99) : DEFAULT_SMOOTHING,
-  };
-}
-
-function placeOf(p: Place): string {
-  const params = new URLSearchParams();
-  if (p.run) params.set("run", p.run);
-  if (p.tab === "curves" && p.compare.length > 0) params.set("compare", p.compare.join(","));
-  if (p.smoothing !== DEFAULT_SMOOTHING) params.set("smooth", String(p.smoothing));
-  const q = params.toString();
-  return `/${p.tab}${q ? `?${q}` : ""}`;
+/** The AI model picked on the launch page, which the failure view's assist uses too. */
+function storedModel(): ChatModel | null {
+  try {
+    const v = JSON.parse(localStorage.getItem("lf-ai-model") ?? "null") as unknown;
+    if (typeof v === "object" && v !== null && typeof (v as ChatModel).provider === "string" && typeof (v as ChatModel).modelId === "string") return v as ChatModel;
+  } catch {
+    // none kept
+  }
+  return null;
 }
 
 function App() {
@@ -56,14 +42,21 @@ function App() {
   const s = DICTIONARIES[lang];
   const initial = useMemo(() => parsePlace(location.hash), []);
   const [place, setPlace] = useState<Place>(initial);
-  const update = useCallback((next: Partial<Place>) => setPlace((prev) => ({ ...prev, ...next })), []);
-  const [loaded, refresh] = usePoll(() => get<{ runsRoot: string; runs: RunSummary[] }>("/runs"), 3000, []);
+  const go = useCallback((next: Place) => setPlace(next), []);
+  const [loaded, refreshRuns] = usePoll(() => get<{ runsRoot: string; runs: RunSummary[] }>("/runs"), 3000, []);
+  const [envLoaded, refreshEnv] = usePoll(() => get<EnvReport>("/env"), place.view === "new" || place.view === "home" ? 5000 : 30_000, [place.view]);
+  const env = envLoaded.state === "ready" ? envLoaded.value : null;
+  const actions = useRunActions(s, {
+    go,
+    onChanged: refreshRuns,
+    onDeleted: (run) => setPlace((p) => (p.view === "task" && p.run === run ? { view: "tasks", sel: null } : p)),
+  });
 
   // Keep the place in the app's address, and follow the host when its address moves.
   useEffect(() => {
     const at = placeOf(place);
-    history.replaceState(null, "", `#${at}`);
-    if (window.parent !== window) window.parent.postMessage({ type: "penguin:location", at }, location.origin);
+    history.replaceState(null, "", at === "" ? location.pathname + location.search : `#${at}`);
+    if (window.parent !== window) window.parent.postMessage({ type: "penguin:location", at: at === "" ? "/" : at }, location.origin);
   }, [place]);
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -76,12 +69,6 @@ function App() {
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  // Default to the newest run.
-  const runs = loaded.state === "ready" ? loaded.value.runs : [];
-  useEffect(() => {
-    if (place.run === null && runs.length > 0) update({ run: runs[0]!.name });
-  }, [runs, place.run, update]);
-
   if (loaded.state === "loading")
     return (
       <div className="lf-center">
@@ -91,54 +78,35 @@ function App() {
   if (loaded.state === "failed")
     return (
       <div className="lf-center">
-        <EmptyState title={s.app.loadFailed} description={loaded.error} action={<Button onClick={refresh}>{s.app.retry}</Button>} />
+        <EmptyState title={s.app.loadFailed} description={loaded.error} action={<Button onClick={refreshRuns}>{s.app.retry}</Button>} />
       </div>
     );
 
-  const { runsRoot } = loaded.value;
-  const current = runs.find((r) => r.name === place.run);
-  const chosen = place.compare.length > 0 ? place.compare : current ? [current.name] : [];
-  const perRun = place.tab === "config" || place.tab === "results" || place.tab === "log";
-  const open = (run: string) => update({ tab: "curves", run, compare: [run] });
+  const runs = loaded.value.runs;
+  // Home is the task list when there are runs, the launch page when there are none.
+  const shown: Place = place.view === "home" ? (runs.length > 0 ? { view: "tasks", sel: null } : { view: "new", from: null, draft: null }) : place;
+  const nav = shown.view === "new" ? "launch" : "tasks";
 
   let body: ReactNode;
-  if (place.tab === "runs" || runs.length === 0) body = <RunsTab s={s} runs={runs} runsRoot={runsRoot} onOpen={open} />;
-  else if (place.tab === "curves")
-    body = (
-      <CurvesTab
-        s={s}
-        runs={runs}
-        chosen={chosen}
-        setChosen={(compare) => update({ compare })}
-        smoothing={place.smoothing}
-        setSmoothing={(smoothing) => update({ smoothing })}
-      />
-    );
-  else if (!current) body = <EmptyState title={place.run ? s.runGone : s.noRunSelected} dashed />;
-  // Keyed by the run, so switching runs never shows the previous run's content under the new name.
-  else if (place.tab === "config") body = <ConfigTab key={current.name} s={s} run={current.name} running={current.status === "running"} />;
-  else if (place.tab === "results") body = <ResultsTab key={current.name} s={s} run={current.name} running={current.status === "running"} />;
-  else body = <LogTab key={current.name} s={s} run={current.name} running={current.status === "running"} />;
+  if (shown.view === "new") body = <LaunchView s={s} env={env} runs={runs} place={shown} go={go} refreshEnv={refreshEnv} />;
+  else if (shown.view === "tasks") body = <TasksView s={s} runs={runs} sel={shown.sel} go={go} actions={actions} />;
+  else if (shown.view === "task") body = <TaskDetail s={s} runs={runs} place={shown} go={go} actions={actions} model={storedModel()} />;
 
   return (
     <div className="lf-page">
+      <TooltipLayer />
       <header className="lf-top">
-        <Tabs items={TAB_KEYS.map((key) => ({ key, label: s.tabs[key] }))} active={place.tab} onChange={(tab) => update({ tab })} />
-        {perRun && runs.length > 0 ? (
-          <div className="lf-top-run">
-            <Select size="sm" aria-label={s.pick.run} value={current?.name ?? ""} onChange={(e) => update({ run: e.target.value || null })}>
-              {current ? null : <option value="">{s.noRunSelected}</option>}
-              {runs.map((run) => (
-                <option key={run.name} value={run.name}>
-                  {run.name}
-                </option>
-              ))}
-            </Select>
-            {current ? <StatusBadge s={s} run={current} /> : null}
-          </div>
-        ) : null}
+        <Tabs
+          items={[
+            { key: "launch" as const, label: s.nav.launch },
+            { key: "tasks" as const, label: s.nav.tasks },
+          ]}
+          active={nav}
+          onChange={(key) => go(key === "launch" ? { view: "new", from: null, draft: null } : { view: "tasks", sel: null })}
+        />
       </header>
       <main className="lf-main">{body}</main>
+      {actions.modal}
     </div>
   );
 }

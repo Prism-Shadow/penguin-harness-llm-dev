@@ -5,6 +5,9 @@ const ok = (n: unknown): n is number => typeof n === "number" && Number.isFinite
 
 export const fixed = (n: unknown, digits = 4) => (ok(n) ? n.toFixed(digits) : DASH);
 
+/** A loss: four decimals, or an exponent once it is too small for them to show. */
+export const loss = (n: unknown) => (!ok(n) ? DASH : n !== 0 && Math.abs(n) < 1e-3 ? n.toExponential(1) : n.toFixed(4));
+
 /** A value of any magnitude in a few characters: 0.4057, 1.2e-5, 12,800. */
 export function compact(n: unknown): string {
   if (!ok(n)) return DASH;

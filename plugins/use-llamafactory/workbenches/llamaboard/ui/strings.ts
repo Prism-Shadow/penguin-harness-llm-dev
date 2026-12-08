@@ -2,28 +2,157 @@
  * Every word the page shows, in both languages. `Strings` is the shape: a key added to one
  * dictionary and not the other is a type error.
  */
-import type { RunStatus } from "./types.js";
+import type { DetailTab } from "./place.js";
+import type { DatasetFormat, EnvMissing, FailureKind, Problem, RunStatus } from "./types.js";
 
-export type TabKey = "runs" | "curves" | "config" | "results" | "log";
+export type UploadErrorCode = "too_large" | "bad_name" | "not_json" | "empty" | "unknown_format";
 
 export interface Strings {
   lang: "zh" | "en";
-  app: { loading: string; loadFailed: string; retry: string; runsRoot: string; copyPath: string };
-  tabs: Record<TabKey, string>;
+  app: { loading: string; loadFailed: string; retry: string };
+  nav: { launch: string; tasks: string };
   status: Record<RunStatus, string>;
-  pick: { run: string; noRun: string; compare: string; smoothing: string };
-  empty: { title: string; description: string; example: string };
-  runs: {
+  launch: {
+    heading: string;
+    sub: string;
+    promptLabel: string;
+    promptPlaceholder: string;
+    aiConfigure: string;
+    aiModel: string;
+    defaultModel: string;
+    formTitle: string;
+    advanced: string;
+    advancedHint: string;
+    start: string;
+    starting: string;
+    started: (run: string) => string;
+    reset: string;
+    fromRun: (run: string) => string;
+    fromDraft: string;
+    fromAi: string;
+    checkFirst: string;
+  };
+  field: {
+    model: string;
+    modelHint: string;
+    template: string;
+    templateAuto: string;
+    noThinking: string;
+    dataset: string;
+    datasetBuiltin: string;
+    datasetMine: string;
+    datasetPick: string;
+    datasetRows: (rows: number | null, format: DatasetFormat | null) => string;
+    datasetStages: (stages: string[]) => string;
+    upload: string;
+    uploading: string;
+    uploaded: (name: string, rows: number) => string;
+    stage: string;
+    stages: Record<"sft" | "dpo" | "pt", string>;
+    method: string;
+    methods: Record<"lora" | "full", string>;
+    loraRank: string;
+    learningRate: string;
+    budget: string;
+    epochs: string;
+    steps: string;
+    cutoff: string;
+    batch: string;
+    accumulation: string;
+    valSize: string;
+    valHint: string;
+    gpus: string;
+    gpuMemory: (usedGb: string, totalGb: string) => string;
+    gpuHeldBy: (run: string) => string;
+    gpuInUse: string;
+    name: string;
+    nameHint: string;
+    stepUp: string;
+    stepDown: string;
+  };
+  plan: {
+    model: string;
+    dataset: string;
+    method: string;
+    length: string;
+    gpu: string;
+    name: string;
+    epochs: (n: string) => string;
+    steps: (n: string) => string;
+    rows: (n: number) => string;
+    pickDataset: string;
+    pickGpu: string;
+    aiChanged: string;
+    done: string;
+    edit: (label: string) => string;
+  };
+  more: { title: string; aiChanged: (n: number) => string };
+  startBar: { checking: string; more: (n: number) => string };
+  compare: { add: string; search: string; remove: (run: string) => string; none: string };
+  formats: Record<DatasetFormat, string>;
+  uploadError: (code: UploadErrorCode, limitMb: number) => string;
+  problem: (p: Problem) => string;
+  env: {
+    checking: string;
+    summary: (gpus: string, runner: string) => string;
+    cli: string;
+    docker: (image: string) => string;
+    missing: Record<EnvMissing, string>;
+    prepare: string;
+    hubDown: string;
+    gpusLine: (count: number, name: string) => string;
+  };
+  tasks: {
     name: string;
     model: string;
-    stage: string;
     method: string;
     status: string;
     progress: string;
     loss: string;
-    bestEval: string;
-    updated: string;
+    started: string;
+    actions: string;
+    emptyTitle: string;
+    emptyBody: string;
+    newRun: string;
+    dataset: string;
+    count: (n: number) => string;
+    starting: string;
+    left: (time: string) => string;
+    waitingFor: (gpus: string) => string;
+    byAgent: string;
     open: (run: string) => string;
+  };
+  actions: {
+    stop: string;
+    retrain: string;
+    delete: string;
+    cancel: string;
+    stopTitle: (run: string) => string;
+    stopBody: string;
+    deleteTitle: (run: string) => string;
+    deleteBody: string;
+    failed: (message: string) => string;
+  };
+  detail: { back: string; tabs: Record<DetailTab, string>; gone: string; gpus: (gpus: string) => string };
+  failure: {
+    kinds: Record<FailureKind, string>;
+    askAi: string;
+    applyFix: string;
+    noDraft: string;
+    fixReady: string;
+  };
+  assist: {
+    configuring: string;
+    analyzing: string;
+    preparing: string;
+    stop: string;
+    noSummary: string;
+    reanalyze: string;
+    failed: (error: string) => string;
+    thinking: string;
+    tools: Record<"command" | "read" | "write" | "search" | "other", string>;
+    applied: string;
+    problems: string;
   };
   curves: {
     loss: string;
@@ -31,12 +160,13 @@ export interface Strings {
     lr: string;
     gradNorm: string;
     step: string;
+    compare: string;
+    smoothing: string;
     noPoints: string;
     noGradNorm: string;
     rawHint: string;
     thinned: string;
     truncated: string;
-    remaining: (time: string) => string;
   };
   config: { missing: string; missingHint: string; truncated: string };
   results: {
@@ -52,39 +182,230 @@ export interface Strings {
     noneRunning: string;
   };
   log: { missing: string; missingHint: string; truncated: string; empty: string };
-  noRunSelected: string;
-  runGone: string;
 }
+
+const gb = (mib: number) => (mib / 1024).toFixed(mib >= 10 * 1024 ? 0 : 1);
+export { gb };
 
 const en: Strings = {
   lang: "en",
-  app: {
-    loading: "Loading runs",
-    loadFailed: "The runs could not be loaded",
-    retry: "Try again",
-    runsRoot: "Runs folder",
-    copyPath: "Copy the runs folder path",
+  app: { loading: "Loading", loadFailed: "The workbench could not be loaded", retry: "Try again" },
+  nav: { launch: "New run", tasks: "Tasks" },
+  status: { queued: "Queued", running: "Running", done: "Done", failed: "Failed", stopped: "Stopped" },
+  launch: {
+    heading: "What do you want to train?",
+    sub: "Describe it and let AI fill in the configuration, or set it yourself below.",
+    promptLabel: "Describe the run",
+    promptPlaceholder: "For example: fine-tune Qwen3.5-0.8B on my uploaded customer-service chats with LoRA for 3 epochs",
+    aiConfigure: "Configure with AI",
+    aiModel: "The model the AI uses",
+    defaultModel: "Project default",
+    formTitle: "Configuration",
+    advanced: "YAML",
+    advancedHint:
+      "The form and this YAML are one config, and the YAML is what is saved. The workbench sets output_dir; dataset_dir <datasets> is your datasets folder, <builtin> LlamaFactory's demo data.",
+    start: "Start training",
+    starting: "Starting",
+    started: (run) => `${run} started`,
+    reset: "Reset to defaults",
+    fromRun: (run) => `Starting again from ${run}`,
+    fromDraft: "The AI's fixed config",
+    fromAi: "Filled in by AI",
+    checkFirst: "Fix these before starting:",
   },
-  tabs: { runs: "Runs", curves: "Curves", config: "Config", results: "Results", log: "Log" },
-  status: { running: "Running", done: "Done", failed: "Failed", stopped: "Stopped" },
-  pick: { run: "Run", noRun: "No runs", compare: "Compare", smoothing: "Smoothing" },
-  empty: {
-    title: "No runs yet",
-    description:
-      "Ask the Agent to fine-tune a model with LlamaFactory. It writes each run into the runs folder below, and the run shows up here with its curves while it trains.",
-    example: "For example: “Fine-tune Qwen/Qwen3.5-0.8B with LoRA on LlamaFactory's alpaca_en_demo dataset for 30 steps.”",
+  field: {
+    model: "Model",
+    modelHint: "A Hugging Face model id; LlamaFactory downloads it.",
+    template: "Template",
+    templateAuto: "Filled in from the model.",
+    noThinking: "Train without thinking (enable_thinking: false)",
+    dataset: "Dataset",
+    datasetBuiltin: "LlamaFactory demos",
+    datasetMine: "My datasets",
+    datasetPick: "Choose a dataset",
+    datasetRows: (rows, format) => [rows === null ? null : `${rows.toLocaleString("en-US")} rows`, format === null ? null : en.formats[format]].filter(Boolean).join(" · "),
+    datasetStages: (stages) => `Suits ${stages.map((x) => x.toUpperCase()).join(" / ")}.`,
+    upload: "Upload .json / .jsonl",
+    uploading: "Uploading",
+    uploaded: (name, rows) => `Added ${name}: ${rows.toLocaleString("en-US")} rows.`,
+    stage: "Stage",
+    stages: { sft: "SFT", dpo: "DPO", pt: "Pre-train" },
+    method: "Method",
+    methods: { lora: "LoRA", full: "Full" },
+    loraRank: "LoRA rank",
+    learningRate: "Learning rate",
+    budget: "Length",
+    epochs: "Epochs",
+    steps: "Max steps",
+    cutoff: "Cutoff length",
+    batch: "Batch size",
+    accumulation: "Gradient accumulation",
+    valSize: "Eval split",
+    valHint: "The share of the data held out for the eval loss; 0 turns it off.",
+    gpus: "GPUs",
+    gpuMemory: (used, total) => `${used} / ${total} GB`,
+    gpuHeldBy: (run) => `used by ${run}`,
+    gpuInUse: "in use",
+    name: "Run name",
+    nameHint: "Letters, digits, . _ and -. A new name for every run.",
+    stepUp: "Increase",
+    stepDown: "Decrease",
   },
-  runs: {
+  plan: {
+    model: "Model",
+    dataset: "Dataset",
+    method: "Method",
+    length: "Length",
+    gpu: "GPU",
+    name: "Run name",
+    epochs: (n) => (n === "1" ? "1 epoch" : `${n} epochs`),
+    steps: (n) => `${n} steps`,
+    rows: (n) => `${n.toLocaleString("en-US")} rows`,
+    pickDataset: "Choose a dataset",
+    pickGpu: "Choose a GPU",
+    aiChanged: "Changed by AI",
+    done: "Done",
+    edit: (label) => `Change the ${label === "GPU" ? label : label.toLowerCase()}`,
+  },
+  more: { title: "More settings", aiChanged: (n) => `AI changed ${n}` },
+  startBar: { checking: "Checking this computer", more: (n) => `and ${n} more` },
+  compare: { add: "Compare", search: "Find a run", remove: (run) => `Remove ${run}`, none: "No other runs with curves" },
+  formats: { alpaca: "Alpaca", sharegpt: "ShareGPT", openai: "OpenAI messages", preference: "Preference pairs", text: "Plain text" },
+  uploadError: (code, limitMb) =>
+    ({
+      too_large: `The file is over ${limitMb} MB, too big to upload here. Ask the Agent to put it in the workbench's datasets folder.`,
+      bad_name: "Upload a .json or .jsonl file.",
+      not_json: "The file is not JSON: a JSON array of objects, or one object per line (.jsonl).",
+      empty: "The file has no rows.",
+      unknown_format: "The rows are not a format LlamaFactory reads: alpaca (instruction / output), ShareGPT (conversations), OpenAI (messages), preference pairs (chosen / rejected) or text.",
+    })[code],
+  problem: (p) => {
+    const at = p.line !== undefined ? `Line ${p.line}: ` : "";
+    switch (p.code) {
+      case "syntax":
+        return `${at}not a \`key: value\` line.`;
+      case "nested":
+        return `${at}only flat \`key: value\` lines are supported here; ask the Agent for configs with lists or nested settings.`;
+      case "duplicate":
+        return `${at}${p.key} is set twice.`;
+      case "anchor":
+        return `${at}anchors, aliases and tags are not supported.`;
+      case "escape":
+        return `${at}use single quotes instead of backslash escapes.`;
+      case "multi_doc":
+        return `${at}one YAML document only.`;
+      case "too_large":
+        return "The YAML is too long.";
+      case "missing":
+        return `${p.key} is missing.`;
+      case "nothing_to_do":
+        return "Set do_train: true.";
+      case "path_value":
+        return `${at}${p.key} may not name a path outside the run.`;
+      case "model_id":
+        return `${at}the model must be a Hugging Face id such as Qwen/Qwen3.5-0.8B.`;
+      case "dataset_dir":
+        return `${at}dataset_dir must be <datasets> (your datasets) or <builtin> (LlamaFactory's demos).`;
+      case "builtin_needs_docker":
+        return "LlamaFactory's demo datasets come with its Docker image; this computer runs llamafactory-cli. Upload a dataset instead.";
+      case "unknown_dataset":
+        return `${p.value} is not in your datasets.`;
+      case "bad_run_name":
+        return "The run name may hold letters, digits, . _ and - only.";
+      case "run_exists":
+        return `A run named ${p.value} already exists.`;
+      case "no_gpu":
+        return "Pick at least one GPU.";
+      case "unknown_gpu":
+        return `GPU ${p.value} is not on this computer.`;
+      case "not_ready":
+        return "This computer cannot start runs yet.";
+    }
+  },
+  env: {
+    checking: "Checking this computer",
+    summary: (gpus, runner) => `${gpus} · ${runner}`,
+    cli: "llamafactory-cli",
+    docker: (image) => `Docker, ${image}`,
+    missing: {
+      no_gpu: "No NVIDIA GPU was found on this computer.",
+      no_runner: "Neither llamafactory-cli nor Docker is available here.",
+      no_image: "Docker has no LlamaFactory image that runs on these GPUs.",
+      checking_image: "Checking the LlamaFactory images",
+    },
+    prepare: "Let AI prepare it",
+    hubDown: "The model hub is not answering: a model not downloaded yet may fail to load.",
+    gpusLine: (count, name) => (count === 1 ? name : `${count} × ${name}`),
+  },
+  tasks: {
     name: "Run",
     model: "Model",
-    stage: "Stage",
     method: "Method",
     status: "Status",
-    progress: "Step",
+    progress: "Progress",
     loss: "Loss",
-    bestEval: "Best eval loss",
-    updated: "Updated",
-    open: (run) => `Open the curves of ${run}`,
+    started: "Started",
+    actions: "Actions",
+    emptyTitle: "No training yet",
+    emptyBody: "Start a run from the launch page, or ask the Agent to train one: every run appears here.",
+    newRun: "New run",
+    dataset: "Dataset",
+    count: (n) => (n === 1 ? "1 run" : `${n} runs`),
+    starting: "Starting",
+    left: (time) => `${time} left`,
+    waitingFor: (gpus) => `Waiting for GPU ${gpus}`,
+    byAgent: "Started by the Agent",
+    open: (run) => `Open ${run}`,
+  },
+  actions: {
+    stop: "Stop",
+    retrain: "Retrain",
+    delete: "Delete",
+    cancel: "Cancel",
+    stopTitle: (run) => `Stop ${run}?`,
+    stopBody: "The run ends now. What it has written so far stays, and you can retrain it later.",
+    deleteTitle: (run) => `Delete ${run}?`,
+    deleteBody: "Its folder goes for good: the config, the log, the curves and any trained weights.",
+    failed: (message) => `That did not work: ${message}`,
+  },
+  detail: {
+    back: "All tasks",
+    tabs: { curves: "Curves", config: "Config", results: "Results", log: "Log" },
+    gone: "This run is no longer in the runs folder.",
+    gpus: (gpus) => `GPU ${gpus}`,
+  },
+  failure: {
+    kinds: {
+      oom: "The GPU ran out of memory. Lower the batch size or the cutoff length, use LoRA, or pick a GPU with more free memory.",
+      no_kernel: "The image's torch is too old for this GPU. Use the CUDA 12.8 image.",
+      torch_version: "LlamaFactory refused this torch version for the model. Use an image with torch 2.10.",
+      uid: "The container had no user name for its user id.",
+      template: "LlamaFactory does not know this template. Use the model family's template.",
+      dataset: "LlamaFactory could not read the dataset: its name, file or columns do not match.",
+      no_samples: "No usable rows: the columns or the format do not match the data, or the cutoff length is too short.",
+      hub: "The model could not be downloaded: the model hub did not answer.",
+      output_exists: "The output folder was not empty.",
+      docker: "Docker could not start the run.",
+      killed: "The run was killed, often because the computer ran out of memory.",
+      other: "LlamaFactory stopped with an error.",
+    },
+    askAi: "Let AI look at it",
+    applyFix: "Retrain with the fix",
+    noDraft: "The AI did not change the config.",
+    fixReady: "The AI prepared a fixed config.",
+  },
+  assist: {
+    configuring: "AI is configuring the run",
+    analyzing: "AI is reading the failure",
+    preparing: "AI is preparing this computer",
+    stop: "Stop",
+    noSummary: "The AI filled in the plan.",
+    reanalyze: "Analyze again",
+    failed: (error) => `The AI could not finish: ${error}`,
+    thinking: "Thinking",
+    tools: { command: "Running a command", read: "Reading a file", write: "Writing a file", search: "Searching", other: "Using a tool" },
+    applied: "The form now holds the AI's configuration.",
+    problems: "Check these before starting:",
   },
   curves: {
     loss: "Training loss",
@@ -92,16 +413,17 @@ const en: Strings = {
     lr: "Learning rate",
     gradNorm: "Gradient norm",
     step: "Step",
+    compare: "Compare",
+    smoothing: "Smoothing",
     noPoints: "No points yet",
     noGradNorm: "No gradient norm logged yet",
     rawHint: "Faint lines are the raw values.",
     thinned: "Long runs are thinned to 2,000 points per curve.",
     truncated: "The trainer log is longer than the workbench reads: these are its newest steps.",
-    remaining: (time) => `${time} left`,
   },
   config: {
     missing: "This run has no config.yaml",
-    missingHint: "Save the YAML a run is started with as config.yaml in its folder to see it here.",
+    missingHint: "A run started outside the workbench shows its YAML here once it is saved as config.yaml in its folder.",
     truncated: "Only the beginning of a long file is shown.",
   },
   results: {
@@ -118,42 +440,230 @@ const en: Strings = {
   },
   log: {
     missing: "This run has no running_log.txt",
-    missingHint: "Start LlamaFactory with its output redirected to running_log.txt in the run's folder to follow it here.",
+    missingHint: "A run started outside the workbench shows its log here when its output goes to running_log.txt in its folder.",
     truncated: "The end of the log",
     empty: "The log is empty so far.",
   },
-  noRunSelected: "Pick a run",
-  runGone: "This run is no longer in the runs folder.",
 };
 
 const zh: Strings = {
   lang: "zh",
-  app: {
-    loading: "正在读取训练记录",
-    loadFailed: "无法读取训练记录",
-    retry: "重试",
-    runsRoot: "训练目录",
-    copyPath: "复制训练目录路径",
+  app: { loading: "正在加载", loadFailed: "无法加载工作台", retry: "重试" },
+  nav: { launch: "新建训练", tasks: "任务" },
+  status: { queued: "排队中", running: "运行中", done: "已完成", failed: "失败", stopped: "已停止" },
+  launch: {
+    heading: "想训练什么模型？",
+    sub: "用一句话描述，让 AI 帮你填好配置；也可以直接在下面设置。",
+    promptLabel: "描述这次训练",
+    promptPlaceholder: "例如：用我上传的客服对话微调 Qwen3.5-0.8B，LoRA，跑 3 个 epoch",
+    aiConfigure: "AI 帮我配置",
+    aiModel: "AI 使用的模型",
+    defaultModel: "项目默认模型",
+    formTitle: "训练配置",
+    advanced: "YAML",
+    advancedHint: "表单和这段 YAML 是同一份配置，保存的是 YAML。output_dir 由工作台设置；dataset_dir 为 <datasets> 表示你的数据集目录，<builtin> 表示 LlamaFactory 自带的示例数据。",
+    start: "开始训练",
+    starting: "正在启动",
+    started: (run) => `${run} 已启动`,
+    reset: "恢复默认配置",
+    fromRun: (run) => `基于 ${run} 重新训练`,
+    fromDraft: "AI 修正后的配置",
+    fromAi: "由 AI 填写",
+    checkFirst: "开始前请先处理：",
   },
-  tabs: { runs: "训练记录", curves: "曲线", config: "配置", results: "结果", log: "日志" },
-  status: { running: "运行中", done: "已完成", failed: "失败", stopped: "已停止" },
-  pick: { run: "训练", noRun: "暂无训练", compare: "对比", smoothing: "平滑" },
-  empty: {
-    title: "还没有训练记录",
-    description: "让 Agent 用 LlamaFactory 微调一个模型。每次训练都写进下面的训练目录，训练过程中这里就会出现它的记录和曲线。",
-    example: "例如：「用 LlamaFactory 自带的 alpaca_en_demo 数据集对 Qwen/Qwen3.5-0.8B 做 30 步 LoRA 微调。」",
+  field: {
+    model: "模型",
+    modelHint: "Hugging Face 模型 ID，由 LlamaFactory 自动下载。",
+    template: "模板",
+    templateAuto: "已按模型自动填写。",
+    noThinking: "不带思考过程训练（enable_thinking: false）",
+    dataset: "数据集",
+    datasetBuiltin: "LlamaFactory 示例数据",
+    datasetMine: "我的数据集",
+    datasetPick: "选择数据集",
+    datasetRows: (rows, format) => [rows === null ? null : `${rows.toLocaleString("zh-CN")} 条`, format === null ? null : zh.formats[format]].filter(Boolean).join(" · "),
+    datasetStages: (stages) => `适用于 ${stages.map((x) => x.toUpperCase()).join(" / ")}。`,
+    upload: "上传 .json / .jsonl",
+    uploading: "正在上传",
+    uploaded: (name, rows) => `已添加 ${name}：${rows.toLocaleString("zh-CN")} 条。`,
+    stage: "训练阶段",
+    stages: { sft: "SFT", dpo: "DPO", pt: "预训练" },
+    method: "方法",
+    methods: { lora: "LoRA", full: "全参数" },
+    loraRank: "LoRA 秩",
+    learningRate: "学习率",
+    budget: "训练长度",
+    epochs: "轮数",
+    steps: "最大步数",
+    cutoff: "截断长度",
+    batch: "批大小",
+    accumulation: "梯度累积",
+    valSize: "验证集比例",
+    valHint: "留出用于计算验证损失的数据比例；填 0 表示不验证。",
+    gpus: "GPU",
+    gpuMemory: (used, total) => `${used} / ${total} GB`,
+    gpuHeldBy: (run) => `${run} 正在使用`,
+    gpuInUse: "被占用",
+    name: "训练名称",
+    nameHint: "只能包含字母、数字、. _ 和 -，每次训练用一个新名称。",
+    stepUp: "增加",
+    stepDown: "减少",
   },
-  runs: {
+  plan: {
+    model: "模型",
+    dataset: "数据集",
+    method: "方法",
+    length: "训练长度",
+    gpu: "GPU",
+    name: "训练名称",
+    epochs: (n) => `${n} 个 epoch`,
+    steps: (n) => `${n} 步`,
+    rows: (n) => `${n.toLocaleString("zh-CN")} 条`,
+    pickDataset: "选择数据集",
+    pickGpu: "选择 GPU",
+    aiChanged: "AI 修改了这一项",
+    done: "完成",
+    edit: (label) => `修改${/^[A-Za-z]/.test(label) ? " " : ""}${label}`,
+  },
+  more: { title: "更多参数", aiChanged: (n) => `AI 改了 ${n} 项` },
+  startBar: { checking: "正在检查这台机器", more: (n) => `还有 ${n} 项` },
+  compare: { add: "对比", search: "搜索训练", remove: (run) => `移除 ${run}`, none: "没有其他带曲线的训练" },
+  formats: { alpaca: "Alpaca", sharegpt: "ShareGPT", openai: "OpenAI 消息", preference: "偏好对", text: "纯文本" },
+  uploadError: (code, limitMb) =>
+    ({
+      too_large: `文件超过 ${limitMb} MB，无法在这里上传。请让 Agent 把它放进工作台的数据集目录。`,
+      bad_name: "请上传 .json 或 .jsonl 文件。",
+      not_json: "文件不是 JSON：应为对象组成的 JSON 数组，或每行一个对象（.jsonl）。",
+      empty: "文件里没有数据。",
+      unknown_format: "数据格式不是 LlamaFactory 能读取的格式：alpaca（instruction / output）、ShareGPT（conversations）、OpenAI（messages）、偏好对（chosen / rejected）或纯文本。",
+    })[code],
+  problem: (p) => {
+    const at = p.line !== undefined ? `第 ${p.line} 行：` : "";
+    switch (p.code) {
+      case "syntax":
+        return `${at}不是 \`key: value\` 格式。`;
+      case "nested":
+        return `${at}这里只支持扁平的 \`key: value\`；带列表或嵌套设置的配置请交给 Agent。`;
+      case "duplicate":
+        return `${at}${p.key} 重复设置。`;
+      case "anchor":
+        return `${at}不支持锚点、别名和标签。`;
+      case "escape":
+        return `${at}请用单引号代替反斜杠转义。`;
+      case "multi_doc":
+        return `${at}只能有一个 YAML 文档。`;
+      case "too_large":
+        return "YAML 太长。";
+      case "missing":
+        return `缺少 ${p.key}。`;
+      case "nothing_to_do":
+        return "请设置 do_train: true。";
+      case "path_value":
+        return `${at}${p.key} 不能指向训练目录之外的路径。`;
+      case "model_id":
+        return `${at}模型必须是 Hugging Face ID，例如 Qwen/Qwen3.5-0.8B。`;
+      case "dataset_dir":
+        return `${at}dataset_dir 只能是 <datasets>（你的数据集）或 <builtin>（LlamaFactory 示例数据）。`;
+      case "builtin_needs_docker":
+        return "LlamaFactory 示例数据随 Docker 镜像提供，而这台机器使用 llamafactory-cli。请改为上传数据集。";
+      case "unknown_dataset":
+        return `你的数据集里没有 ${p.value}。`;
+      case "bad_run_name":
+        return "训练名称只能包含字母、数字、. _ 和 -。";
+      case "run_exists":
+        return `已有名为 ${p.value} 的训练。`;
+      case "no_gpu":
+        return "请至少选择一块 GPU。";
+      case "unknown_gpu":
+        return `这台机器上没有 GPU ${p.value}。`;
+      case "not_ready":
+        return "这台机器暂时还不能启动训练。";
+    }
+  },
+  env: {
+    checking: "正在检查这台机器",
+    summary: (gpus, runner) => `${gpus} · ${runner}`,
+    cli: "llamafactory-cli",
+    docker: (image) => `Docker，${image}`,
+    missing: {
+      no_gpu: "这台机器上没有找到 NVIDIA GPU。",
+      no_runner: "这里既没有 llamafactory-cli，也没有 Docker。",
+      no_image: "Docker 里没有能在这些 GPU 上运行的 LlamaFactory 镜像。",
+      checking_image: "正在检查 LlamaFactory 镜像",
+    },
+    prepare: "让 AI 准备环境",
+    hubDown: "模型仓库暂时无法访问：尚未下载的模型可能加载失败。",
+    gpusLine: (count, name) => (count === 1 ? name : `${count} × ${name}`),
+  },
+  tasks: {
     name: "训练",
     model: "模型",
-    stage: "阶段",
     method: "方法",
     status: "状态",
-    progress: "步数",
+    progress: "进度",
     loss: "损失",
-    bestEval: "最佳验证损失",
-    updated: "更新时间",
-    open: (run) => `查看 ${run} 的曲线`,
+    started: "开始时间",
+    actions: "操作",
+    emptyTitle: "还没有训练任务",
+    emptyBody: "在新建训练页启动一次训练，或让 Agent 来训练：所有训练都会出现在这里。",
+    newRun: "新建训练",
+    dataset: "数据集",
+    count: (n) => `${n} 个训练`,
+    starting: "正在启动",
+    left: (time) => `剩余 ${time}`,
+    waitingFor: (gpus) => `等待 GPU ${gpus}`,
+    byAgent: "由 Agent 启动",
+    open: (run) => `打开 ${run}`,
+  },
+  actions: {
+    stop: "停止",
+    retrain: "重新训练",
+    delete: "删除",
+    cancel: "取消",
+    stopTitle: (run) => `停止 ${run}？`,
+    stopBody: "训练会立即结束。已经写出的内容会保留，之后仍可重新训练。",
+    deleteTitle: (run) => `删除 ${run}？`,
+    deleteBody: "它的目录会被彻底删除：配置、日志、曲线和训练出的权重。",
+    failed: (message) => `操作失败：${message}`,
+  },
+  detail: {
+    back: "全部任务",
+    tabs: { curves: "曲线", config: "配置", results: "结果", log: "日志" },
+    gone: "这次训练已不在训练目录中。",
+    gpus: (gpus) => `GPU ${gpus}`,
+  },
+  failure: {
+    kinds: {
+      oom: "GPU 显存不足。请调小批大小或截断长度、改用 LoRA，或换一块空闲显存更多的 GPU。",
+      no_kernel: "镜像里的 torch 版本太旧，不支持这块 GPU。请使用 CUDA 12.8 镜像。",
+      torch_version: "LlamaFactory 不支持这个 torch 版本运行该模型。请使用 torch 2.10 的镜像。",
+      uid: "容器里没有对应用户 ID 的用户名。",
+      template: "LlamaFactory 不认识这个模板。请使用该模型系列对应的模板。",
+      dataset: "LlamaFactory 无法读取数据集：名称、文件或字段对不上。",
+      no_samples: "没有可用的数据：字段或格式与数据不符，或者截断长度太短。",
+      hub: "模型下载失败：模型仓库没有响应。",
+      output_exists: "输出目录不是空的。",
+      docker: "Docker 无法启动这次训练。",
+      killed: "训练进程被终止，通常是机器内存不足。",
+      other: "LlamaFactory 运行出错后停止。",
+    },
+    askAi: "让 AI 看看",
+    applyFix: "用修正后的配置重新训练",
+    noDraft: "AI 没有修改配置。",
+    fixReady: "AI 已给出修正后的配置。",
+  },
+  assist: {
+    configuring: "AI 正在配置",
+    analyzing: "AI 正在分析",
+    preparing: "AI 正在准备环境",
+    stop: "停止",
+    noSummary: "AI 已填好方案。",
+    reanalyze: "重新分析",
+    failed: (error) => `AI 没能完成：${error}`,
+    thinking: "思考中",
+    tools: { command: "正在运行命令", read: "正在读取文件", write: "正在写入文件", search: "正在搜索", other: "正在使用工具" },
+    applied: "表单已填入 AI 给出的配置。",
+    problems: "开始前请检查：",
   },
   curves: {
     loss: "训练损失",
@@ -161,16 +671,17 @@ const zh: Strings = {
     lr: "学习率",
     gradNorm: "梯度范数",
     step: "步数",
+    compare: "对比",
+    smoothing: "平滑",
     noPoints: "暂无数据",
     noGradNorm: "暂无梯度范数记录",
     rawHint: "浅色线为原始值。",
     thinned: "较长的训练每条曲线最多显示 2,000 个点。",
     truncated: "训练日志超出工作台读取的长度，这里显示的是最新的步数。",
-    remaining: (time) => `剩余 ${time}`,
   },
   config: {
     missing: "这次训练没有 config.yaml",
-    missingHint: "把启动训练用的 YAML 以 config.yaml 保存在训练目录里，就能在这里查看。",
+    missingHint: "在工作台之外启动的训练，把配置以 config.yaml 保存在训练目录里后会显示在这里。",
     truncated: "文件较长，只显示开头部分。",
   },
   results: {
@@ -187,12 +698,10 @@ const zh: Strings = {
   },
   log: {
     missing: "这次训练没有 running_log.txt",
-    missingHint: "启动 LlamaFactory 时把输出重定向到训练目录下的 running_log.txt，就能在这里跟踪日志。",
+    missingHint: "在工作台之外启动的训练，把输出重定向到训练目录下的 running_log.txt 后会显示在这里。",
     truncated: "日志末尾",
     empty: "日志暂时为空。",
   },
-  noRunSelected: "请选择一次训练",
-  runGone: "这次训练已不在训练目录中。",
 };
 
 export const DICTIONARIES: Record<"zh" | "en", Strings> = { zh, en };

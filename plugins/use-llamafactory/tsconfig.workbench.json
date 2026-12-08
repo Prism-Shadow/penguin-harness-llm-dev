@@ -18,6 +18,17 @@
     }
   },
   // The pages are checked by the server that serves them (strict, with React and the app's
-  // components); only their one DOM-free module, the series math, is checked here as well.
-  "include": ["workbenches/llamaboard/index.ts", "workbenches/llamaboard/lib", "workbenches/llamaboard/ui/series.ts", "test"]
+  // components); their DOM-free modules (the series math, the form and its YAML, the templates,
+  // the places) are checked here as well.
+  "include": [
+    "workbenches/llamaboard/index.ts",
+    "workbenches/llamaboard/lib",
+    "workbenches/llamaboard/ui/series.ts",
+    "workbenches/llamaboard/ui/yaml-lines.ts",
+    "workbenches/llamaboard/ui/config-form.ts",
+    "workbenches/llamaboard/ui/model-templates.ts",
+    "workbenches/llamaboard/ui/place.ts",
+    "workbenches/llamaboard/ui/launch-state.ts",
+    "test"
+  ]
 }
