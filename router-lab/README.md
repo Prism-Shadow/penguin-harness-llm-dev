@@ -86,6 +86,8 @@ Three levels, from cheapest to most expensive. Run them from the repository root
   (`docker build -t llamafactory:router-lab router-lab/docker`). It writes to `router-lab/work/`,
   never to `results/`, and prints the rerun's validation and test numbers beside the committed row
   of `results/sweep.json`. Any config under `configs/train/` works, `base-1.yaml` included.
+  `TEST_SET=router_test_50` scores and evaluates the 50-question smoke set instead
+  ([below](#smoke-run-50-test-questions)).
 - **L2** needs a TokenDance key (`TOKENDANCE_KEY_FILE`); `DRY_RUN=1 router-lab/scripts/01_answer.sh
   <run dir>` prints the calls and their cost estimate without sending anything.
 
@@ -110,12 +112,76 @@ results and log.
    `llamafactory-cli train <runsRoot>/best/config.yaml` with its output redirected to
    `<runsRoot>/best/running_log.txt` followed by the line `llamafactory-cli exited with status $?`.
 5. It follows the run with `lf.mjs watch best` while the curves fill in the workbench.
-6. It runs `router-lab/scripts/04_evaluate.sh router-lab/configs/train/best.yaml <runsRoot>/best`
-   for the savings table: the checkpoint with the best validation AUC is kept, validation and test
-   are scored, and the rerun is compared with `results/sweep.json`.
+6. It runs `router-lab/scripts/04_evaluate.sh router-lab/configs/train/best.yaml <runsRoot>/best`:
+   the checkpoint with the best validation AUC is kept, validation and test are scored, and the
+   rerun is compared with `results/sweep.json` in one JSON line (the policies are in
+   `router-lab/work/<run>/metrics/`). With `TEST_SET=router_test_50` it scores and evaluates the
+   50-question smoke set instead.
 
 A step-by-step lab manual for doing this yourself, in the desktop app or on the command line
 (slides in English and Chinese), is in [`manual/`](manual/README.md).
+
+## Smoke run: 50 test questions
+
+The lab manual's command-line route ends with an evaluation on `router_test_50`, 50 of the 300 test
+questions, to keep a first run short. It is a smoke run, not a result: the main results above stay
+on the 300. [`scripts/subset_test.sh`](scripts/subset_test.sh) draws the 50 with seed 0 from the
+strata the 300 were drawn by (difficulty label, hy4 correctness, source), so the label mix
+(27 / 4 / 4 / 15 against 160 / 23 / 23 / 94), always-hy4 accuracy (72.0% against 72.3%) and the
+source mix follow the 300 as closely as 50 allows; the draw is recorded in
+[`data/subset_test_50.json`](data/subset_test_50.json). `TEST_SET=router_test_50` makes
+`04_evaluate.sh` and `reproduce_train.sh` score and evaluate only these 50, against the committed
+numbers for the same 50; the threshold is still tuned on the 200 validation questions.
+
+The released routers recomputed on the 50 from their predictions (L0, rebuilt by
+`reproduce_tables.sh` into `results/test_50.{json,md}`):
+
+Smoke set `router_test_50`, n = 50 of the 300 test questions (seed 0; stratified like the 300, by difficulty label, hy4 correctness and source). Thresholds are tuned on validation, as for the 300.
+
+| Policy | Accuracy | Δ vs all-hy4 | Cost (CNY) | Savings | hy4 share | AUC |
+| --- | --- | --- | --- | --- | --- | --- |
+| All hy4-flash (no thinking) | 64.0% | -8.0 pt | 0.008 | 99.7% | 0.0% | – |
+| All hy4 (thinking) | 72.0% | +0.0 pt | 2.733 | 0.0% | 100.0% | – |
+| Oracle (hy4-flash when its first sample is right) | 82.0% | +10.0 pt | 1.626 | 40.5% | 36.0% | – |
+| Router base-1: strings target, full fine-tune | 72.0% | +0.0 pt | 2.162 | 20.9% | 68.0% | 0.712 |
+| Router b1-l64-lr5e5-e5: val-AUC best of the sweep | 70.0% | -2.0 pt | 1.753 | 35.9% | 56.0% | 0.713 |
+| Ceiling: the labels as scores | 78.0% | +6.0 pt | 1.409 | 48.4% | 30.0% | 0.991 |
+
+How much more 50 questions vary: 95% percentile bootstrap at the validation-tuned threshold (1,000 resamples) on the 300 and on the 50, and the range over 20 other stratified 50-question draws (seeds 1–20). The 50-question intervals are on average 2.7 times as wide.
+
+| Router | Measure | 300 | 95% interval, 300 | 50 | 95% interval, 50 | 20 other draws of 50 |
+| --- | --- | --- | --- | --- | --- | --- |
+| base-1 | Δ vs all-hy4 (pt) | -0.3 | -3.7 to +2.3 | +0.0 | -8.0 to +8.0 | -4.0 to +4.0 |
+| base-1 | Savings (%) | 20.1 | 14.4 to 26.4 | 20.9 | 8.7 to 35.6 | 9.8 to 27.9 |
+| base-1 | AUC | 0.699 | 0.638 to 0.755 | 0.712 | 0.544 to 0.849 | 0.604 to 0.842 |
+| b1-l64-lr5e5-e5 | Δ vs all-hy4 (pt) | -1.7 | -4.3 to +1.0 | -2.0 | -12.0 to +6.0 | -4.0 to +4.0 |
+| b1-l64-lr5e5-e5 | Savings (%) | 20.9 | 15.1 to 26.8 | 35.9 | 18.6 to 55.1 | 9.3 to 28.3 |
+| b1-l64-lr5e5-e5 | AUC | 0.705 | 0.644 to 0.763 | 0.713 | 0.559 to 0.853 | 0.620 to 0.865 |
+
+One question is 2 points of accuracy here. On this draw base-1 and the val-AUC best trade places,
+and the best router's savings (35.9%) lie above the range of the 20 other draws: read a
+50-question number as "the pipeline works and lands near the 300's", never as a ranking.
+
+**The smoke run, for real** (vps4, 2026-12-08: the PenguinHarness CLI 0.2.21, `use-llamafactory`
+0.2.0, deepseek-flash as the Agent's model, one RTX 5090). In turn 1 the Agent fine-tuned
+Qwen3.5-0.8B on `router_train` for 30 steps: 73 s of training, final train loss 0.177, eval loss
+0.185 at step 15 and 0.181 at step 30. In turn 2 it ran
+`TEST_SET=router_test_50 GPU=1 router-lab/scripts/04_evaluate.sh router-lab/configs/train/base-1.yaml <run folder>`
+(62 s, creating the Python environment included):
+
+| On the 50 | 30-step smoke run | base-1, committed |
+| --- | --- | --- |
+| Kept checkpoint (val AUC) | 15 (0.522) | 125 (0.683) |
+| Accuracy (Δ vs all-hy4) | 68.0% (-4.0 pt) | 72.0% (+0.0 pt) |
+| Savings | 32.1% | 20.9% |
+| hy4 share | 70.0% | 68.0% |
+| AUC | 0.503 | 0.712 |
+
+Thirty steps give a working pipeline, not a router: its AUC is at chance. The evaluation calls no
+model; it replays the recorded outcomes, and the router scores the 200 validation and 50 test
+questions on the GPU (11 s). The only paid calls in this route are the Agent's own: 23
+deepseek-flash requests, CNY 0.081 for turn 1 and 0.066 for turn 2 (CNY 0.147 at the peak list
+price).
 
 ## Sweep / ablations
 

@@ -22,5 +22,13 @@
       "query": "input",
       "response": "output"
     }
+  },
+  "router_test_50": {
+    "file_name": "router_test_50.json",
+    "columns": {
+      "prompt": "instruction",
+      "query": "input",
+      "response": "output"
+    }
   }
 }

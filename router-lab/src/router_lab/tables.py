@@ -8,7 +8,8 @@ and test), and the reference predictions `labels`, `one` and `zero`:
 2. `evaluate` on test with the threshold tuned on validation, within `MAX_ACC_DROP` (1 point) of
    always-strong accuracy. Test is read once per run and never used to choose.
 
-Then `results/main.{json,md}`, `results/sweep.{json,md}` and `results/figures/cost_accuracy.svg`.
+Then `results/main.{json,md}`, `results/sweep.{json,md}` and `results/figures/cost_accuracy.svg`,
+and the same runs on the 50-question smoke set, `results/test_50.{json,md}` (`smoke.py`).
 Everything is deterministic: run it twice, or on another machine, and the files are byte-identical.
 Paths are written relative to the project directory, which is the working directory.
 """
@@ -252,4 +253,13 @@ def rebuild(project: Path) -> dict[str, Any]:
     fig = project / "results" / "figures" / "cost_accuracy.svg"
     fig.parent.mkdir(parents=True, exist_ok=True)
     fig.write_text(figure_svg(results, best), encoding="utf-8")
-    return {"runs": len(names), "best_by_val_auc": best, "files": ["results/main.json", "results/main.md", "results/sweep.json", "results/sweep.md", "results/figures/cost_accuracy.svg", "results/metrics/"]}
+    from .smoke import rebuild as rebuild_smoke  # imported here: smoke builds on this module
+
+    rebuild_smoke(project, results, names, best)
+    return {
+        "runs": len(names), "best_by_val_auc": best,
+        "files": [
+            "results/main.json", "results/main.md", "results/sweep.json", "results/sweep.md", "results/figures/cost_accuracy.svg", "results/metrics/",
+            "results/test_50.json", "results/test_50.md",
+        ],
+    }  # fmt: skip

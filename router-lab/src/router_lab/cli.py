@@ -94,6 +94,14 @@ def build_parser() -> argparse.ArgumentParser:
     rp.add_argument("--work", type=Path, required=True)
     rp.add_argument("--project", type=Path, default=Path("."))
     rp.add_argument("--checkpoint", type=Path, default=None, help="report: the trained output_dir (default <work>/run/checkpoints/<name>)")
+    rp.add_argument("--test-set", default="router_test", help="the test set to score and evaluate: router_test (300) or a subset such as router_test_50")
+
+    su = sub.add_parser("subset", help="draw a smaller stratified test set from the fixed one (the CLI route's smoke set)")
+    su.add_argument("--run", type=Path, required=True)
+    su.add_argument("--size", type=int, default=50)
+    su.add_argument("--seed", type=int, default=0)
+    su.add_argument("--of", default="router_test", help="the test set to draw from")
+    su.add_argument("--name", default=None, help="the subset's name (default <of>_<size>)")
 
     ca = sub.add_parser("config-args", help="print a configs/ YAML mapping as command-line flags for the scripts")
     ca.add_argument("config", type=Path)
@@ -167,10 +175,14 @@ def run_command(args: argparse.Namespace, events: Events) -> dict[str, Any]:
         project, config = args.project, args.config.resolve()
         name = config.stem
         if args.step == "prepare":
-            return repro.prepare(config, project / "data", project / "tools", args.work)
+            return repro.prepare(config, project / "data", project / "tools", args.work, args.test_set)
         if args.step == "collect":
-            return repro.collect(args.work, name)
-        return repro.report(args.work, name, project / "data", project / "results", args.checkpoint)
+            return repro.collect(args.work, name, args.test_set)
+        return repro.report(args.work, name, project / "data", project / "results", args.checkpoint, args.test_set)
+    if args.command == "subset":
+        from .subset import subset
+
+        return subset(args.run, args.size, args.seed, args.of, args.name, events)
     if args.command == "config-args":
         from .configargs import config_args
 
