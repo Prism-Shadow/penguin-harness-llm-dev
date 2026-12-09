@@ -1,15 +1,14 @@
 {
   "copy": {
     "window": "you@my-gpu-server: ~",
-    "terminal": "$ git clone https://github.com/Prism-Shadow/penguin-harness-llm-dev\n$ cd penguin-harness-llm-dev\n$ ls router-lab/data/llamafactory\ndataset_info.json  router_test.json  router_train.json  router_val.json\n\n# One training row (alpaca format), shortened:\nid: mmlu_pro:11303\ninstruction: Rate how likely a small fast model is to answer this\n  question wrong. Reply with one number between 0 and 1.\ninput: A model of a proposed low-speed crop-dusting plane is to be\n  tested in a wind tunnel capable of maintaining velocities of\n  264 ft/s, using atmospheric a ...\noutput: 0.00",
+    "terminal": "$ git clone https://github.com/Prism-Shadow/penguin-harness-llm-dev\n$ cd penguin-harness-llm-dev\n$ ls router-lab/data/llamafactory\ndataset_info.json  router_test.json  router_test_50.json  router_train.json\nrouter_val.json\n\n# One training row (alpaca format), shortened:\nid: mmlu_pro:11303\ninstruction: Rate how likely a small fast model is to answer this\n  question wrong. Reply with one number between 0 and 1.\ninput: A model of a proposed low-speed crop-dusting plane is to be\n  tested in a wind tunnel capable of maintaining velocities of\n  264 ft/s, using atmospheric a ...\noutput: 0.00",
     "do-label": "操作",
     "see-label": "你应该看到",
-    "check-label": "如果不一样",
+    "check-label": "不一样？",
     "headline": "B4 · 下载代码和数据",
-    "do": "克隆仓库并进入目录\n列出数据目录\n可选：看一条训练数据",
-    "see": "四个文件：router_train.json 有 800 条，router_val.json 有 200 条。每条是一句指令、一道题和文本形式的分数。",
-    "check": "提示 git: command not found？用 sudo apt install git 安装，或从 GitHub 下载 ZIP。",
-    "caption": "真实输出，用时 3 秒；样例数据有删节。"
+    "do": "克隆仓库并进入目录\n列出数据目录",
+    "see": "训练、验证、测试三份数据，以及 50 道题的 router_test_50。",
+    "check": "提示 git: command not found？用 sudo apt install git 安装。"
   },
-  "speaker_notes": "第 B4 步。Agent 在你指定的目录里工作，这个目录叫工作区，所以先把仓库下载到服务器上。数据目录里有三份数据，以及告诉 LlamaFactory 如何读取它们的 dataset_info.json。一条数据包含：一句指令、作为输入的题目，以及作为期望输出的分数。"
+  "speaker_notes": "第 B4 步。Agent 在你指定的目录里工作，这个目录叫工作区，所以先把仓库下载到服务器上。数据目录里有训练集（800 条）、验证集（200 条）、测试集（300 条）、第 B6 步要用的 50 道冒烟测试题 router_test_50，以及告诉 LlamaFactory 如何读取它们的 dataset_info.json。一条数据包含：一句指令、作为输入的题目，以及作为期望输出的分数。"
 }

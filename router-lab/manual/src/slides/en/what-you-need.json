@@ -1,27 +1,23 @@
 {
-  "layout": "steps-4",
+  "layout": "steps-3",
   "copy": {
     "headline": "What you need",
-    "subhead": "Both paths need the same machine; they differ only in how you operate it.",
+    "subhead": "One Linux machine with an NVIDIA GPU, an AI key and about an hour.",
     "step-1-label": "MACHINE",
     "step-1-title": "Linux with an NVIDIA GPU",
-    "step-1": "32 GB of GPU memory for the full recipe (RTX 5090 and similar)\nThe NVIDIA driver\nDocker with the NVIDIA Container Toolkit",
-    "step-1-note": "Check: nvidia-smi lists your GPU.",
-    "step-2-label": "DISK AND NETWORK",
-    "step-2-title": "About 25 GB free",
-    "step-2": "LlamaFactory Docker image: 9 to 13 GB\nQwen3.5-0.8B: 1.7 GB, plus 3 GB per run\nAccess to Docker Hub, Hugging Face and GitHub",
-    "step-2-note": "No access to Hugging Face? See page {{page:trouble-a}}.",
-    "step-3-label": "AI KEY",
-    "step-3-title": "An API key for a chat model",
-    "step-3": "DeepSeek works well and is cheap\nUsed by the Agent and by Configure with AI\nThis whole manual used under CNY 1",
-    "step-3-note": "Training runs on your GPU and makes no API calls.",
-    "step-4-label": "TIME",
-    "step-4-title": "About an hour the first time",
-    "step-4": "Setup: 30 to 60 minutes, mostly downloads\nOne training run: about 5 minutes\nOne evaluation: a few minutes",
-    "step-4-note": "Later runs skip the downloads.",
-    "footnote": "No GPU? Page {{page:b-scripts}} rebuilds every result table from the stored data with one script, on any computer."
+    "step-1": "32 GB of GPU memory (RTX 5090 and similar)\nDocker with the NVIDIA Container Toolkit\nAbout 45 GB of free disk",
+    "step-1-note": "It can be this computer, or a remote server you reach by SSH without a password.",
+    "step-2-label": "AI KEY",
+    "step-2-title": "An API key for a chat model",
+    "step-2": "DeepSeek works well and is cheap\nThe Agent uses it to prepare, configure and evaluate",
+    "step-2-note": "Training runs on the GPU and makes no API calls.",
+    "step-3-label": "TIME",
+    "step-3-title": "About an hour the first time",
+    "step-3": "Setup: 30 to 60 minutes, mostly downloads\nOne training run: about 5 minutes\nOne evaluation: a few minutes",
+    "step-3-note": "What is downloaded: the next page.",
+    "footnote": "No GPU? router-lab/scripts/reproduce_tables.sh rebuilds every result table from the stored data, on any computer."
   },
-  "speaker_notes": "Before you start, check four things. A Linux machine with an NVIDIA GPU; the full recipe peaked at about 27.5 GB of GPU memory, so plan on a 32 GB card, or use the LoRA variants in the repository on smaller cards. About 25 GB of disk, mostly the Docker image. An API key for a chat model; we used DeepSeek and the whole manual cost less than one yuan. And about an hour for the first time, most of it downloads. The training itself makes no API calls.",
+  "speaker_notes": "Before you start, check three things. A Linux machine with an NVIDIA GPU; the full recipe peaked at about 27.5 GB of GPU memory, so plan on a 32 GB card, or use the LoRA recipes in the repository on smaller cards. It needs Docker with the NVIDIA Container Toolkit and about 45 GB of free disk, most of it for the Docker image. The GPU machine can be the computer in front of you or a server you reach over SSH; the desktop app connects to it in step A4, which needs this computer to log in by SSH without a password prompt. An API key for a chat model; we used DeepSeek, and the command-line path's two Agent turns cost CNY 0.147. And about an hour the first time, most of it downloads, listed on the next page.",
   "images": {
     "logo": "prismshadow-violet.png"
   }

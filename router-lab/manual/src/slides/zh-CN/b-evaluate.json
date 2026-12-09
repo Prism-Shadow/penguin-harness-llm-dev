@@ -1,15 +1,14 @@
 {
   "copy": {
     "window": "you@my-gpu-server: ~/penguin-harness-llm-dev",
-    "terminal": "$ penguin chat --resume 3d92af07\nPenguinHarness chat v0.2.21\n> Now evaluate this run the way router-lab does: GPU=1 router-lab/scripts/04_evaluate.sh router-lab/configs/train/base-1.yaml\n  <the run's folder>. Show me the savings table it prints, and compare it with the base-1 row of router-lab/results/main.json.\n  · …  8 calls: the script, its configs, the repository's state\n  · exec_command  Run router-lab evaluation on GPU 1\n  · input_command  Check evaluation progress\n      {\"event\": \"done\", \"command\": \"repro\", \"run\": \"base-1\", \"rerun\": {\"kept_step\": 15, \"val_auc\": 0.5712, …\n  · exec_command  Render savings table for the rerun\n| Policy | Accuracy | Δ vs all-hy4 | Cost (CNY) | Savings | hy4 share | AUC |\n| --- | --- | --- | --- | --- | --- | --- |\n| All hy4-flash (no thinking) | 60.7% | -11.7 pt | 0.043 | 99.7% | 0.0% | – |\n| All hy4 (thinking) | 72.3% | +0.0 pt | 14.757 | 0.0% | 100.0% | – |\n| Oracle (hy4-flash when its first sample is right) | 81.0% | +8.7 pt | 8.467 | 42.6% | 39.3% | – |\n| Router base-1-smoke: strings target, full fine-tune, 30 steps | 70.7% | -1.7 pt | 13.595 | 7.9% | 92.0% | 0.508 |\n| Ceiling: the labels as scores | 75.3% | +3.0 pt | 6.912 | 53.2% | 31.3% | 0.990 |\nSo 30 steps produce a router barely better than chance at ranking difficulty: test AUC 0.508 vs 0.699 …\n[turn: 24 tool calls, 1m56s]",
+    "terminal": "$ penguin chat --resume 40f8b197\nPenguinHarness chat v0.2.21\n> Now evaluate this run on router-lab's 50-question smoke set: TEST_SET=router_test_50 GPU=1 router-lab/scripts/04_evaluate.sh\n  router-lab/configs/train/base-1.yaml <the run's folder>. It prints one JSON line with the rerun beside the committed base-1\n  numbers for the same 50 questions; show the two side by side in a short table. GPU 1 only.\n  · read_file  …/scripts/04_evaluate.sh\n  · …  3 more calls: its library, the tooling, the work folder\n  · exec_command  Evaluate the smoke run on the 50-question test set\n      {\"event\": \"done\", \"command\": \"repro\", \"run\": \"base-1\", \"test_set\": \"router_test_50\", \"n\": 50, \"rerun\": {\"kept_step\": 15, …\n  · …  6 more calls: why the run folder lost its checkpoints (by design: the best one becomes the run's model)\n| metric | rerun · base-1-smoke | committed base-1 (50 q) | deviation |\n| --- | --- | --- | --- |\n| kept step | 15 | 125 | −110 |\n| val AUC | 0.5223 | 0.6832 | −0.1609 |\n| val threshold | 0.26408 | 0.126789 | +0.1373 |\n| test AUC | 0.5026 | 0.7118 | −0.2092 |\n| test accuracy | 0.68 | 0.72 | −0.04 |\n| test Δ pt vs always-hy4 | −4.0 | 0.0 | −4.0 |\n| test savings | 32.13 % | 20.87 % | +11.26 |\n| test strong share | 0.70 | 0.68 | +0.02 |\nAs expected for 30 steps: the router barely separates the classes (test AUC 0.5026, essentially chance), …\n[turn: 11 tool calls, 1m28s]",
     "do-label": "操作",
     "see-label": "你应该看到",
-    "check-label": "如果不一样",
-    "headline": "B6 · 让 Agent 评估",
-    "do": "回到同一个对话\n请它对训练目录运行 router-lab 的评估脚本，并给出节省费用的表格",
-    "see": "脚本的一行汇总，然后是 Agent 用 router-lab 自带代码整理出的表格。",
-    "check": "脚本默认用 GPU 0，除非设置 GPU=1。它会保留最好的检查点，删掉其余的。",
-    "caption": "真实输出，… 处有删节；30 步只证明流程跑通，还不是有用的路由模型。"
+    "check-label": "不一样？",
+    "headline": "B6 · 让 Agent 在 50 道题上评估",
+    "do": "回到同一个对话\n请它带 TEST_SET=router_test_50 评估",
+    "see": "脚本输出的一行 JSON，以及 Agent 整理的对比表。",
+    "check": "50 道题波动更大：正式结果以 300 道题为准。"
   },
-  "speaker_notes": "第 B6 步。回到对话，请 Agent 评估。它会先读脚本，再运行；脚本只输出一行汇总，所以 Agent 用 router-lab 自带的表格代码把结果整理成表。冒烟测试得到的路由模型只比随机略好，测试 AUC 为 0.508，30 步之后这是意料之中的：这里要证明的是整个流程能跑通。完整的 base-1 训练能达到第 {{page:your-run}} 页的数字。"
+  "speaker_notes": "第 B6 步，路径 B 的最后一步。回到对话，请 Agent 在 50 道冒烟测试题上评估；TEST_SET=router_test_50 就是这个开关，不加它，脚本会评估全部 300 道测试题。脚本把验证 AUC 最好的检查点留作这次训练的模型、删掉其余的，在 200 道验证题上选好阈值，再把 50 道题看一次；这次用了 62 秒，包括第一次建 Python 环境的时间。它不调用任何模型：回答是事先记录好的，直接回放。路径 B 里付费的只有 Agent 自己的调用：训练那一轮 0.081 元，这一轮 0.066 元，共 0.147 元。训练 30 步后，小模型的水平和瞎猜差不多，测试 AUC 为 0.503，这是意料之中的：这里要证明的是整个流程能跑通。50 道题的波动比 300 道大，所以只把这些数字当作冒烟测试；完整的 base-1 训练在 300 道题上评估，能达到第 {{page:your-run}} 页的数字。"
 }

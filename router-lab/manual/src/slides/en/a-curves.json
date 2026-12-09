@@ -3,14 +3,13 @@
   "copy": {
     "do-label": "DO THIS",
     "see-label": "YOU SHOULD SEE",
-    "check-label": "IF IT LOOKS DIFFERENT",
-    "headline": "A11 · Read the curves",
-    "do": "Open the Curves tab of the finished run\nDrag Smoothing to calm noisy lines\nLook at the validation loss",
-    "see": "Training loss drops in the first 20 steps, then flattens; validation loss keeps sinking slowly.",
-    "check": "Validation loss rising at the end means the model starts memorising: a later checkpoint is not always better.",
-    "caption": "Training loss and validation (eval) loss of the base-1 run; learning rate and gradient norm are further down."
+    "check-label": "IF NOT",
+    "headline": "A13 · Read the curves",
+    "do": "Open the finished run's Curves tab\nWatch the validation (eval) loss",
+    "see": "Training loss drops in the first 20 steps, then flattens; eval loss sinks slowly.",
+    "check": "Eval loss rising late? The evaluation keeps the checkpoint that validates best."
   },
-  "speaker_notes": "Step A11. Loss measures how far the model's answers are from the labels; lower is better. Training loss falls fast in the first twenty steps as the model learns the answer format, then flattens. Validation loss is measured on questions the model does not train on, so it tells you whether it generalises. The learning rate warms up and then decays, as configured.",
+  "speaker_notes": "Step A13. Loss measures how far the model's answers are from the labels; lower is better. Training loss falls fast in the first twenty steps as the model learns the answer format, then flattens. Validation loss is measured on the 200 questions the model does not train on, so it tells you whether it generalises; if it rises at the end, the model starts memorising, which is why the evaluation keeps the checkpoint that does best on validation. Drag Smoothing to calm noisy lines; learning rate and gradient norm are further down.",
   "images": {
     "logo": "prismshadow-violet.png",
     "shot": "a-curves-en.png"

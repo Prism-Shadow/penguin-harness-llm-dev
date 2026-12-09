@@ -2,17 +2,16 @@
   "layout": "terminal",
   "copy": {
     "window": "you@my-gpu-server: ~",
-    "terminal": "$ git clone https://github.com/Prism-Shadow/penguin-harness-llm-dev\n$ cd penguin-harness-llm-dev\n$ ls router-lab/data/llamafactory\ndataset_info.json  router_test.json  router_train.json  router_val.json\n\n# One training row (alpaca format), shortened:\nid: mmlu_pro:11303\ninstruction: Rate how likely a small fast model is to answer this\n  question wrong. Reply with one number between 0 and 1.\ninput: A model of a proposed low-speed crop-dusting plane is to be\n  tested in a wind tunnel capable of maintaining velocities of\n  264 ft/s, using atmospheric a ...\noutput: 0.00",
+    "terminal": "$ git clone https://github.com/Prism-Shadow/penguin-harness-llm-dev\n$ cd penguin-harness-llm-dev\n$ ls router-lab/data/llamafactory\ndataset_info.json  router_test.json  router_test_50.json  router_train.json\nrouter_val.json\n\n# One training row (alpaca format), shortened:\nid: mmlu_pro:11303\ninstruction: Rate how likely a small fast model is to answer this\n  question wrong. Reply with one number between 0 and 1.\ninput: A model of a proposed low-speed crop-dusting plane is to be\n  tested in a wind tunnel capable of maintaining velocities of\n  264 ft/s, using atmospheric a ...\noutput: 0.00",
     "do-label": "DO THIS",
     "see-label": "YOU SHOULD SEE",
-    "check-label": "IF IT LOOKS DIFFERENT",
+    "check-label": "IF NOT",
     "headline": "B4 · Get the code and the data",
-    "do": "Clone the repository and go into it\nList the data folder\nOptionally, look at one training row",
-    "see": "Four files: router_train.json has 800 rows, router_val.json 200. Each row is an instruction, a question and the score as text.",
-    "check": "git: command not found? Install it with sudo apt install git, or download the ZIP from GitHub.",
-    "caption": "Real output, 3 seconds; the sample row is shortened."
+    "do": "Clone the repository and go into it\nList the data folder",
+    "see": "Training, validation and test files, and the 50-question router_test_50.",
+    "check": "git: command not found? Install it with sudo apt install git."
   },
-  "speaker_notes": "Step B4. The Agent works inside a folder you choose, its workspace, so first get the repository onto the server. The data folder holds the three splits and the dataset_info.json file that tells LlamaFactory how to read them. One row: an instruction, the question as input, and the score as the expected output.",
+  "speaker_notes": "Step B4. The Agent works inside a folder you choose, its workspace, so first get the repository onto the server. The data folder holds the training file (800 rows), the validation file (200), the test file (300), the 50-question smoke set router_test_50 that step B6 evaluates on, and dataset_info.json, which tells LlamaFactory how to read them. One row: an instruction, the question as input, and the score as the expected output.",
   "images": {
     "logo": "prismshadow-violet.png"
   }

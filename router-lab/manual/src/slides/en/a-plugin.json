@@ -1,0 +1,19 @@
+{
+  "layout": "step-big-prompt",
+  "copy": {
+    "do-label": "DO THIS",
+    "see-label": "YOU SHOULD SEE",
+    "check-label": "IF NOT",
+    "prompt-label": "TYPE THIS",
+    "headline": "A6 · Let that Agent install the LlamaFactory plugin",
+    "do": "Download the plugin .tgz\nChat with LlamaFactory Lab\nAttach it with +; send this",
+    "prompt": "This is the LlamaFactory plugin package (use-llamafactory). Install it into this machine's plugin library, then on yourself.",
+    "see": "A short report: in the server's library and on lf_lab.",
+    "check": "Not Import plugin → Link on the Plugins page: that installs on this computer."
+  },
+  "speaker_notes": "Step A6. The plugin adds the LlamaFactory workbench and the use-llamafactory Skill, and it has to be on the GPU server, where the training runs. The way that works is to hand the file to the Agent that lives there. On your own computer, download penguinharness-use-llamafactory-0.3.0.tgz from the Releases page of github.com/Prism-Shadow/penguin-harness-llm-dev. Start a new chat with LlamaFactory Lab, click + in the message box and pick the paperclip item to attach a file, or drag the file in; Upload image takes images only. Then send the message. The Agent unpacks the package on the server, installs it into the server's plugin library and adds it to itself: on a fresh Agent this took 71 steps, 1 minute 23 seconds and about four US cents of DeepSeek tokens, with no approval prompt. The LlamaFactory tab is there at once; the Skill is listed from the next conversation. Do not paste a GitHub link instead: the server then downloads the file itself, which was slow in our test and may fail on a network in mainland China. And do not use Import plugin → Link on the Plugins page while viewing the server: today it installs on this computer, not on the server. On the command line there is another way: on the GPU server, tar -xzf the .tgz, run penguin plugin install ./package (add --overwrite if another version is there), then create the Agent and pick use-llamafactory under Plugins; a bare .tgz path is refused.",
+  "images": {
+    "logo": "prismshadow-violet.png",
+    "shot": "a-machine-plugin-en.png"
+  }
+}

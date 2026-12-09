@@ -2,16 +2,16 @@
   "layout": "results",
   "copy": {
     "headline": "Reading the results",
-    "subhead": "Accuracy and cost on the 300 test questions, against sending everything to one model.",
+    "subhead": "The 300 test questions, read once at the threshold chosen on validation.",
     "number-1": "72.0%",
-    "label-1": "accuracy with the router; always hy4 gets 72.3%",
+    "label-1": "accuracy with the small model picking; always hy4 gets 72.3%",
     "number-2": "CNY 11.80",
     "label-2": "for the 300 questions: 20.1% less than always hy4",
     "number-3": "68.7%",
     "label-3": "of the questions still go to hy4",
     "footnote": "Oracle: hy4 exactly when hy4-flash's first try is wrong. Ceiling: the true labels used as scores. Source: router-lab/results/main.json."
   },
-  "speaker_notes": "How to read the results. Always using the cheap model costs almost nothing but loses 11.7 points. Always using the strong model is the accuracy to protect. The base-1 router stays 0.3 points below it while paying 20 percent less. The oracle and the ceiling are not real routers; they show how much room is left: a router that ranked difficulty perfectly would save more than half. AUC, in the last column of the full table, measures how well the scores rank hard above easy questions.",
+  "speaker_notes": "How to read the results. On the 200 validation questions, base-1's threshold came out at 0.127: the cheapest that kept validation accuracy within a point of always using hy4. Applied once to the 300 test questions, it sends 68.7 percent of them to hy4 and the rest to hy4-flash. Accuracy is 72.0 percent against 72.3 for always hy4, and the bill is CNY 11.80 instead of 14.76, 20.1 percent less. Always using the cheap model costs almost nothing but loses 11.7 points. The oracle and the ceiling are not real routers; they show how much room is left: a small model that ranked difficulty perfectly would save more than half. AUC, 0.699 for base-1, measures how well the scores rank hard above easy questions.",
   "images": {
     "logo": "prismshadow-violet.png"
   },
@@ -39,14 +39,14 @@
         "–"
       ],
       [
-        "Router base-1 (this manual's recipe)",
+        "Small model base-1 (this manual's recipe)",
         "72.0%",
         "−0.3 pt",
         "11.80",
         "20.1%"
       ],
       [
-        "Router, best of 14 runs on validation",
+        "Small model, best of 14 runs on validation",
         "70.7%",
         "−1.7 pt",
         "11.67",

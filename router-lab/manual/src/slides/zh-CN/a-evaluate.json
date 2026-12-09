@@ -1,15 +1,16 @@
 {
   "copy": {
     "do-label": "操作",
-    "check-label": "如果不一样",
+    "see-label": "你应该看到",
+    "check-label": "不一样？",
     "prompt-label": "输入这段话",
-    "headline": "A12 · 评估路由模型",
-    "do": "点新建对话，选 LlamaFactory Lab 这个 Agent，工作区选解压后的仓库目录\n发送下面这段话，把训练名称换成任务页里你的训练名称",
-    "prompt": "用 router-lab 的 04_evaluate.sh 和 router-lab/configs/train/base-1.yaml，评估我在 LlamaFactory 工作台里训练好的 qwen3.5-0.8b-full-router-base-1，只用 GPU 0。脚本只输出一行结果，请把它整理成节省费用的表格，并和 router-lab/results/main.json 里的 base-1 对比。",
-    "check": "Agent 请求运行某条命令时，先读一下；只涉及仓库或 /tmp 的就点允许。结果和第 {{page:your-run}} 页对比。",
-    "caption": "Agent 运行评估脚本，给出节省费用的表格，并分析与参考结果的差异。"
+    "headline": "A14 · 让 Agent 评估",
+    "do": "给 LlamaFactory Lab 新建对话，工作区选一个空文件夹\n发送下面这段话",
+    "prompt": "把 https://github.com/Prism-Shadow/penguin-harness-llm-dev 克隆到这里，再用 router-lab/scripts/04_evaluate.sh 和 router-lab/configs/train/base-1.yaml 评估我在工作台训练的 router-base-1，只用 GPU 0，并和 router-lab/results/main.json 里的 base-1 对比。",
+    "see": "结果整理成节省费用的表格，和参考结果并排。",
+    "check": "Agent 请求运行命令：只涉及仓库或 /tmp 的就点允许。"
   },
-  "speaker_notes": "第 A12 步。评估是仓库里的一个脚本，所以请 Agent 来运行。脚本先在 200 道验证题上给保存的各个检查点打分，留下最好的一个，在验证集上选好阈值，最后只看一次测试集。它只输出一行数字，所以我们请 Agent 整理成表格，并和参考结果放在一起。在我们这次运行里，Agent 先读了脚本，发现它会删掉其余检查点，于是先把检查点复制到别处，保住了工作台里的训练；中途它停下来一次，请求允许运行一条会删除临时目录的命令。整个过程约十分钟，花费约 0.2 元。",
+  "speaker_notes": "第 A14 步。评估是仓库里的一个脚本，所以让 Agent 取来仓库并运行它。脚本先在 200 道验证题上给保存的各个检查点打分，把最好的一个留作这次训练的模型、删掉其余的，在验证集上选好阈值，最后只看一次 300 道测试题。它只输出一行数字，所以我们请 Agent 整理成表格，并和参考结果放在一起。在我们这次运行里，Agent 先读了脚本，发现它会删掉其余检查点，于是先把检查点复制到别处，保住了工作台里的训练；中途它停下来一次，请求允许运行一条会删除临时目录的命令。整个过程约十分钟，花费约 0.2 元。结果请和第 {{page:your-run}} 页对比。用远程显卡服务器时，克隆和评估都在那台服务器上进行。",
   "images": {
     "shot": "a-evaluate-zh.png"
   }

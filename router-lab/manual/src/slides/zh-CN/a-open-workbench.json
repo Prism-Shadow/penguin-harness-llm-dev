@@ -2,15 +2,14 @@
   "copy": {
     "do-label": "操作",
     "see-label": "你应该看到",
-    "check-label": "如果不一样",
-    "headline": "A6 · 打开 LlamaFactory 工作台",
-    "do": "打开应用中心，点 LlamaFactory\n等卡片下方那一行检查完毕\n如果提示缺少什么，点让 AI 准备环境",
-    "see": "那一行列出你的显卡和 Docker 里的 LlamaFactory 镜像，开始训练按钮变成深色。",
-    "check": "准备环境要构建或下载 9 到 13 GB 的镜像，可能需要 15 分钟，请保持软件打开。",
-    "caption": "工作台：上方写想训练什么，卡片下方是机器检查。"
+    "check-label": "不一样？",
+    "headline": "A7 · 打开 LlamaFactory 工作台",
+    "do": "在 LlamaFactory Lab 的对话里打开右侧栏\n应用中心 → LlamaFactory\n选标着 my-gpu-server 的那个",
+    "see": "对话旁多出 LlamaFactory 页签：一个输入框，下方列出服务器的显卡和镜像。",
+    "check": "那一行提示缺东西？点让 AI 准备环境，大约要 15 分钟。"
   },
-  "speaker_notes": "第 A6 步。工作台每次打开都会检查机器：显卡、Docker，以及一个能在这些显卡上运行的 LlamaFactory 镜像。RTX 50 系列显卡用官方镜像太旧，Agent 会用插件自带的 Dockerfile 构建一个 CUDA 12.8 的镜像。点一次「让 AI 准备环境」然后等待；那一行显示出显卡和镜像，就可以开始了。",
+  "speaker_notes": "第 A7 步。从远程 Agent 的对话里打开工作台：对话标题栏里的「右侧栏」按钮会打开侧边面板，在它的应用中心里，标着 my-gpu-server 的 LlamaFactory 图标会在对话旁打开工作台页签。标着服务器名字的图标运行在服务器上；整页的应用中心里也有同一个图标。如果显卡就在这台电脑上，就在主菜单打开应用中心，点 LlamaFactory。工作台每次打开都会检查机器：显卡、Docker，以及一个能在这些显卡上运行的 LlamaFactory 镜像；输入框下方那一行会列出它们，这里是服务器上的两块 RTX 5090。缺少什么时，训练清单无法确认，那一行会说明缺什么，「让 AI 准备环境」会让 Agent 拉取或构建镜像；RTX 50 系列显卡用官方镜像太旧，它会用插件自带的 Dockerfile 构建一个 CUDA 12.8 的镜像。点一次然后保持软件打开，大约需要 15 分钟。在国内网络下，服务器拉取镜像可能需要配置 Docker 镜像加速，这一点我们没有测试。",
   "images": {
-    "shot": "a-workbench-zh.png"
+    "shot": "a-workbench-empty-zh.png"
   }
 }

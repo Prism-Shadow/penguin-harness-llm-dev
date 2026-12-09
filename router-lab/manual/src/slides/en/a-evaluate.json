@@ -1,16 +1,17 @@
 {
-  "layout": "step-prompt",
+  "layout": "step-big-prompt",
   "copy": {
     "do-label": "DO THIS",
-    "check-label": "IF IT LOOKS DIFFERENT",
+    "see-label": "YOU SHOULD SEE",
+    "check-label": "IF NOT",
     "prompt-label": "TYPE THIS",
-    "headline": "A12 · Evaluate the router",
-    "do": "Click New chat, choose the LlamaFactory Lab Agent, and pick the unzipped repository as the workspace\nSend the request below, with your run's name from Tasks",
-    "prompt": "Evaluate my workbench run qwen3.5-0.8b-full-router-base-1 with router-lab's 04_evaluate.sh and router-lab/configs/train/base-1.yaml, on GPU 0 only. The script prints one result line: turn it into the savings table and compare it with base-1 in router-lab/results/main.json.",
-    "check": "Asked to allow a command? Read it, and allow it if it only touches the repository or /tmp. Then compare with page {{page:your-run}}.",
-    "caption": "The Agent's savings table for our workbench run; this English view was asked to report the finished evaluation."
+    "headline": "A14 · Ask the Agent to evaluate",
+    "do": "New chat with LlamaFactory Lab in an empty folder\nSend the message below",
+    "prompt": "Clone https://github.com/Prism-Shadow/penguin-harness-llm-dev here. Then evaluate my workbench run router-base-1 with router-lab/scripts/04_evaluate.sh and router-lab/configs/train/base-1.yaml on GPU 0 only, and compare the result with base-1 in router-lab/results/main.json.",
+    "see": "The result as a savings table beside the reference.",
+    "check": "Asked to allow a command? Allow it if it only touches the repository or /tmp."
   },
-  "speaker_notes": "Step A12. Evaluation is a script in the repository, so we ask the Agent to run it. The script scores the saved checkpoints on the 200 checking questions, keeps the best one, picks the threshold there, and only then reads the test set once. It prints one line of numbers, so we ask for a table next to the reference. In our run the Agent first read the script, saw that it deletes the run's other checkpoints, and copied them aside so the workbench run stayed intact; it stopped once to ask permission for a command that removes a temporary folder. It took about ten minutes of work and cost about CNY 0.2.",
+  "speaker_notes": "Step A14. Evaluation is a script in the repository, so the Agent fetches the repository and runs it. The script scores the saved checkpoints on the 200 validation questions, keeps the best one as the run's model and removes the others, picks the threshold there, and only then reads the 300 test questions once. It prints one line of numbers, so we ask for a table beside the reference. In our run the Agent read the script first, saw that it deletes the other checkpoints and copied them aside so the workbench run stayed intact, and stopped once to ask permission for a command that removes a temporary folder. It took about ten minutes and cost about CNY 0.2. Compare your numbers with page {{page:your-run}}. With a remote GPU server, the clone and the evaluation run on that server.",
   "images": {
     "logo": "prismshadow-violet.png",
     "shot": "a-evaluate-en.png"
