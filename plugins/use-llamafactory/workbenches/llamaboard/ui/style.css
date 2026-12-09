@@ -1,12 +1,15 @@
 /* The workbench's own elements only; the components bring their own styles. Every colour is a
    token, and every gap a step of the host's space unit. */
-.lf-page {
+/* On the root, not the page: a dialog is portalled outside the page and spaces by the same steps. */
+:root {
   --lf-1: calc(var(--ui-space-unit, 0.25rem) * 1);
   --lf-2: calc(var(--ui-space-unit, 0.25rem) * 2);
   --lf-3: calc(var(--ui-space-unit, 0.25rem) * 3);
   --lf-4: calc(var(--ui-space-unit, 0.25rem) * 4);
   --lf-6: calc(var(--ui-space-unit, 0.25rem) * 6);
   --lf-8: calc(var(--ui-space-unit, 0.25rem) * 8);
+}
+.lf-page {
   max-width: 76rem;
   margin: 0 auto;
   padding: var(--lf-3) var(--lf-4) var(--lf-8);
@@ -114,14 +117,16 @@
 }
 .lf-link:focus-visible,
 .lf-model-chip:focus-visible,
-.lf-plan-card:focus-visible,
-.lf-more-toggle:focus-visible,
+.lf-card-pick:focus-visible,
+.lf-card-fold:focus-visible,
+.lf-card-folded:focus-visible,
+.lf-started-link:focus-visible,
 .lf-picker-row:focus-visible {
   outline: 2px solid var(--ui-accent);
   outline-offset: 2px;
 }
 
-/* The launch page: the prompt, the plan and Start, then 更多参数 */
+/* The launch page: the conversation, then the composer with the environment line under it */
 .lf-launch {
   display: flex;
   flex-direction: column;
@@ -129,13 +134,13 @@
   max-width: 52rem;
   margin: 0 auto;
 }
-.lf-hero {
+.lf-launch-head {
   display: flex;
   flex-direction: column;
   gap: var(--lf-3);
   padding-top: var(--lf-4);
 }
-.lf-prompt {
+.lf-composer {
   display: flex;
   flex-direction: column;
   gap: var(--lf-2);
@@ -189,162 +194,146 @@
   font-size: 0.875rem;
   line-height: 1.6;
 }
+/* The conversation with the Agent */
+.lf-thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lf-turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-3);
+}
+.lf-turn-user {
+  align-self: flex-end;
+  max-width: min(36rem, 85%);
+  padding: var(--lf-2) var(--lf-3);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+}
+.lf-turn-text {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lf-turn-ai {
+  display: flex;
+  gap: var(--lf-2);
+  align-items: flex-start;
+}
+.lf-turn-ai > .lf-summary-body {
+  flex: 1 1 auto;
+}
+.lf-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ui-fg-muted);
+  font-size: 0.8125rem;
+}
+.lf-step {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--lf-2);
+}
+.lf-step[data-last] {
+  color: var(--ui-fg);
+}
+.lf-step-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lf-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lf-2);
+}
+.lf-example {
+  padding: var(--lf-1) var(--lf-3);
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+  background: none;
+  color: var(--ui-fg-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+.lf-example:hover {
+  color: var(--ui-fg);
+  border-color: var(--ui-accent);
+}
+
+/* The work folder dialog */
+.lf-folder-dialog {
+  max-width: 40rem;
+}
+.lf-folder-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lf-folder-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--lf-2);
+  font-size: 0.875rem;
+}
+.lf-folder-row[data-current] {
+  padding: var(--lf-2) var(--lf-3);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+}
+.lf-folder-row > .lf-num {
+  flex: none;
+  white-space: nowrap;
+}
+.lf-folder-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lf-badge {
+  flex: none;
+  padding: 0 var(--lf-2);
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+  color: var(--ui-fg-muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.lf-dialog-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--lf-2);
+}
+
 .lf-summary-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--lf-3);
 }
-.lf-plan-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lf-3);
-}
-.lf-plan-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--lf-2);
-}
-.lf-plan {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-  grid-auto-flow: row dense;
-  gap: var(--lf-2);
-}
-.lf-plan-card {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: var(--lf-1);
-  padding: var(--lf-3);
-  border: 0;
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  color: var(--ui-fg);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.lf-plan-card:hover,
-.lf-plan-card[aria-expanded="true"] {
-  box-shadow: inset 0 0 0 1px var(--ui-line);
-}
-.lf-plan-card[aria-expanded="true"] {
-  box-shadow: inset 0 0 0 1px var(--ui-accent);
-}
-.lf-plan-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--lf-1);
-  color: var(--ui-fg-muted);
-  font-size: 0.75rem;
-}
-.lf-plan-mark {
-  display: inline-flex;
-  color: var(--ui-accent);
-}
-.lf-plan-value {
-  overflow: hidden;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.lf-plan-missing {
-  color: var(--ui-tone-attention-fg);
-}
-.lf-plan-editor {
-  display: flex;
-  grid-column: 1 / -1;
-  flex-direction: column;
-  gap: var(--lf-2);
-  padding: var(--lf-3);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-}
-.lf-plan-editor-foot {
-  display: flex;
-  justify-content: flex-end;
-}
 .lf-editor-pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   gap: var(--lf-3);
   align-items: end;
-}
-.lf-start-bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--lf-2) var(--lf-3);
-  padding: var(--lf-3) 0;
-  background: var(--ui-canvas);
-}
-.lf-start-why {
-  display: flex;
-  min-width: 0;
-  flex: 1 1 16rem;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--lf-2) var(--lf-3);
-  font-size: 0.8125rem;
-}
-.lf-start-reason {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--lf-2);
-}
-.lf-more {
-  display: flex;
-  flex-direction: column;
-}
-.lf-more-toggle {
-  display: inline-flex;
-  align-self: flex-start;
-  align-items: center;
-  gap: var(--lf-2);
-  padding: var(--lf-1) 0;
-  border: 0;
-  background: none;
-  color: var(--ui-fg);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.lf-more-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--lf-1);
-  font-weight: 400;
-}
-.lf-more-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lf-6);
-  padding-top: var(--lf-4);
-}
-.lf-yaml-title {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--ui-fg-muted);
-}
-.lf-form {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--lf-4) var(--lf-6);
-}
-.lf-field {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: var(--lf-2);
 }
 .lf-field-wide {
   grid-column: 1 / -1;
@@ -356,14 +345,227 @@
   border: 0;
   min-width: 0;
 }
-.lf-dataset-row {
+/* A run's checklist, inside the turn that drafted it: the look of A2UI's form block (a card in
+   the message, a title, compact rows), with a muted why under each value and ruled rows. */
+.lf-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-3);
+}
+.lf-card-title {
+  color: var(--ui-fg);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.lf-card-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lf-card-row {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: var(--lf-1) var(--lf-3);
+  align-items: baseline;
+  padding: var(--lf-2) 0;
+  border-top: 1px solid var(--ui-line);
+}
+.lf-card-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.lf-card-label {
+  color: var(--ui-fg-muted);
+  font-size: 0.8125rem;
+}
+.lf-card-control {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--lf-1);
+  max-width: 34rem;
+}
+.lf-card-value {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.lf-card-why,
+.lf-card-error {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.lf-card-why {
+  color: var(--ui-fg-muted);
+}
+.lf-card-error {
+  color: var(--ui-tone-danger-fg);
+}
+.lf-card-pick,
+.lf-card-fold,
+.lf-card-folded {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--lf-2);
+  padding: var(--lf-1) 0;
+  border: 0;
+  border-radius: var(--ui-radius-md);
+  background: none;
+  color: var(--ui-fg);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+.lf-card-pick {
+  display: flex;
+  width: 100%;
+  padding: var(--lf-1) var(--lf-2);
+  box-shadow: inset 0 0 0 1px var(--ui-line);
+}
+.lf-card-pick:hover {
+  background: var(--ui-surface);
+}
+.lf-card-fold,
+.lf-card-folded {
+  color: var(--ui-fg-muted);
+  font-size: 0.8125rem;
+}
+.lf-card-fold:hover,
+.lf-card-folded:hover {
+  color: var(--ui-fg);
+}
+.lf-card-title.lf-card-fold {
+  font-weight: 500;
+}
+.lf-card-folded {
+  max-width: 100%;
+}
+.lf-card-yaml {
+  padding-top: var(--lf-2);
+}
+.lf-card-pre {
+  min-height: 0;
+  max-height: 24rem;
+}
+.lf-card-problems {
+  color: var(--ui-tone-danger-fg);
+  font-size: 0.8125rem;
+}
+.lf-card-problems ul {
+  margin: var(--lf-1) 0 0;
+  padding-left: var(--lf-4);
+}
+.lf-card-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: var(--lf-2) var(--lf-3);
+}
+.lf-card-note {
+  flex: 1 1 14rem;
+  font-size: 0.75rem;
+}
+/* 「已开始训练 <run>」: the link to the run's task */
+.lf-started {
+  display: flex;
+  align-items: center;
+  gap: var(--lf-2);
+  margin: 0;
+  color: var(--ui-tone-success-fg);
+  font-size: 0.875rem;
+}
+.lf-started-link {
+  color: var(--ui-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lf-turn-local {
+  display: flex;
+  flex-direction: column;
   gap: var(--lf-2);
 }
-.lf-dataset-row .lf-grow {
-  min-width: 12rem;
+/* The environment, one quiet line under the composer */
+.lf-env {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-2);
+}
+.lf-env-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lf-2) var(--lf-3);
+  color: var(--ui-fg-muted);
+  font-size: 0.8125rem;
+}
+/* The dataset picker: a small file tree of two folders */
+.lf-tree,
+.lf-tree-files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lf-tree {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-1);
+}
+.lf-tree-files {
+  padding-left: var(--lf-6);
+}
+.lf-tree-folder,
+.lf-tree-file {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: var(--lf-2);
+  padding: var(--lf-1) var(--lf-2);
+  border: 0;
+  border-radius: var(--ui-radius-md);
+  background: none;
+  color: var(--ui-fg);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+.lf-tree-folder {
+  font-weight: 500;
+}
+.lf-tree-folder:hover,
+.lf-tree-file:hover {
+  background: var(--ui-surface);
+}
+.lf-tree-file[data-picked] {
+  background: color-mix(in srgb, var(--ui-accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
+}
+.lf-tree-folder:focus-visible,
+.lf-tree-file:focus-visible,
+.lf-example:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+.lf-tree-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lf-tree-flag {
+  display: inline-flex;
+  color: var(--ui-fg-muted);
+}
+.lf-tree-empty {
+  padding: var(--lf-1) var(--lf-2);
+  line-height: 1.5;
+}
+.lf-tree-foot {
+  padding: var(--lf-1) 0 0;
 }
 .lf-upload {
   position: relative;
@@ -676,7 +878,6 @@
   .lf-page {
     padding-inline: var(--lf-3);
   }
-  .lf-form,
   .lf-charts {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -689,23 +890,11 @@
   .lf-col-started {
     display: none;
   }
-  .lf-start-bar > button {
+  /* At dock width a checklist row stacks: the label over its value, control and why. */
+  .lf-card-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lf-card-foot > button {
     flex: 1 1 100%;
-  }
-  /* At dock width a plan card is one line: what on the left, the choice on the right. */
-  .lf-plan-card {
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--lf-3);
-    padding: var(--lf-2) var(--lf-3);
-  }
-  .lf-plan-label {
-    flex: none;
-  }
-  .lf-plan-value {
-    min-width: 0;
-    font-size: 0.875rem;
-    text-align: right;
   }
 }

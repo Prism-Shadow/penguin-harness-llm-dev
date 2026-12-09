@@ -18,7 +18,7 @@ import type { RunActions } from "./run-actions.js";
 import { RunProgress, RunStatusIcon } from "./run-progress.js";
 import type { ChatModel } from "./sdk.js";
 import type { Strings } from "./strings.js";
-import type { RunSummary } from "./types.js";
+import type { EnvReport, RunSummary } from "./types.js";
 
 export function TaskDetail({
   s,
@@ -27,6 +27,9 @@ export function TaskDetail({
   go,
   actions,
   model,
+  env,
+  home,
+  onStarted,
 }: {
   s: Strings;
   runs: RunSummary[];
@@ -34,6 +37,10 @@ export function TaskDetail({
   go: (place: Place) => void;
   actions: RunActions;
   model: ChatModel | null;
+  env: EnvReport | null;
+  home: string | null;
+  /** A run started from a failure's fix. */
+  onStarted: () => void;
 }) {
   const run = runs.find((r) => r.name === place.run);
   const back = (
@@ -96,7 +103,7 @@ export function TaskDetail({
         </div>
         {run.step !== null || run.status === "running" || run.status === "queued" ? <RunProgress s={s} run={run} wide /> : null}
       </header>
-      {run.status === "failed" ? <FailureView s={s} run={run} go={go} model={model} /> : null}
+      {run.status === "failed" ? <FailureView s={s} run={run} runs={runs} env={env} home={home} go={go} model={model} onStarted={onStarted} /> : null}
       <Tabs items={tabs.map((key) => ({ key, label: s.detail.tabs[key] }))} active={tab} onChange={(next) => go({ ...place, tab: next })} />
       <div>{body}</div>
     </div>

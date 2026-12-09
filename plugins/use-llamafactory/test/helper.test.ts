@@ -2,35 +2,44 @@
  * The Skill's helper, `scripts/lf.mjs`, against a fake PenguinHarness server.
  *
  * Given a Session's injected server URL, token, Project and Agent,
- * when the Agent asks for the runs root or watches a run,
+ * when the Agent asks for the runs root, registers a dataset, starts a run the user confirmed or
+ * watches one,
  * then the helper reads the workbench's routes with the token in a header only — never printing
- * it — and its exit code says how the run ended.
+ * it — and its exit code says how the run ended, or that a launch was refused.
  */
 import { spawn } from "node:child_process";
+import fs from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { FORM_YAML as YAML, tempDir } from "./helpers.js";
 
 const HELPER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../skills/use-llamafactory/scripts/lf.mjs");
 const TOKEN = "test-token-0123456789abcdef";
 const PREFIX = "/api/projects/proj1/agents/agent1/workbenches/llamaboard/api";
 
-type Route = (url: string) => { status: number; body: unknown };
+type Route = (url: string, method: string, body: string) => { status: number; body: unknown };
 
 const servers: http.Server[] = [];
 afterEach(async () => {
   await Promise.all(servers.splice(0).map((s) => new Promise((resolve) => s.close(resolve))));
 });
 
-async function fakeServer(route: Route): Promise<{ url: string; seen: { url: string; auth: string | undefined }[] }> {
-  const seen: { url: string; auth: string | undefined }[] = [];
+async function fakeServer(route: Route): Promise<{ url: string; seen: { url: string; auth: string | undefined; method?: string; body?: string }[] }> {
+  const seen: { url: string; auth: string | undefined; method?: string; body?: string }[] = [];
   const server = http.createServer((req, res) => {
-    seen.push({ url: req.url ?? "", auth: req.headers.authorization });
-    const { status, body } = route(req.url ?? "");
-    res.writeHead(status, { "content-type": "application/json" });
-    res.end(JSON.stringify(body));
+    let text = "";
+    req.setEncoding("utf8");
+    req.on("data", (chunk) => (text += chunk));
+    req.on("end", () => {
+      const method = req.method ?? "GET";
+      seen.push(method === "GET" ? { url: req.url ?? "", auth: req.headers.authorization } : { url: req.url ?? "", auth: req.headers.authorization, method, body: text });
+      const { status, body } = route(req.url ?? "", method, text);
+      res.writeHead(status, { "content-type": "application/json" });
+      res.end(JSON.stringify(body));
+    });
   });
   servers.push(server);
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -122,5 +131,58 @@ describe("the helper", () => {
     const { code, err } = await run(["paths"], {});
     expect(code).toBe(2);
     expect(err).toContain("PENGUIN_API_URL");
+  });
+
+  it("registers a file the Agent put in the datasets folder, and says why when the workbench refuses", async () => {
+    const server = await fakeServer((url, method, body) => {
+      if (url !== `${PREFIX}/datasets/register` || method !== "POST") return { status: 404, body: {} };
+      const { file } = JSON.parse(body) as { file: string };
+      return file === "router_train.jsonl"
+        ? { status: 201, body: { name: "router", format: "alpaca", rows: 800, samples: [] } }
+        : { status: 400, body: { error: { code: "register_no_file", message: "There is no such regular file in the datasets folder (a link is not followed)." } } };
+    });
+    const ok = await run(["register", "router_train.jsonl", "router"], sessionEnv(server.url));
+    expect(ok.code).toBe(0);
+    expect(ok.out.trim()).toBe("Registered router: alpaca, 800 rows.");
+    expect(server.seen[0]).toEqual({ url: `${PREFIX}/datasets/register`, auth: `Bearer ${TOKEN}`, method: "POST", body: JSON.stringify({ file: "router_train.jsonl", name: "router" }) });
+
+    const refused = await run(["register", "missing.jsonl"], sessionEnv(server.url));
+    expect(refused.code).toBe(1);
+    expect(refused.err).toContain("no such regular file");
+    expect(refused.out + refused.err).not.toContain(TOKEN);
+  });
+
+  it("starts a run the user confirmed from a config file, on the first free GPU, and prints its task link", async () => {
+    const server = await fakeServer((url, method) => {
+      if (url === `${PREFIX}/env` && method === "GET") return { status: 200, body: { gpus: [{ index: 0, run: "busy-run", external: false }, { index: 1, run: null, external: false }] } };
+      if (url === `${PREFIX}/runs` && method === "POST") {
+        return { status: 201, body: { run: { name: "router-lora", status: "running" }, link: "/app/proj1/agent1/llamaboard/main?at=%2Ftasks%2Frouter-lora" } };
+      }
+      return { status: 404, body: {} };
+    });
+    const file = path.join(tempDir(), "router.yaml");
+    fs.writeFileSync(file, YAML);
+    const { code, out } = await run(["launch", file, "--name", "router-lora"], sessionEnv(server.url));
+    expect(code).toBe(0);
+    expect(out).toContain("Started router-lora: /app/proj1/agent1/llamaboard/main?at=%2Ftasks%2Frouter-lora");
+    expect(server.seen.at(-1)).toEqual({ url: `${PREFIX}/runs`, auth: `Bearer ${TOKEN}`, method: "POST", body: JSON.stringify({ name: "router-lora", yaml: YAML, gpus: [1] }) });
+  });
+
+  it("says why a launch was refused, problem by problem, and exits 1", async () => {
+    const server = await fakeServer((url, method) =>
+      url === `${PREFIX}/runs` && method === "POST"
+        ? { status: 400, body: { error: { code: "config_refused", message: "The run was not started: see problems." }, problems: [{ code: "run_exists", value: "router-lora" }, { code: "model_id", key: "model_name_or_path", line: 2 }] } }
+        : { status: 404, body: {} },
+    );
+    const file = path.join(tempDir(), "router.yaml");
+    fs.writeFileSync(file, YAML);
+    const { code, out, err } = await run(["launch", file, "--name", "router-lora", "--gpus", "0,1"], sessionEnv(server.url));
+    expect(code).toBe(1);
+    expect(out).not.toContain("Started");
+    expect(err).toContain("Not started: The run was not started: see problems.");
+    expect(err).toContain("a run named router-lora already exists: use a new name");
+    expect(err).toContain("line 2: model_name_or_path must be a Hugging Face id");
+    expect(JSON.parse(server.seen[0]!.body!)).toMatchObject({ name: "router-lora", gpus: [0, 1] });
+    expect((await run(["launch", file], sessionEnv(server.url))).code).toBe(2);
   });
 });

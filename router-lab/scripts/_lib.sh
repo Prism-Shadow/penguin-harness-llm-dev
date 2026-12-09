@@ -4,14 +4,23 @@
 #   HF_HOME=~/.cache/huggingface  where LlamaFactory's own download keeps Qwen/Qwen3.5-0.8B
 #   HF_ENDPOINT, HTTPS_PROXY      passed to the container when set (a mirror, a proxy)
 #   HF_HUB_OFFLINE=1              use the cached model only (no network from the container)
+#   TEST_SET=router_test          the test set to score and evaluate: router_test (300 questions) or
+#                                 router_test_50 (the 50-question smoke set; see subset_test.sh)
 set -euo pipefail
 PROJECT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GPU="${GPU:-0}"
 IMAGE="${IMAGE:-llamafactory:router-lab}"
 HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}"
+TEST_SET="${TEST_SET:-router_test}"
 
 # The pipeline CLI, from the project's own locked environment.
 rl() { uv run --project "$PROJECT" --frozen router-lab "$@"; }
+
+# A config's default work directory: work/<name>, or work/<name>.<test set> for a subset, so the
+# two never share a prepared job.
+work_dir() { # <config name>
+  if [ "$TEST_SET" = router_test ]; then echo "$PROJECT/work/$1"; else echo "$PROJECT/work/$1.$TEST_SET"; fi
+}
 
 # A command in the LlamaFactory image, as this user, with the run at /work/run and the job at
 # /work/job, and the Hugging Face cache at /hf.

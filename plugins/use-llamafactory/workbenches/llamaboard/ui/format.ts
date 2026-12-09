@@ -50,3 +50,10 @@ export function when(iso: string | null, lang: "zh" | "en"): string {
   const t = Date.parse(iso);
   return Number.isFinite(t) ? new Date(t).toLocaleString(lang === "zh" ? "zh-CN" : "en-US") : DASH;
 }
+
+/** A path under the home folder written as ~/…, the way a terminal shows it. */
+export function tildify(p: string, home: string | null): string {
+  if (home === null || home === "" || home === "/") return p;
+  if (p === home) return "~";
+  return p.startsWith(`${home}/`) ? `~${p.slice(home.length)}` : p;
+}

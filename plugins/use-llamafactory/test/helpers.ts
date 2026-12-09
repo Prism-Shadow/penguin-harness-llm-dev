@@ -1,7 +1,8 @@
 /**
  * The workbench's handler as the page and the Skill's helper call it, assembled the way its
- * index.ts does — over a temp data folder, with one fake per boundary: the computer
- * (./fake-machine.ts), the host (./fake-host.ts), a clock and timers the test moves.
+ * index.ts does — over a temp data folder (the default work folder) and a temp home folder, with
+ * one fake per boundary: the computer (./fake-machine.ts), the host (./fake-host.ts), a clock and
+ * timers the test moves.
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -15,6 +16,8 @@ import { Machine } from "../workbenches/llamaboard/lib/machine.js";
 import { createApi } from "../workbenches/llamaboard/lib/routes.js";
 import { Runs } from "../workbenches/llamaboard/lib/runs.js";
 import { StateStore } from "../workbenches/llamaboard/lib/state.js";
+import { taskLink } from "../workbenches/llamaboard/lib/task-link.js";
+import { perFolder, WorkFolder } from "../workbenches/llamaboard/lib/work-folder.js";
 import { FakeHost } from "./fake-host.js";
 import { FakeMachine } from "./fake-machine.js";
 
@@ -76,6 +79,9 @@ export const FORM_YAML = [
 
 export class Studio {
   readonly dataDir: string;
+  /** The home folder the work folder rules see: a temp folder. */
+  readonly home: string;
+  /** The default work folder's runs, datasets and drafts folders. */
   readonly runsRoot: string;
   readonly datasetsDir: string;
   readonly draftsDir: string;
@@ -88,9 +94,11 @@ export class Studio {
   environment!: Environment;
   api!: ReturnType<typeof createApi>;
   assists!: Assists;
+  folder!: WorkFolder;
 
-  constructor(o: { machine?: FakeMachine; host?: FakeHost; env?: NodeJS.ProcessEnv; dataDir?: string } = {}) {
-    this.dataDir = o.dataDir ?? tempDir();
+  constructor(o: { machine?: FakeMachine; host?: FakeHost; env?: NodeJS.ProcessEnv; dataDir?: string; home?: string } = {}) {
+    this.home = o.home ?? tempDir("lf-home-");
+    this.dataDir = o.dataDir ?? path.join(this.home, ".penguin", "llamaboard");
     this.runsRoot = path.join(this.dataDir, "runs");
     this.datasetsDir = path.join(this.dataDir, "datasets");
     this.draftsDir = path.join(this.dataDir, "drafts");
@@ -108,14 +116,16 @@ export class Studio {
     const now = () => this.clock;
     const store = new StateStore(this.host);
     const machine = new Machine(this.machine, now);
+    this.folder = new WorkFolder({ store, defaultRoot: this.dataDir, home: this.home, now, log: (m) => this.host.log(m), busy: () => this.runner.busy() || this.assists.busy() });
+    const places = () => this.folder.places();
     this.environment = new Environment({ exec: this.machine, machine, store, env: this.env, now, probeUrl: async () => true });
     this.runner = new JobRunner({
       exec: this.machine,
       machine,
       environment: this.environment,
       store,
-      runsRoot: this.runsRoot,
-      datasetsDir: this.datasetsDir,
+      places,
+      defaultRoot: this.dataDir,
       hfCache: () => this.environment.hfHome() ?? path.join(this.dataDir, "machine", "hf"),
       env: this.env,
       user: { uid: 1002, gid: 1002 },
@@ -130,20 +140,22 @@ export class Studio {
       },
       sleep: async () => undefined,
     });
-    const runs = new Runs(this.runsRoot, now);
-    const datasets = new Datasets(this.datasetsDir);
+    const runsIn = perFolder((root) => new Runs(root, now));
+    const datasetsIn = perFolder((dir) => new Datasets(dir));
+    const runs = () => runsIn(places().runsRoot);
+    const datasets = () => datasetsIn(places().datasetsDir);
     this.assists = new Assists({
       host: this.host,
       store,
-      places: { runsRoot: this.runsRoot, datasetsDir: this.datasetsDir, draftsDir: this.draftsDir },
+      places,
       env: () => this.environment.report(this.runner.holders()),
-      datasets: () => ({ builtin: BUILTIN_DATASETS, user: datasets.list() }),
-      runNames: () => new Set(runs.names()),
+      datasets: () => ({ builtin: BUILTIN_DATASETS, user: datasets().list() }),
+      runNames: () => new Set(runs().names()),
       now,
       sleep: async () => undefined,
       log: (m) => this.host.log(m),
     });
-    this.api = createApi({ runsRoot: this.runsRoot, datasetsDir: this.datasetsDir, runs, runner: this.runner, environment: this.environment, datasets, assists: this.assists });
+    this.api = createApi({ folder: this.folder, runs, datasets, runner: this.runner, environment: this.environment, assists: this.assists, link: (run) => taskLink(this.dataDir, run) });
     this.assists.resume();
     const runner = this.runner;
     const assists = this.assists;
@@ -215,6 +227,10 @@ export class Studio {
 
   post(route: string, body: unknown = {}): Promise<Reply> {
     return this.call("POST", route, { body });
+  }
+
+  put(route: string, body: unknown = {}): Promise<Reply> {
+    return this.call("PUT", route, { body });
   }
 
   /** Starts a run from the launch form. */

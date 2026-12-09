@@ -1,12 +1,15 @@
 /**
  * The datasets a run may read: a few of LlamaFactory's own demo datasets (inside its Docker
- * image), and the user's under the workbench's datasets folder, `<dataDir>/datasets/`, with its
- * own `dataset_info.json` — the registry LlamaFactory reads a dataset by name from.
+ * image), and the user's under the work folder's datasets folder, `<work folder>/datasets/`,
+ * with its own `dataset_info.json` — the registry LlamaFactory reads a dataset by name from.
  *
- * A file uploaded from the launch form is detected as alpaca, ShareGPT, OpenAI messages,
- * preference pairs or plain text, counted, written into the folder and registered with the
- * columns that format needs. Files the Agent puts there show up too; one it did not register is
- * registered when a run first uses it. Nothing here reads outside the folder or through a link.
+ * The usual way in is the Agent: asked from the launch page's conversation, it fetches or
+ * prepares the data, writes the file into the folder and registers it (`register`, which the
+ * Skill's helper calls). A file uploaded from the launch form takes the same path: detected as
+ * alpaca, ShareGPT, OpenAI messages, preference pairs or plain text, counted, written into the
+ * folder and registered with the columns that format needs. A file the Agent left unregistered
+ * shows up too, and is registered when a run first uses it. Nothing here reads outside the
+ * folder or through a link.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -28,12 +31,12 @@ const SAMPLE_CAP = 200;
 
 /** LlamaFactory's demo datasets the form offers (its `data/` folder, `/app/data` in the image). */
 export const BUILTIN_DATASETS: readonly DatasetInfo[] = [
-  { name: "alpaca_en_demo", source: "builtin", format: "alpaca", rows: 1000, stages: ["sft"] },
-  { name: "alpaca_zh_demo", source: "builtin", format: "alpaca", rows: 1000, stages: ["sft"] },
-  { name: "identity", source: "builtin", format: "alpaca", rows: 91, stages: ["sft"] },
-  { name: "dpo_en_demo", source: "builtin", format: "preference", rows: 300, stages: ["dpo"] },
-  { name: "dpo_zh_demo", source: "builtin", format: "preference", rows: 300, stages: ["dpo"] },
-  { name: "c4_demo", source: "builtin", format: "text", rows: 300, stages: ["pt"] },
+  { name: "alpaca_en_demo", source: "builtin", file: null, format: "alpaca", rows: 1000, stages: ["sft"] },
+  { name: "alpaca_zh_demo", source: "builtin", file: null, format: "alpaca", rows: 1000, stages: ["sft"] },
+  { name: "identity", source: "builtin", file: null, format: "alpaca", rows: 91, stages: ["sft"] },
+  { name: "dpo_en_demo", source: "builtin", file: null, format: "preference", rows: 300, stages: ["dpo"] },
+  { name: "dpo_zh_demo", source: "builtin", file: null, format: "preference", rows: 300, stages: ["dpo"] },
+  { name: "c4_demo", source: "builtin", file: null, format: "text", rows: 300, stages: ["pt"] },
 ];
 
 const STAGES: Record<DatasetFormat, string[]> = {
@@ -44,7 +47,7 @@ const STAGES: Record<DatasetFormat, string[]> = {
   text: ["pt"],
 };
 
-export type UploadError = "too_large" | "bad_name" | "not_json" | "empty" | "unknown_format";
+export type UploadError = "too_large" | "bad_name" | "not_json" | "empty" | "unknown_format" | "no_file" | "name_taken";
 
 export class DatasetError extends Error {
   constructor(readonly code: UploadError) {
@@ -226,9 +229,9 @@ export class Datasets {
         if (facts === null) continue;
         registeredFiles.add(file);
         const format = facts.format;
-        out.push({ name, source: "user", format, rows: facts.rows, stages: format ? STAGES[format] : ["sft"] });
+        out.push({ name, source: "user", file, format, rows: facts.rows, stages: format ? STAGES[format] : ["sft"] });
       } else if (typeof entry.hf_hub_url === "string") {
-        out.push({ name, source: "user", format: null, rows: null, stages: entry.ranking === true ? ["dpo"] : ["sft"] });
+        out.push({ name, source: "user", file: null, format: null, rows: null, stages: entry.ranking === true ? ["dpo"] : ["sft"] });
       }
     }
     const taken = new Set(out.map((d) => d.name));
@@ -238,7 +241,7 @@ export class Datasets {
       if (!NAME.test(name) || taken.has(name)) continue;
       const facts = this.read(file);
       if (facts === null || facts.format === null) continue;
-      out.push({ name, source: "user", format: facts.format, rows: facts.rows, stages: STAGES[facts.format], unregistered: true });
+      out.push({ name, source: "user", file, format: facts.format, rows: facts.rows, stages: STAGES[facts.format], unregistered: true });
     }
     return out;
   }
@@ -259,6 +262,27 @@ export class Datasets {
       info[d.name] = { file_name: file, ...facts.entry };
     }
     writeWhole(this.dir, INFO_FILE, `${JSON.stringify(info, null, 2)}\n`);
+  }
+
+  /**
+   * Registers a file already in the folder — one the Agent put there — under `name` (its file
+   * name without the extension by default): its format is told from its rows and its entry
+   * written with the columns that format needs, as an upload's is. An entry of that name for
+   * this file is replaced; a name another file holds is refused.
+   */
+  register(fileName: string, name?: string): DatasetPreview {
+    if (path.basename(fileName) !== fileName || !/\.jsonl?$/i.test(fileName) || fileName === INFO_FILE) throw new DatasetError("bad_name");
+    const wanted = name ?? fileName.replace(/\.jsonl?$/i, "");
+    if (!NAME.test(wanted)) throw new DatasetError("bad_name");
+    const facts = this.read(fileName);
+    if (facts === null) throw new DatasetError("no_file");
+    if (facts.format === null || facts.entry === null) throw new DatasetError("unknown_format");
+    const info = this.info();
+    const held = info[wanted];
+    if (held !== undefined && held.file_name !== fileName) throw new DatasetError("name_taken");
+    info[wanted] = { file_name: fileName, ...facts.entry };
+    writeWhole(this.dir, INFO_FILE, `${JSON.stringify(info, null, 2)}\n`);
+    return { name: wanted, format: facts.format, rows: facts.rows ?? facts.samples.length, samples: facts.samples };
   }
 
   preview(name: string): DatasetPreview | null {

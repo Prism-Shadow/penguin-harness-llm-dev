@@ -1,9 +1,23 @@
 #!/usr/bin/env node
 // The use-llamafactory Skill's helper. Two halves:
 //
-// - Workbench reads, through the LlamaFactory workbench's API with this Session's injected server
+// - The workbench, through the LlamaFactory workbench's API with this Session's injected server
 //   URL, token, Project and Agent (the token goes in a header only and is never printed):
-//     node lf.mjs paths                   {"runsRoot": "..."}: where every run's output_dir goes
+//     node lf.mjs paths                   {"workDir", "runsRoot", "datasetsDir", "draftsDir"}: the
+//                                         work folder the user chose, where every run's output_dir
+//                                         goes and where datasets go
+//     node lf.mjs datasets                the datasets a run can use: LlamaFactory's demos and the
+//                                         user's, with their files, formats and row counts
+//     node lf.mjs register <file> [name]  registers a .json / .jsonl file you put directly in the
+//                                         datasets folder: the workbench detects its format, counts
+//                                         its rows and writes its dataset_info.json entry
+//     node lf.mjs launch <config.yaml> --name <run> [--gpus 0,1]
+//                                         starts a run the user confirmed, through the workbench:
+//                                         it checks the config as its own launch page does, writes
+//                                         it as the run's config.yaml and starts it (or queues it for
+//                                         its GPUs). Prints "Started <run>: <link to its task page>",
+//                                         or why it was refused and exits 1. Without --gpus: the
+//                                         first GPU the workbench sees free
 //     node lf.mjs runs                    every run: status, step, loss, best eval loss
 //     node lf.mjs run <run>               one run's summary
 //     node lf.mjs log <run> [lines=60]    the end of its running_log.txt
@@ -18,6 +32,7 @@
 //
 // LF_AGENT reaches another Agent's workbench, LF_WORKBENCH another workbench id.
 import { spawnSync } from "node:child_process";
+import fs from "node:fs";
 import http from "node:http";
 import https from "node:https";
 
@@ -40,14 +55,16 @@ function apiPrefix() {
 
 const redact = (text) => (env.PENGUIN_API_TOKEN ? text.replaceAll(env.PENGUIN_API_TOKEN, "[redacted]") : text);
 
-function get(route) {
+function request(method, route, body) {
   const { base, token, path } = apiPrefix();
   const url = new URL(path + route, base);
+  const payload = body === undefined ? null : JSON.stringify(body);
+  const headers = { authorization: `Bearer ${token}`, ...(payload !== null ? { "content-type": "application/json" } : {}) };
   return new Promise((resolve, reject) => {
     // Straight to the injected server: a shell proxy must not carry loopback requests.
     const req = (url.protocol === "https:" ? https : http).request(
       url,
-      { method: "GET", headers: { authorization: `Bearer ${token}` }, timeout: 30000 },
+      { method, headers, timeout: 30000 },
       (res) => {
         let text = "";
         res.setEncoding("utf8");
@@ -63,14 +80,21 @@ function get(route) {
         });
       },
     );
-    req.on("timeout", () => req.destroy(new Error(`GET ${route} timed out`)));
+    req.on("timeout", () => req.destroy(new Error(`${method} ${route} timed out`)));
     req.on("error", reject);
-    req.end();
+    req.end(payload ?? undefined);
   });
 }
 
 async function getOk(route) {
-  const { status, json } = await get(route);
+  return ok(await request("GET", route));
+}
+
+async function postOk(route, body) {
+  return ok(await request("POST", route, body));
+}
+
+function ok({ status, json }) {
   if (status < 200 || status >= 300) {
     const message = json?.error?.message ?? `HTTP ${status}`;
     if (status === 404 && json?.error?.code !== "no_such_run")
@@ -134,6 +158,80 @@ async function watch(run, minutes) {
   }
 }
 
+/** A refused launch's problems, one line each, in words the Agent can act on. */
+function problemLine(p) {
+  const at = p.line !== undefined ? `line ${p.line}: ` : "";
+  const what = {
+    syntax: "not a flat `key: value` line",
+    nested: "lists and nested settings are not supported: flat `key: value` lines only",
+    duplicate: `${p.key} is set twice`,
+    anchor: "anchors, aliases and tags are not supported",
+    escape: "use single quotes instead of backslash escapes",
+    multi_doc: "one YAML document only",
+    too_large: "the YAML is too long",
+    missing: `${p.key} is missing`,
+    nothing_to_do: "set do_train: true",
+    path_value: `${p.key} may not name a path outside the run`,
+    model_id: "model_name_or_path must be a Hugging Face id such as Qwen/Qwen3.5-0.8B",
+    dataset_dir: "dataset_dir must be the datasets folder from `paths` (or <datasets>), or <builtin> / /app/data for the Docker image's demos",
+    builtin_needs_docker: "the demo datasets come with the Docker image, and runs here do not start in Docker",
+    unknown_dataset: `${p.value} is not registered in the datasets folder (register it first)`,
+    bad_run_name: "the run name may hold letters, digits, '.', '_' and '-' only",
+    run_exists: `a run named ${p.value} already exists: use a new name`,
+    no_gpu: "no GPU given",
+    unknown_gpu: `GPU ${p.value} is not on this machine`,
+    not_ready: `this machine cannot start runs yet (${p.value ?? "see the workbench"})`,
+  }[p.code];
+  return `  - ${at}${what ?? p.code}`;
+}
+
+/** `--name <run> --gpus 0,1` out of the arguments after the config file. */
+function launchArgs(args) {
+  const out = { name: null, gpus: null };
+  for (let i = 0; i < args.length; i++) {
+    const flag = args[i];
+    const value = args[i + 1];
+    if ((flag === "--name" || flag === "--gpus") && value !== undefined) {
+      if (flag === "--name") out.name = value;
+      else out.gpus = value.split(",").filter((g) => g.trim() !== "").map((g) => Number(g.trim()));
+      i++;
+    } else return null;
+  }
+  return out.name !== null && (out.gpus === null || out.gpus.every((g) => Number.isInteger(g) && g >= 0)) ? out : null;
+}
+
+async function launch(file, args) {
+  const opts = launchArgs(args);
+  if (opts === null) {
+    console.error("usage: node lf.mjs launch <config.yaml> --name <run> [--gpus 0,1]");
+    return 2;
+  }
+  let yaml;
+  try {
+    yaml = fs.readFileSync(file, "utf8");
+  } catch (error) {
+    console.error(`Could not read ${file}: ${error instanceof Error ? error.message : String(error)}`);
+    return 2;
+  }
+  let gpus = opts.gpus;
+  if (gpus === null) {
+    const env = await getOk("/env");
+    const free = env.gpus.find((g) => g.run === null && !g.external) ?? env.gpus[0];
+    gpus = free === undefined ? [] : [free.index];
+  }
+  const { status, json } = await request("POST", "/runs", { name: opts.name, yaml, gpus });
+  if (status === 201) {
+    const run = json.run;
+    const where = json.link ? `: ${json.link}` : " (open it in the LlamaFactory tab's task list)";
+    console.log(`Started ${run.name}${where}`);
+    console.log(`${run.status} on GPU ${gpus.join(", ")}`);
+    return 0;
+  }
+  console.error(`Not started: ${json?.error?.message ?? `HTTP ${status}`}`);
+  for (const p of json?.problems ?? []) console.error(problemLine(p));
+  return 1;
+}
+
 function sh(cmd, args, timeout = 20000) {
   const r = spawnSync(cmd, args, { encoding: "utf8", timeout });
   return r.error || r.status !== 0 ? null : r.stdout.trim();
@@ -188,9 +286,21 @@ function check() {
   );
 }
 
-const [cmd, a, b] = process.argv.slice(2);
+const [cmd, a, b, ...more] = process.argv.slice(2);
 try {
   if (cmd === "paths") console.log(JSON.stringify(await getOk("/paths"), null, 2));
+  else if (cmd === "datasets") {
+    const { builtin, user, datasetsDir } = await getOk("/datasets");
+    const row = (d) => `  ${d.name}${d.file ? ` (${d.file})` : ""}: ${[d.format ?? "format unknown", d.rows !== null ? `${d.rows} rows` : null, `for ${d.stages.join("/")}`, d.unregistered ? "not registered yet" : null].filter(Boolean).join(", ")}`;
+    console.log(`LlamaFactory demos (dataset_dir: <builtin> in the workbench, /app/data in its Docker image):`);
+    console.log(builtin.length > 0 ? builtin.map(row).join("\n") : "  none here (they come with the Docker image)");
+    console.log(`The user's datasets (${datasetsDir ?? "the datasets folder"}):`);
+    console.log(user.length > 0 ? user.map(row).join("\n") : "  none yet");
+  } else if (cmd === "register" && a) {
+    const got = await postOk("/datasets/register", b ? { file: a, name: b } : { file: a });
+    console.log(`Registered ${got.name}: ${got.format}, ${got.rows} rows.`);
+  }
+  else if (cmd === "launch" && a) process.exitCode = await launch(a, [b, ...more].filter((x) => x !== undefined));
   else if (cmd === "runs") {
     const { runs } = await getOk("/runs");
     if (runs.length === 0) console.log("No runs yet.");
@@ -208,7 +318,9 @@ try {
   }
   else if (cmd === "check") check();
   else {
-    console.error("usage: node lf.mjs paths | runs | run <run> | log <run> [lines] | watch <run> [minutes] | check");
+    console.error(
+      "usage: node lf.mjs paths | datasets | register <file> [name] | launch <config.yaml> --name <run> [--gpus 0,1] | runs | run <run> | log <run> [lines] | watch <run> [minutes] | check",
+    );
     process.exitCode = 2;
   }
 } catch (error) {

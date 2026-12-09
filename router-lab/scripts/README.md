@@ -11,16 +11,41 @@ gateway, and drives the reproduction. The scripts in this directory wrap it with
 | `01_answer.sh <run>` | L2 | asks both tiers and records answers and cost, about CNY 80; `DRY_RUN=1` prints the calls and the cost estimate only |
 | `02_label.sh <run>` | L2 | labels, splits, LlamaFactory files and outcomes (`configs/data/label.yaml`) |
 | `03_train.sh <config>` | L1 | the same as `reproduce_train.sh` |
-| `04_evaluate.sh <config> <output_dir>` | L1 | keeps the best checkpoint by validation AUC, scores validation and test, evaluates |
+| `04_evaluate.sh <config> <output_dir> [work]` | L1 | keeps the best checkpoint by validation AUC, scores validation and test, evaluates; prints one JSON line (the rerun beside the committed numbers) |
 | `05_serve.sh <config> <output_dir> <threshold>` | – | the scorer and the routing gateway; answers are paid calls |
 | `reproduce_tables.sh` | L0 | rebuilds `results/` from the released predictions, byte for byte |
-| `reproduce_train.sh <config>` | L1 | retrains one config in the LlamaFactory image and compares with `results/sweep.json` |
+| `reproduce_train.sh <config> [work]` | L1 | retrains one config in the LlamaFactory image and compares with `results/sweep.json` |
+| `subset_test.sh [size] [seed]` | L0 | draws the smoke test set from the 300 test questions (default 50, seed 0: `router_test_50`), byte for byte |
 
 ```sh
 uv run --project router-lab router-lab <command> ...
 ```
 
 Python 3.11 or newer; the dependencies are pinned in `pyproject.toml` and `uv.lock`.
+
+The L1 scripts read their settings from the environment (`_lib.sh`): `GPU` (default 0), `IMAGE`,
+`HF_HOME`, `HF_ENDPOINT`, `HTTPS_PROXY`, `HF_HUB_OFFLINE`, and `TEST_SET`.
+
+## The smoke test set: `TEST_SET=router_test_50`
+
+`04_evaluate.sh` and `reproduce_train.sh` score and evaluate the 300 test questions (`router_test`)
+by default. With `TEST_SET=router_test_50` they score and evaluate only the 50 questions of the smoke
+set instead, and compare with the committed numbers for the same 50 (`results/test_50.json`):
+
+```sh
+TEST_SET=router_test_50 GPU=1 router-lab/scripts/04_evaluate.sh router-lab/configs/train/base-1.yaml <output_dir>
+```
+
+- The threshold is still tuned on the 200 validation questions, so it is the same for both test sets.
+- The default work directory becomes `work/<config name>.router_test_50`, so a job prepared for one
+  test set is never reused for the other. `repro collect` refuses a work directory prepared for
+  another test set.
+- The subset follows the strata the 300 were drawn by: difficulty label, strong-tier correctness
+  and source. A table with those three as rows (label, correctness) and columns (source) is rounded
+  to 50 by controlled rounding: each row, source and cell gets the floor or the ceiling of its
+  proportional share. Within a cell the questions are taken in a seeded shuffle of their ids.
+- It is a smoke set: its 95% intervals are about 2.7 times as wide as the 300's
+  (`results/test_50.md`, rebuilt by `reproduce_tables.sh`).
 
 ## Tiers and providers
 
@@ -59,8 +84,9 @@ skips finished work.
 | `serve --port P --router-url U --key-file K [--cheap-model tokendance/hy4-flash@none] [--strong-model tokendance/hy4] [--threshold 0.5] [--host 127.0.0.1] [--router-model router] [--strong-cost-ratio R]` | The routing gateway. |
 | `answer --run R --budget-cny B --dry-run [--price-reference answers.jsonl]` | The plan's calls and their cost: the worst case the budget guard reserves against, and the expected figure at the mean recorded cost per call. Reads no key and sends nothing. |
 | `derive --run R --config C` | Writes the derived training copies a training config's `# router-lab:` header names (another target, rare labels repeated) beside the run's splits. |
-| `tables [--project .]` | Rebuilds `results/metrics/`, the main and sweep tables and the figure from `results/predictions/` (L0). |
-| `repro prepare\|collect\|report --config C --work W [--checkpoint O]` | The steps of `reproduce_train.sh` and `04_evaluate.sh` around the LlamaFactory image (L1). |
+| `tables [--project .]` | Rebuilds `results/metrics/`, the main and sweep tables, the figure and the smoke-set tables (`results/test_50.{json,md}`) from `results/predictions/` (L0). |
+| `repro prepare\|collect\|report --config C --work W [--checkpoint O] [--test-set router_test]` | The steps of `reproduce_train.sh` and `04_evaluate.sh` around the LlamaFactory image (L1); `--test-set router_test_50` scores and evaluates the smoke set. |
+| `subset --run R [--size 50] [--seed 0] [--of router_test] [--name N]` | Draws a stratified subset of a test set: `llamafactory/<N>.json` with its `dataset_info.json` entry, `outcomes_<N without router_>.jsonl` and `subset_<N without router_>.json`. `N` defaults to `<of>_<size>`. |
 | `config-args C` | Prints a `configs/` YAML mapping as command-line flags, for the scripts. |
 
 TokenDance allows 10 concurrent requests per user, so keep `--concurrency` at 8 or below for its
@@ -82,6 +108,9 @@ models. DeepSeek accepts 32 or more.
 - `evaluate`: `out`, `threshold`, `threshold_from`, `n`, `auc`, `savings_cny`, `savings_pct`,
   `accuracy_delta_vs_strong`, `strong_share`, and `accuracy` / `cost_cny` per policy.
 - `regrade`: `calls`, `changed_to_correct`, `changed_to_wrong`.
+- `subset`: `name`, `size`, `seed`, `strata`, `label_mix`, `strong_mix`, `source_mix`, `files`.
+- `repro report`: `run`, `test_set`, `n`, `rerun`, `committed` (the same run on the same test set) and
+  `deviation`.
 - `serve`:
   - one `progress` event with `stage: "listening"`, `url` and `tiers` once it accepts requests;
   - a `log` event per request (tier, mode, score and costs, but never the question or a key);
@@ -101,6 +130,7 @@ models. DeepSeek accepts 32 or more.
 | `labeled.jsonl` | `{id, source, cheap_correct, strong_correct, difficulty, split, excluded_reason?}` |
 | `llamafactory/` | `dataset_info.json` and `router_{train,val,test}.json` (alpaca rows plus an `id`). |
 | `outcomes_test.jsonl`, `outcomes_val.jsonl` | `{id, source, cheap: {correct, cost_cny}, strong: {correct, cost_cny}}`, at list prices. |
+| `llamafactory/router_test_50.json`, `outcomes_test_50.jsonl`, `subset_test_50.json` | A subset of the test set (`subset`): its LlamaFactory rows and outcomes, in the full set's order, and the record of the draw (`seed`, `strata`, `allocation`, the label, strong and source mixes against the full set's, every cell, both tiers' accuracy, `ids`). |
 | `stats.json` | Per-source and per-tier statistics: accuracy, reasoning and completion tokens, truncation, format misses, tariffs. Also the label histogram, splits, spend (paid and list, per provider), the data gates, `strong_to_cheap_cost_ratio`, and the spend projection. |
 | `predictions/<name>.jsonl` | `{id, score}`; may hold val and test ids together. |
 | `metrics/<name>.json` | Policies (`all_cheap`, `all_strong`, `routed`, `oracle`, `random`), savings, AUC, the threshold sweep, a per-source table, the tuning record, and the `tiers`. |

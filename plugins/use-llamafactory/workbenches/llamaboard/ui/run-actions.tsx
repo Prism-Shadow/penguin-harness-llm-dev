@@ -58,7 +58,7 @@ export function useRunActions(s: Strings, o: { go: (place: Place) => void; onCha
   return {
     stop: (run: string) => setPending({ kind: "stop", run }),
     remove: (run: string) => setPending({ kind: "delete", run }),
-    retrain: (run: string) => o.go({ view: "new", from: run, draft: null }),
+    retrain: (run: string) => o.go({ view: "new", from: run }),
     modal,
   };
 }

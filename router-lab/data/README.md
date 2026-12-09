@@ -58,13 +58,16 @@ tiers is real:
 | `labeled.jsonl` | `{id, source, cheap_correct, strong_correct, difficulty, split, excluded_reason?}`. |
 | `llamafactory/` | `dataset_info.json` and `router_train.json` / `router_val.json` / `router_test.json` (alpaca: `instruction`, `input`, `output`, plus `id`). |
 | `outcomes_test.jsonl`, `outcomes_val.jsonl` | `{id, source, cheap: {correct, cost_cny}, strong: {correct, cost_cny}}`, which `evaluate` replays. |
+| `llamafactory/router_test_50.json`, `outcomes_test_50.jsonl`, `subset_test_50.json` | The smoke set: 50 of the 300 test items, their outcomes, and the record of the draw (seed, strata, mixes, ids). |
 | `stats.json` | Per-source and per-tier statistics, label histogram, splits, gates, spend. |
 | `../results/predictions/{zero,one,labels}/` | The trivial predictors; `../results/metrics/` holds their evaluations (rebuilt by `scripts/reproduce_tables.sh`). |
 | `answer.json`, `collect.json` | The answering and sampling settings. |
 | `../results/pilots/*/stats.json` | The three 150-question pilots behind the choice of tiers (below). |
 
 `router-lab label --run router-lab/data --val-frac 0.2` reproduces `labeled.jsonl`, the LlamaFactory
-files, the outcomes and `stats.json` exactly. The test split does not depend on `--val-frac`.
+files, the outcomes and `stats.json` exactly. The test split does not depend on `--val-frac`. `label`
+writes `dataset_info.json` without the smoke set; `router-lab/scripts/subset_test.sh` then adds it
+back and rewrites the smoke set's files byte for byte.
 
 ## Why these tiers: three pilots on the same 150 questions
 
@@ -117,6 +120,12 @@ that is counted as unreadable and wrong.
   hy4-flash correct count).
 - **Train:** 800.
 - **Excluded:** 250 both-wrong items. 200 of them are outside every split, and 50 are in test.
+- **Smoke set:** `router_test_50`, 50 of the 300 test items for runs that only check the pipeline
+  (the lab manual's command-line route). `scripts/subset_test.sh` draws it with seed 0 from the
+  test split's own strata (difficulty, hy4 correct, source), by controlled rounding: labels
+  27 / 4 / 4 / 15, hy4 right on 36 (72.0% against 72.3%), and per source aime2025 1, bigmath 10,
+  math500 5, mmlu_pro 8, supergpqa 15, webinstruct 11. It is not a second test split: the 95%
+  intervals of numbers on it are about 2.7 times as wide as on the 300 (`../results/test_50.md`).
 
 | Split | 0.00 | 0.33 | 0.67 | 1.00 | Total |
 | --- | --- | --- | --- | --- | --- |

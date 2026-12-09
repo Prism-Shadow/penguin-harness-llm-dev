@@ -143,9 +143,9 @@ export interface RunLog {
   truncated: boolean;
 }
 
-/** A config the launch form opens with: a run's own, under a new name (Retrain), or an AI draft. */
+/** A config a checklist opens with: an AI draft, or a run's own under a new name (Retrain). */
 export interface LaunchDraft {
-  /** The YAML as the form edits it: no output_dir, `<datasets>` / `<builtin>` for dataset_dir. */
+  /** The YAML as the checklist edits it: no output_dir, `<datasets>` / `<builtin>` for dataset_dir. */
   yaml: string;
   name: string;
   gpus: number[];
@@ -221,6 +221,8 @@ export type DatasetFormat = "alpaca" | "sharegpt" | "openai" | "preference" | "t
 export interface DatasetInfo {
   name: string;
   source: "builtin" | "user";
+  /** The file in the datasets folder (a user dataset), or null: a built-in, or a Hugging Face dataset. */
+  file: string | null;
   format: DatasetFormat | null;
   /** Rows, when known. */
   rows: number | null;
@@ -250,6 +252,124 @@ export interface AssistView {
   createdAt: string;
   answer: string | null;
   error: string | null;
+  /** configure: what the user asked, in their words. */
+  request: string | null;
+  /** configure: the conversation it belongs to — the id of its first assist (its own id for the first). */
+  thread: string | null;
+  /** The run the user started by confirming this assist's checklist; one confirm, one run. */
+  started: AssistStarted | null;
+}
+
+/** The run a confirmed checklist started, and when. */
+export interface AssistStarted {
+  run: string;
+  at: string;
+}
+
+/** A started run as the page shows it: with the Web App address of its task page, when there is one. */
+export interface StartedRun extends AssistStarted {
+  link: string | null;
+}
+
+/** The checklist rows an assist explains, each with one plain line of why. */
+export type WhyKey = "model" | "dataset" | "method" | "learning_rate" | "length" | "lora_rank" | "batch" | "gpu" | "name";
+export type DraftWhy = Partial<Record<WhyKey, string>>;
+
+/** What an assist drafted, as its checklist shows it. */
+export interface DraftCard {
+  /** The config, run name and GPUs; null when the turn wrote none (a question, a failure, still running). */
+  draft: LaunchDraft | null;
+  /** What the Agent wrote for the user once the turn ended: plain words, no paths. */
+  summary: string | null;
+  why: DraftWhy;
+  /** How long the run should take, in the Agent's words: 「约 3 分钟」, "about 3 min". */
+  estimate: string | null;
+  /** What the handler finds wrong with the draft now. */
+  problems: Problem[];
+  /**
+   * The checklist as the Agent wrote it, so a row the user changed says so instead of keeping a
+   * reason given for another value; null when the turn wrote none. Equal to `draft` until a run
+   * started from an edited checklist.
+   */
+  suggested: LaunchDraft | null;
+  /** The run its checklist started; its card is then read-only and shows what started. */
+  started: StartedRun | null;
+}
+
+/** What `GET /assists/<id>` answers. */
+export interface AssistDetail extends DraftCard {
+  assist: AssistView;
+}
+
+/** One turn of a launch-page conversation, as the page shows it, with its checklist. */
+export interface ThreadTurn extends DraftCard {
+  id: string;
+  status: "running" | "completed" | "failed";
+  request: string | null;
+  error: string | null;
+  createdAt: string;
+}
+
+/** What starting a run answers (`POST /runs`, `POST /assists/<id>/confirm`). */
+export interface RunStarted {
+  run: RunSummary;
+  /** The Web App address of the run's task page; null when the workbench cannot tell it. */
+  link: string | null;
+}
+
+/** Why a work folder was refused; the page words it from `code`. */
+export type WorkFolderProblemCode =
+  | "not_absolute"
+  | "dot_segments"
+  | "link"
+  | "not_dir"
+  | "system"
+  | "nested"
+  | "unwritable"
+  | "confirm_needed"
+  | "busy";
+
+export interface WorkFolderProblem {
+  code: WorkFolderProblemCode;
+  /** The path it is about: the link, the file in the way, the real path to use instead. */
+  value?: string;
+}
+
+/** One folder the workbench used, with how many runs it holds. */
+export interface WorkFolderEntry {
+  path: string;
+  isDefault: boolean;
+  /** Runs under its runs/ folder; null when it is no longer there. */
+  runs: number | null;
+}
+
+/** What `GET /settings` answers about the work folder. */
+export interface WorkFolderView {
+  /** The folder in effect: its runs/, datasets/ and drafts/ hold everything the workbench keeps. */
+  path: string;
+  isDefault: boolean;
+  defaultPath: string;
+  /** The home folder of this computer's user, so the page can write a path under it as ~/…. */
+  home: string;
+  runs: number;
+  /** Folders used before (the default among them when it is not in effect), newest first. */
+  recent: WorkFolderEntry[];
+  /** It cannot change now: a run is queued or running, or an AI assist is working. */
+  locked: boolean;
+  /** The chosen folder no longer holds up (removed, or a link now): the default is in effect. */
+  fellBack: string | null;
+}
+
+/** What checking a folder before using it answers. */
+export interface WorkFolderCheck {
+  /** The folder as it would be saved (a leading ~ expanded, a trailing slash dropped). */
+  path: string;
+  problems: WorkFolderProblem[];
+  /** It lies outside the home folder and the default folder: the user must confirm it. */
+  needsConfirm: boolean;
+  exists: boolean;
+  /** Runs already under its runs/ folder. */
+  runs: number;
 }
 
 export interface ApiErrorBody {

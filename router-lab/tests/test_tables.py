@@ -2,7 +2,7 @@
 
 - Rebuilding every metrics file, table and the figure in a copy of the project gives files
   identical to the committed ones.
-- The README's main and sweep tables are the committed results tables, verbatim.
+- The README's main, sweep and smoke-set tables are the committed results tables, verbatim.
 - The reference point on test is the cheapest threshold reaching always-strong accuracy.
 """
 
@@ -36,7 +36,7 @@ def test_rebuilding_the_results_gives_the_committed_files(tmp_path: Path) -> Non
 
 def test_the_readme_quotes_the_results_tables() -> None:
     readme = (PROJECT / "README.md").read_text()
-    for table in ("main.md", "sweep.md"):
+    for table in ("main.md", "sweep.md", "test_50.md"):
         assert (PROJECT / "results" / table).read_text().strip() in readme, table
 
 

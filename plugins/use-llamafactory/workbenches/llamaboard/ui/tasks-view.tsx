@@ -38,7 +38,7 @@ export function TasksView({
         title={s.tasks.emptyTitle}
         description={s.tasks.emptyBody}
         action={
-          <Button variant="primary" onClick={() => go({ view: "new", from: null, draft: null })} leading={<GlyphIcon d={ICONS.plus} />}>
+          <Button variant="primary" onClick={() => go({ view: "new", from: null })} leading={<GlyphIcon d={ICONS.plus} />}>
             {s.tasks.newRun}
           </Button>
         }
@@ -52,7 +52,7 @@ export function TasksView({
     <div className="lf-stack">
       <div className="lf-toolbar">
         <span className="lf-muted">{s.tasks.count(runs.length)}</span>
-        <Button variant="primary" onClick={() => go({ view: "new", from: null, draft: null })} leading={<GlyphIcon d={ICONS.plus} />}>
+        <Button variant="primary" onClick={() => go({ view: "new", from: null })} leading={<GlyphIcon d={ICONS.plus} />}>
           {s.tasks.newRun}
         </Button>
       </div>

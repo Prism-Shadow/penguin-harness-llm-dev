@@ -4,6 +4,9 @@
  * with a Stop button; once it ends, what the caller makes of its result — the summary the Agent
  * wrote for the user, never its raw final message. The handler stays the record: the page polls
  * it while the assist runs and re-reads it on the Session's `task_end`.
+ *
+ * The reader also keeps the last few steps the Agent took — each tool call with the plain
+ * description the Agent gave it — for the launch page's conversation to show as they happen.
  */
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -13,17 +16,40 @@ import { usePoll } from "./hooks.js";
 import { loadSdk } from "./sdk.js";
 import type { SessionReader } from "./sdk.js";
 import type { Strings } from "./strings.js";
-import type { AssistView, LaunchDraft, Problem } from "./types.js";
+import type { AssistDetail } from "./types.js";
 
-export interface AssistResult {
-  assist: AssistView;
-  draft: LaunchDraft | null;
-  /** What the Agent wrote for the user: plain words, no paths. */
-  summary: string | null;
-  problems: Problem[];
+/** An assist as the handler answers it: its state, and the checklist it drafted (summary, why, problems, the run it started). */
+export type AssistResult = AssistDetail;
+
+export type ToolKind = "command" | "read" | "write" | "search" | "other";
+
+/** One step the Agent took: the kind of tool, and what it said it was doing (or the file it touched). */
+export interface AgentStep {
+  key: string;
+  kind: ToolKind;
+  text: string;
 }
 
-type ToolKind = "command" | "read" | "write" | "search" | "other";
+const MAX_STEPS = 6;
+const STEP_TEXT_CAP = 160;
+
+/** What a tool call says about itself: its `description`, else a title, a query or a file's name. */
+function stepText(args: unknown): string {
+  let v: unknown = args;
+  if (typeof v === "string") {
+    try {
+      v = JSON.parse(v) as unknown;
+    } catch {
+      return "";
+    }
+  }
+  if (typeof v !== "object" || v === null) return "";
+  const a = v as Record<string, unknown>;
+  const pick = [a.description, a.title, a.query, a.url].find((x): x is string => typeof x === "string" && x.trim() !== "");
+  const file = [a.path, a.file_path, a.filePath].find((x): x is string => typeof x === "string" && x !== "");
+  const text = (pick ?? (file !== undefined ? file.split(/[\\/]/).pop() ?? "" : "")).replace(/\s+/g, " ").trim();
+  return text.length > STEP_TEXT_CAP ? `${text.slice(0, STEP_TEXT_CAP - 1)}…` : text;
+}
 
 function toolKind(name: string): ToolKind {
   if (/exec|shell|bash|command|terminal/i.test(name)) return "command";
@@ -48,6 +74,8 @@ export function useAssist(id: string | null, onSettled?: (result: AssistResult) 
   useEffect(() => setPollMs(ended ? 0 : 3000), [ended]);
   const sessionId = result?.assist.sessionId ?? null;
   const [activity, setActivity] = useState<ToolKind | "thinking" | null>(null);
+  const [steps, setSteps] = useState<AgentStep[]>([]);
+  useEffect(() => setSteps([]), [id]);
   const reader = useRef<SessionReader | null>(null);
   const settledFor = useRef<string | null>(null);
   const onSettledRef = useRef(onSettled);
@@ -60,19 +88,27 @@ export function useAssist(id: string | null, onSettled?: (result: AssistResult) 
     const open = async () => {
       const sdk = await loadSdk();
       if (sdk === null || closed || document.hidden) return;
-      const r = sdk.followSession(sessionId, { tailLimit: 1 });
+      // Enough of the tail to show the last few steps again after a reload.
+      const r = sdk.followSession(sessionId, { tailLimit: 200 });
       reader.current = r;
       r.on("event", ({ record }) => {
         if (record.origin !== undefined && record.origin !== null) return;
         const p = record.payload;
         if (p.type === "request_begin" || p.type === "partial_thinking") setActivity("thinking");
         else if (p.type === "tool_call") {
-          setActivity(toolKind(typeof p.name === "string" ? p.name : ""));
+          const kind = toolKind(typeof p.name === "string" ? p.name : "");
+          setActivity(kind);
+          const key = typeof p.tool_call_id === "string" ? p.tool_call_id : `${Date.now()}-${Math.random()}`;
+          const step = { key, kind, text: stepText(p.arguments) };
+          setSteps((prev) => (prev.some((x) => x.key === key) ? prev : [...prev, step].slice(-MAX_STEPS)));
         } else if (p.type === "task_end") {
           refresh();
         }
       });
-      r.on("reset", () => setActivity(null));
+      r.on("reset", () => {
+        setActivity(null);
+        setSteps([]);
+      });
     };
     const close = () => {
       reader.current?.close();
@@ -104,7 +140,7 @@ export function useAssist(id: string | null, onSettled?: (result: AssistResult) 
     refresh();
   };
 
-  return { result, activity, stop, refresh };
+  return { result, activity, steps, stop, refresh };
 }
 
 export function AssistPanel({

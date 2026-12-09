@@ -27,9 +27,12 @@ const CONFIG = [
 ].join("\n");
 
 describe("the paths route", () => {
-  it("names the runs root and the datasets folder, so the Agent never works a path out itself", async () => {
+  it("names the work folder and its runs, datasets and drafts folders, so the Agent never works a path out itself", async () => {
     const runs = new Studio();
-    expect(await runs.get("/paths")).toEqual({ status: 200, body: { runsRoot: runs.runsRoot, datasetsDir: runs.datasetsDir } });
+    expect(await runs.get("/paths")).toEqual({
+      status: 200,
+      body: { workDir: runs.dataDir, runsRoot: runs.runsRoot, datasetsDir: runs.datasetsDir, draftsDir: runs.draftsDir },
+    });
   });
 });
 

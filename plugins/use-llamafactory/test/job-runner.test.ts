@@ -218,9 +218,10 @@ describe("deleting and retraining", () => {
     expect((await st.get("/runs")).body.runs).toEqual([]);
   });
 
-  it("opens Retrain with the run's config as the form edits it, under the next free name and on its GPUs", async () => {
+  it("opens Retrain with the run's config as the checklist edits it, under the next free name and on its GPUs", async () => {
     const st = await new Studio().ready();
     await st.launch("qwen-lora", [1]);
+    expect((await st.get("/runs/qwen-lora/retrain")).body).toMatchObject({ name: "qwen-lora-2", gpus: [1] });
     st.dir("qwen-lora-2");
     const draft = (await st.get("/runs/qwen-lora/retrain")).body;
     expect(draft.name).toBe("qwen-lora-3");
