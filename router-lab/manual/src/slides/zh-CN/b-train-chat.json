@@ -8,7 +8,7 @@
     "headline": "B5 · 让 Agent 训练",
     "do": "在仓库目录里开始和 lf 对话\n用几句话描述这次训练",
     "see": "每次工具调用一行，然后是进度，最后是损失和训练目录。",
-    "check": "图中只训练 30 步；正式结果请让它按 base-1 原样训练，约 5 分钟。"
+    "check": "图中只训练 30 步；正式结果请让它按 base-1 原样训练，约 10 分钟。"
   },
   "speaker_notes": "第 B5 步，路径 B 的核心：用大白话描述训练，Agent 借助 LlamaFactory 这个 Skill 完成工作。它会读配方、检查机器、写配置、在你指定的显卡上用 Docker 启动 LlamaFactory，并一直跟到结束。为了让验证更快，我们只要了 30 步：在一块 RTX 5090 上训练 73 秒，这一轮 14 次工具调用、花费 0.081 元。要得到正式结果，就让它按 router-lab 的 base-1 配方原样训练。你也可以用中文提问，Agent 会用你的语言回答。关掉对话或断开 SSH，训练照样继续：penguin session ls 列出对话，penguin chat --resume 可以接着聊。"
 }

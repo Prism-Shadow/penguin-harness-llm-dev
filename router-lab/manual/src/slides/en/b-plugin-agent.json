@@ -2,16 +2,16 @@
   "layout": "terminal",
   "copy": {
     "window": "you@my-gpu-server: ~",
-    "terminal": "$ penguin plugin install \\\n    https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/\\\nuse-llamafactory-v0.2.0/penguinharness-use-llamafactory-0.2.0.tgz\nInstalled @penguinharness/use-llamafactory 0.2.0.\nIt is in the plugin library: install it on an agent from the Plugins page\n  (Install on Agent).\n\n$ penguin agent create --agent-id lf --name LlamaFactory \\\n    --plugins use-llamafactory\nAgent lf created in project default_project.\n\n$ ls ~/.penguin/data/projects/default_project/agents/lf/agent_state/skills\nuse-llamafactory",
+    "terminal": "$ penguin plugin install \\\n    https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/\\\nuse-llamafactory-v0.3.0/penguinharness-use-llamafactory-0.3.0.tgz\nInstalled @penguinharness/use-llamafactory 0.3.0.\nIt is in the plugin library: install it on an agent from the Plugins page\n  (Install on Agent).\n\n$ penguin agent create --agent-id lf --name LlamaFactory \\\n    --plugins use-llamafactory\nAgent lf created in project default_project.\n\n$ ls ~/.penguin/data/projects/default_project/agents/lf/agent_state/skills\nuse-llamafactory",
     "do-label": "DO THIS",
     "see-label": "YOU SHOULD SEE",
     "check-label": "IF NOT",
     "headline": "B3 · Add the plugin and create the Agent",
     "do": "Install the plugin from its Release link\nCreate the Agent lf with the plugin",
-    "see": "Installed … 0.2.0, then Agent lf created; it has the use-llamafactory Skill.",
+    "see": "Installed … 0.3.0, then Agent lf created; it has the use-llamafactory Skill.",
     "check": "The download fails (China network)? See page {{page:trouble-b}}."
   },
-  "speaker_notes": "Step B3. The server downloads the plugin from the link itself, so it needs to reach GitHub; ours took 3 seconds. Take the newest use-llamafactory release from the repository's Releases page: the commands are the same, only the version in the link changes. If GitHub is blocked, download the .tgz on another computer, copy it to the server, unpack it with tar -xzf and install the ./package folder instead. Then create the Agent with the plugin: on the command line a plugin is given when the Agent is created, so do both in this order. The Agent id lf is what you will chat with.",
+  "speaker_notes": "Step B3. The server downloads the plugin from the link itself, so it needs to reach GitHub; ours took 2 seconds (PenguinHarness 0.2.21, use-llamafactory 0.3.0). Take the newest use-llamafactory release from the repository's Releases page: the commands are the same, only the version in the link changes. If GitHub is blocked, download the .tgz on another computer, copy it to the server, unpack it with tar -xzf and install the ./package folder instead. Then create the Agent with the plugin: on the command line a plugin is given when the Agent is created, so do both in this order. The Agent id lf is what you will chat with.",
   "images": {
     "logo": "prismshadow-violet.png"
   }

@@ -13,7 +13,7 @@
     "step-2-note": "Training runs on the GPU and makes no API calls.",
     "step-3-label": "TIME",
     "step-3-title": "About an hour the first time",
-    "step-3": "Setup: 30 to 60 minutes, mostly downloads\nOne training run: about 5 minutes\nOne evaluation: a few minutes",
+    "step-3": "Setup: 30 to 60 minutes, mostly downloads\nOne training run: about 10 minutes\nOne evaluation: a few minutes",
     "step-3-note": "What is downloaded: the next page.",
     "footnote": "No GPU? router-lab/scripts/reproduce_tables.sh rebuilds every result table from the stored data, on any computer."
   },
