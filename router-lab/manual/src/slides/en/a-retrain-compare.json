@@ -9,7 +9,7 @@
     "see": "Both runs on the same charts.",
     "check": "Compare only runs trained on the same data."
   },
-  "speaker_notes": "Step A15. This is how you experiment: change one thing, retrain, compare. Retrain opens New run on a turn of its own with the old run's checklist under a new name, router-base-1-2, so only your change differs; confirm it as in step A10. On the same charts you see that the higher learning rate drops the training loss faster but ends with a higher validation loss than base-1. To compare the evaluations too, ask the Agent in the chat of step A14: Evaluate router-base-1-2 the same way and put its table beside router-base-1's.",
+  "speaker_notes": "Step A15. This is how you experiment: change one thing, retrain, compare. Retrain opens New run on a turn of its own with the old run's checklist under a new name, router-base-2, so only your change differs; confirm it as in step A10. On the same charts you see that the higher learning rate drops the training loss faster but ends with a higher validation loss than router-base-1, 0.170 against 0.168, and it is less steady: its training loss spikes once, near step 57. To compare the evaluations too, ask the Agent in the chat of step A14: Evaluate router-base-2 the same way and put its table beside router-base-1's.",
   "images": {
     "logo": "prismshadow-violet.png",
     "shot": "a-compare-en.png"

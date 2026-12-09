@@ -1,14 +1,14 @@
 {
   "copy": {
     "window": "you@my-gpu-server: ~",
-    "terminal": "$ penguin plugin install \\\n    https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/\\\nuse-llamafactory-v0.2.0/penguinharness-use-llamafactory-0.2.0.tgz\nInstalled @penguinharness/use-llamafactory 0.2.0.\nIt is in the plugin library: install it on an agent from the Plugins page\n  (Install on Agent).\n\n$ penguin agent create --agent-id lf --name LlamaFactory \\\n    --plugins use-llamafactory\nAgent lf created in project default_project.\n\n$ ls ~/.penguin/data/projects/default_project/agents/lf/agent_state/skills\nuse-llamafactory",
+    "terminal": "$ penguin plugin install \\\n    https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/\\\nuse-llamafactory-v0.3.0/penguinharness-use-llamafactory-0.3.0.tgz\nInstalled @penguinharness/use-llamafactory 0.3.0.\nIt is in the plugin library: install it on an agent from the Plugins page\n  (Install on Agent).\n\n$ penguin agent create --agent-id lf --name LlamaFactory \\\n    --plugins use-llamafactory\nAgent lf created in project default_project.\n\n$ ls ~/.penguin/data/projects/default_project/agents/lf/agent_state/skills\nuse-llamafactory",
     "do-label": "操作",
     "see-label": "你应该看到",
     "check-label": "不一样？",
     "headline": "B3 · 安装插件并创建 Agent",
     "do": "用 Release 链接安装插件\n创建带这个插件的 Agent lf",
-    "see": "Installed … 0.2.0，然后 Agent lf created；它有了 use-llamafactory 这个 Skill。",
+    "see": "Installed … 0.3.0，然后 Agent lf created；它有了 use-llamafactory 这个 Skill。",
     "check": "下载失败（国内网络）？见第 {{page:trouble-b}} 页。"
   },
-  "speaker_notes": "第 B3 步。服务端会自己从链接下载插件，所以它需要能访问 GitHub；我们这次用了 3 秒。请从仓库的 Releases 页面选最新的 use-llamafactory 版本：命令一样，只有链接里的版本号不同。如果访问不了 GitHub，就在另一台电脑上下载 .tgz，复制到服务器，用 tar -xzf 解压，再安装解压出来的 ./package 文件夹。然后创建带这个插件的 Agent：在命令行里，插件在创建 Agent 时指定，所以按这个顺序来。之后你要对话的就是 id 为 lf 的这个 Agent。"
+  "speaker_notes": "第 B3 步。服务端会自己从链接下载插件，所以它需要能访问 GitHub；我们这次用了 2 秒（PenguinHarness 0.2.21，use-llamafactory 0.3.0）。请从仓库的 Releases 页面选最新的 use-llamafactory 版本：命令一样，只有链接里的版本号不同。如果访问不了 GitHub，就在另一台电脑上下载 .tgz，复制到服务器，用 tar -xzf 解压，再安装解压出来的 ./package 文件夹。然后创建带这个插件的 Agent：在命令行里，插件在创建 Agent 时指定，所以按这个顺序来。之后你要对话的就是 id 为 lf 的这个 Agent。"
 }
