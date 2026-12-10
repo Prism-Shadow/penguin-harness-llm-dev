@@ -5,7 +5,7 @@
     "subhead": "One Linux machine with an NVIDIA GPU, an AI key and about an hour.",
     "step-1-label": "MACHINE",
     "step-1-title": "Linux with an NVIDIA GPU",
-    "step-1": "32 GB of GPU memory (RTX 5090 and similar)\nDocker with the NVIDIA Container Toolkit\nAbout 45 GB of free disk",
+    "step-1": "24 GB of GPU memory or more (RTX 4090, RTX 5090 and similar)\nDocker with the NVIDIA Container Toolkit\nAbout 45 GB of free disk",
     "step-1-note": "It can be this computer, or a remote server you reach by SSH without a password.",
     "step-2-label": "AI KEY",
     "step-2-title": "An API key for a chat model",
@@ -17,7 +17,7 @@
     "step-3-note": "What is downloaded: the next page.",
     "footnote": "No GPU? router-lab/scripts/reproduce_tables.sh rebuilds every result table from the stored data, on any computer."
   },
-  "speaker_notes": "Before you start, check three things. A Linux machine with an NVIDIA GPU; the full recipe peaked at about 27.5 GB of GPU memory, so plan on a 32 GB card, or use the LoRA recipes in the repository on smaller cards. It needs Docker with the NVIDIA Container Toolkit and about 45 GB of free disk, most of it for the Docker image. The GPU machine can be the computer in front of you or a server you reach over SSH; the desktop app connects to it in step A4, which needs this computer to log in by SSH without a password prompt. An API key for a chat model; we used DeepSeek, and the command-line path's two Agent turns cost CNY 0.147. And about an hour the first time, most of it downloads, listed on the next page.",
+  "speaker_notes": "Before you start, check three things. A Linux machine with an NVIDIA GPU. This manual trains a LoRA, the repository's s-lora16 recipe: in the workbench it peaked at 16.7 GB of GPU memory, about 14.6 GB while training and the rest during the validation passes. So plan on a card with at least 24 GB, which also leaves room for a longer cutoff or a larger batch; a 16 GB card is too small for the recipe as it stands. We tested on 32 GB RTX 5090 cards. It needs Docker with the NVIDIA Container Toolkit and about 45 GB of free disk, most of it for the Docker image. The GPU machine can be the computer in front of you or a server you reach over SSH; the desktop app connects to it in step A4, which needs this computer to log in by SSH without a password prompt. An API key for a chat model; we used DeepSeek, and the Agent's turns in this manual cost a few jiao in total. And about an hour the first time, most of it downloads, listed on the next page.",
   "images": {
     "logo": "prismshadow-violet.png"
   }

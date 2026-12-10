@@ -5,7 +5,7 @@
     "subhead": "Each term in one plain sentence.",
     "footnote": "The repository's router-lab/README.md explains the method in full."
   },
-  "speaker_notes": "A glossary for reference. If a word on a slide is unfamiliar, it is probably here, explained in one sentence. The repository calls the small model that picks the model a router.",
+  "speaker_notes": "A glossary for reference: the nine training terms the outline asks for in the left column, and the product words this manual uses in the right one. If a word on a slide is unfamiliar, it is probably here, explained in one sentence. The repository calls the small model that picks the model a router.",
   "images": {
     "logo": "prismshadow-violet.png"
   },
@@ -18,40 +18,40 @@
         "Meaning"
       ],
       [
-        "Agent",
-        "An AI assistant that uses tools, such as running commands, to do a task for you",
         "Fine-tuning",
-        "Training an existing model a little more on your own examples"
+        "Training an existing model a little more on your own examples",
+        "Agent",
+        "An AI assistant that uses tools, such as running commands, to do a task for you"
       ],
       [
+        "LoRA / full",
+        "Train only a small add-on, as this manual does, or update all of the model's weights",
         "Plugin / Skill",
-        "A package that adds abilities / written instructions the Agent follows",
-        "Full / LoRA",
-        "Update all of the model's weights, or only a small add-on (less memory)"
+        "A package that adds abilities / written instructions the Agent follows"
       ],
       [
+        "Learning rate / epoch",
+        "How big each update is / one pass over all training rows",
         "Workbench",
-        "The plugin's training screen: a chat with the Agent, the plan, tasks, curves",
-        "Epoch / step",
-        "One pass over all training rows / one update of the weights"
+        "The plugin's training screen: a chat with the Agent, the checklist, tasks, curves"
       ],
       [
-        "Machines",
-        "Other computers PenguinHarness reaches over SSH, such as a GPU server",
-        "Loss",
-        "How far the answers are from the labels; validation loss uses unseen rows"
+        "Loss / overfitting",
+        "How far the answers are from the labels / learning the training rows by heart",
+        "Validation / test set",
+        "Questions held out to choose with / to measure once at the end"
       ],
       [
-        "Docker image",
-        "A packaged environment with LlamaFactory and its libraries ready to run",
-        "Checkpoint / learning rate",
-        "A copy of the model saved mid-training / how big each update is"
+        "Checkpoint",
+        "A copy of the model saved during training; the best one is kept",
+        "Threshold",
+        "The score above which a question goes to hy4"
       ],
       [
-        "API key",
-        "A secret that lets the app use a paid AI model in your name",
-        "Threshold / AUC",
-        "The score above which hy4 answers / how well scores rank hard above easy"
+        "RSI",
+        "Recursive self-improvement: the Agent changes the recipe from its own results",
+        "AUC",
+        "How well the scores rank hard questions above easy ones; 0.5 is chance"
       ]
     ]
   }

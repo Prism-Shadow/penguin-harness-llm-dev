@@ -2,13 +2,11 @@
   "copy": {
     "do-label": "操作",
     "see-label": "你应该看到",
-    "check-label": "不一样？",
     "headline": "A3 · 填入 AI 密钥",
-    "do": "模型库 → DeepSeek 的齿轮 → 分组设置…\n粘贴密钥并保存，默认模型选 V4.1 Flash",
-    "see": "DeepSeek 一行显示余额，不再是未连接。",
-    "check": "仍显示未连接：密钥输错或余额不足。"
+    "do": "模型库 → DeepSeek 的齿轮 → 分组设置…\n粘贴密钥并保存\n默认模型设置里选 V4.1 Flash",
+    "see": "DeepSeek 一行显示余额，不再是未连接。"
   },
-  "speaker_notes": "第 A3 步。Agent 需要一个大模型。打开应用中心里的模型库，找到 DeepSeek，打开分组设置，粘贴你在 platform.deepseek.com 创建的密钥。保存后这一行会显示账户余额。再点默认模型设置，选 DeepSeek V4.1 Flash：它便宜，也擅长 Agent 要做的工具调用。列表里的其他厂商用法相同。密钥保存后不会再明文显示。",
+  "speaker_notes": "第 A3 步。Agent 需要一个大模型。在模型库里找到 DeepSeek，打开分组设置，粘贴你在 platform.deepseek.com 创建的密钥。保存后这一行会显示账户余额；如果仍显示未连接，说明密钥输错或余额不足。再点默认模型设置，选 DeepSeek V4.1 Flash：它便宜，也擅长 Agent 要做的工具调用。列表里的其他厂商用法相同。密钥保存后不会再明文显示。",
   "images": {
     "shot": "a-model-key-zh.png"
   }

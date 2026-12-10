@@ -34,6 +34,14 @@ def test_preparing_the_best_config(tmp_path: Path) -> None:
     assert (job / "score.py").read_bytes() == (PROJECT / "tools" / "score.py").read_bytes()
 
 
+def test_the_recipe_scores_its_lora_adapter_on_the_label_strings(tmp_path: Path) -> None:
+    out = prepare(PROJECT / "configs" / "train" / "s-lora16.yaml", PROJECT / "data", PROJECT / "tools", tmp_path / "w")
+    assert out["name"] == "s-lora16" and out["target"] == "strings" and out["lora"]
+    score = json.loads((tmp_path / "w" / "job" / "score.json").read_text())
+    assert score["model"] == {"model_name_or_path": "Qwen/Qwen3.5-0.8B", "adapter_name_or_path": "/work/run/checkpoints/s-lora16", "finetuning_type": "lora"}
+    assert score["labels"] == ["0.00", "0.33", "0.67", "1.00"] and score["first_token"] is False
+
+
 def test_a_full_fine_tune_scores_its_own_checkpoint(tmp_path: Path) -> None:
     prepare(PROJECT / "configs" / "train" / "sweep" / "base-1.yaml", PROJECT / "data", PROJECT / "tools", tmp_path / "w")
     score = json.loads((tmp_path / "w" / "job" / "score.json").read_text())
@@ -76,28 +84,28 @@ def test_a_link_to_a_sweep_config_stands_for_that_run(tmp_path: Path) -> None:
 
 
 def test_on_the_smoke_set_only_its_questions_are_scored(tmp_path: Path) -> None:
-    out = prepare(PROJECT / "configs" / "train" / "base-1.yaml", PROJECT / "data", PROJECT / "tools", tmp_path / "w", "router_test_50")
+    out = prepare(PROJECT / "configs" / "train" / "s-lora16.yaml", PROJECT / "data", PROJECT / "tools", tmp_path / "w", "router_test_50")
     assert out["test_set"] == "router_test_50"
     score = json.loads((tmp_path / "w" / "job" / "score.json").read_text())
     assert [p["in"] for p in score["predict"]] == ["/work/run/llamafactory/router_val.json", "/work/run/llamafactory/router_test_50.json"]
 
 
 def test_a_work_directory_prepared_for_the_300_refuses_the_smoke_set(tmp_path: Path) -> None:
-    prepare(PROJECT / "configs" / "train" / "base-1.yaml", PROJECT / "data", PROJECT / "tools", tmp_path / "w")
+    prepare(PROJECT / "configs" / "train" / "s-lora16.yaml", PROJECT / "data", PROJECT / "tools", tmp_path / "w")
     with pytest.raises(CommandError, match="another test set"):
-        collect(tmp_path / "w", "base-1", "router_test_50")
+        collect(tmp_path / "w", "s-lora16", "router_test_50")
 
 
 def test_the_smoke_report_matches_the_smoke_sets_committed_numbers_for_the_released_predictions(tmp_path: Path) -> None:
     work = tmp_path / "w"
-    prepare(PROJECT / "configs" / "train" / "base-1.yaml", PROJECT / "data", PROJECT / "tools", work, "router_test_50")
+    prepare(PROJECT / "configs" / "train" / "s-lora16.yaml", PROJECT / "data", PROJECT / "tools", work, "router_test_50")
     keep = {o["id"] for o in read_jsonl(PROJECT / "data" / "outcomes_val.jsonl")} | {o["id"] for o in read_jsonl(PROJECT / "data" / "outcomes_test_50.jsonl")}
-    released = read_jsonl(PROJECT / "results" / "predictions" / "base-1" / "base-1.jsonl")
-    write_jsonl(work / "predictions" / "base-1.jsonl", [{"id": r["id"], "score": r["score"]} for r in released if r["id"] in keep])
+    released = read_jsonl(PROJECT / "results" / "predictions" / "s-lora16" / "s-lora16.jsonl")
+    write_jsonl(work / "predictions" / "s-lora16.jsonl", [{"id": r["id"], "score": r["score"]} for r in released if r["id"] in keep])
     checkpoint = tmp_path / "out"
     checkpoint.mkdir()
-    shutil.copyfile(PROJECT / "results" / "predictions" / "base-1" / "selection.json", checkpoint / "selection.json")
-    result = report(work, "base-1", PROJECT / "data", PROJECT / "results", checkpoint, "router_test_50")
+    shutil.copyfile(PROJECT / "results" / "predictions" / "s-lora16" / "selection.json", checkpoint / "selection.json")
+    result = report(work, "s-lora16", PROJECT / "data", PROJECT / "results", checkpoint, "router_test_50")
     assert result["test_set"] == "router_test_50" and result["n"] == 50
     assert result["committed"] is not None and set(result["deviation"].values()) == {0}
-    assert (work / "metrics" / "base-1.test_50.json").exists()
+    assert (work / "metrics" / "s-lora16.test_50.json").exists()

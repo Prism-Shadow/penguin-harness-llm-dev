@@ -4,9 +4,9 @@
     "part": "B",
     "headline": "Do it from the command line",
     "subhead": "Everything over SSH: install penguin, add a key and the plugin, then ask the Agent to train and to evaluate on 50 questions.",
-    "contents": "Install, add your AI key, start the server: pages {{page:b-install}} to {{page:b-model-key}}\nAdd the plugin and the Agent, get the code: pages {{page:b-plugin-agent}} to {{page:b-get-repo}}\nTrain, then evaluate on 50 test questions, by chatting: pages {{page:b-train-chat}} to {{page:b-evaluate}}"
+    "contents": "Install, add your AI key, start the server · about 5 min: pages {{page:b-install}} to {{page:b-model-key}}\nAdd the plugin and the Agent, get the code · about 2 min: pages {{page:b-plugin-agent}} to {{page:b-get-repo}}\nTrain, then evaluate on 50 test questions, by chatting · about 5 min: pages {{page:b-train-chat}} to {{page:b-evaluate}}"
   },
-  "speaker_notes": "Path B, the command line. Every command on the next pages ran for real on a Linux server with two RTX 5090 cards, over SSH, on 8 December 2026. The output is shown as the terminal printed it, shortened where marked with an ellipsis; the key and the login token are masked, and the install and data folders are shown as their defaults. The path ends with an evaluation on 50 of the 300 test questions to keep it short; the Agent's two turns cost CNY 0.147 in DeepSeek tokens, and training and evaluation make no paid calls.",
+  "speaker_notes": "Path B, the command line. Every command on the next pages ran for real on a Linux server with two RTX 5090 cards, over SSH, in December 2026, with PenguinHarness 0.2.22 and use-llamafactory 0.4.0. The output is shown as the terminal printed it, shortened where marked with an ellipsis; the key is masked, and the install and data folders are shown as their defaults. Each line above says how long its part took us. The path ends with an evaluation on 50 of the 300 test questions to keep it short; the Agent's two turns cost CNY 0.23 in DeepSeek tokens, and training and evaluation make no paid calls.",
   "images": {
     "logo": "prismshadow-white.png"
   }

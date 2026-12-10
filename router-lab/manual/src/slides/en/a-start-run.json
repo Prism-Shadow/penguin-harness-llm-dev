@@ -3,13 +3,11 @@
   "copy": {
     "do-label": "DO THIS",
     "see-label": "YOU SHOULD SEE",
-    "check-label": "IF NOT",
     "headline": "A10 · Confirm and start training",
     "do": "Click Confirm and start training under the checklist",
-    "see": "Started training router-base-1 under the card, as a link; the card no longer changes.",
-    "check": "Button off? A row says what is wrong: fix it first."
+    "see": "Started training router-lora-1 under the card, as a link; the card no longer changes."
   },
-  "speaker_notes": "Step A10, the one button only you press: your click is the consent, and the Agent never starts a run itself. The workbench checks the configuration once more on the machine and starts the run; the turn then says Started training router-base-1, as a link to its task, and the checklist stays as you confirmed it. To change anything after that, retrain from the task, as in step A15: a run is never changed in place. Keep changing, beside Confirm, takes you back to the message box instead. If GPU 0 is busy with another run, yours waits in the queue and starts when it is free.",
+  "speaker_notes": "Step A10, the one button only you press: your click is the consent, and the Agent never starts a run without one. The workbench checks the configuration once more on the machine and starts the run; the turn then says Started training router-lora-1, as a link to its task, and the checklist stays as you confirmed it. To change anything after that, click Retrain on its task: a run is never changed in place. Keep changing, beside Confirm, takes you back to the message box instead. If GPU 0 is busy with another run, yours waits in the queue and starts when it is free.",
   "images": {
     "logo": "prismshadow-violet.png",
     "shot": "a-started-en.png"

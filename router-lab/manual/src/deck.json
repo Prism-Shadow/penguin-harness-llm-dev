@@ -14,6 +14,7 @@
       "slides": [
         "cover",
         "what-you-build",
+        "objectives",
         "how-we-evaluate",
         "what-you-need",
         "downloads",
@@ -70,7 +71,8 @@
       },
       "slides": [
         "results",
-        "your-run"
+        "your-run",
+        "recap"
       ]
     },
     {

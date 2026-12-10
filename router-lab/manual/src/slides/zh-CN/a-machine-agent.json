@@ -2,13 +2,11 @@
   "copy": {
     "do-label": "操作",
     "see-label": "你应该看到",
-    "check-label": "不一样？",
     "headline": "A5 · 在这台服务器上创建 Agent",
     "do": "智能体 → 手动创建\n位置选 my-gpu-server\n名称 LlamaFactory Lab，id 填 lf_lab，点创建",
-    "see": "新 Agent 已建好。\n位置是 my-gpu-server。",
-    "check": "位置里没有这台机器？等第 A4 步显示运行中。"
+    "see": "新 Agent 已建好，位置是 my-gpu-server。"
   },
-  "speaker_notes": "第 A5 步。Agent 是一个带有自己工具和说明的 AI 助手，专门为这个实验建一个。位置决定它在哪里干活、文件存在哪里：选显卡服务器；如果显卡就在这台电脑上，就选本机。id 创建后不能改，只能用小写字母、数字和下划线；名称以后可以改。插件先不选：服务器的插件库里还没有 use-llamafactory，列表里没有可选的；下一步让这个 Agent 自己安装。",
+  "speaker_notes": "第 A5 步。Agent 是一个带有自己工具和说明的 AI 助手，专门为这个实验建一个。位置决定它在哪里干活、文件存在哪里：选显卡服务器；如果显卡就在这台电脑上，就选本机。位置里还没有这台服务器的话，等第 A4 步显示运行中。id 创建后不能改，只能用小写字母、数字和下划线；名称以后可以改。插件先不选：服务器的插件库里还没有 use-llamafactory，下一步再装。",
   "images": {
     "shot": "a-machine-agent-zh.png"
   }

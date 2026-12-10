@@ -3,10 +3,10 @@
   "copy": {
     "part": "A",
     "headline": "Do it in the desktop app",
-    "subhead": "You click only what you must: install, the key, the GPU server and Confirm. The Agent does the rest.",
-    "contents": "Install the app and add your AI key: pages {{page:a-download}} to {{page:a-model-key}}\nConnect the GPU server, create the Agent, add the plugin: pages {{page:a-machine}} to {{page:a-plugin}}\nSay what you want, check the checklist, confirm, open the task: pages {{page:a-open-workbench}} to {{page:a-open-task}}\nFix a failed run, read the curves, evaluate, compare: pages {{page:a-failure}} to {{page:a-retrain-compare}}"
+    "subhead": "You click only what you must: install, the key, the GPU server, the plugin and Confirm. The Agent does the rest.",
+    "contents": "Install the app and add your AI key · about 10 min: pages {{page:a-download}} to {{page:a-model-key}}\nConnect the GPU server, create the Agent, add the plugin · about 10 min: pages {{page:a-machine}} to {{page:a-plugin}}\nSay what you want, check, confirm, open the task · training about 10 min: pages {{page:a-open-workbench}} to {{page:a-open-task}}\nFix a failure, read the curves, evaluate, let the Agent tune · about 30 min: pages {{page:a-failure}} to {{page:a-retrain-compare}}"
   },
-  "speaker_notes": "Path A, the desktop app: fifteen short steps, one per page, and one optional step. You click only what you must: installing the app, the first start, the AI key, connecting the GPU server, and confirming the run checklist the Agent prepares. Placing the datasets, configuring the run, preparing the environment, evaluating and comparing are requests to the Agent, and each page shows the words to type. The screenshots come from PenguinHarness 0.2.21 or newer with use-llamafactory 0.3.0; the desktop app shows the same screens as the Web App in a browser.",
+  "speaker_notes": "Path A, the desktop app: fifteen short steps, one per page, and one optional step; each line above says how long its part took us, downloads aside. You click only what you must: installing the app, the first start, the AI key, connecting the GPU server, adding the plugin, and confirming the run checklist the Agent prepares. Placing the datasets, configuring the run, preparing the environment, evaluating and tuning are requests to the Agent, and each page shows the words to type. The screenshots come from PenguinHarness 0.2.22 with use-llamafactory 0.4.0; the desktop app shows the same screens as the Web App in a browser.",
   "images": {
     "logo": "prismshadow-white.png"
   }

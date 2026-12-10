@@ -3,13 +3,11 @@
   "copy": {
     "do-label": "DO THIS",
     "see-label": "YOU SHOULD SEE",
-    "check-label": "IF NOT",
-    "headline": "A2 · Start it for the first time",
-    "do": "Open PenguinHarness and wait a few seconds\nA Default model settings window opens: click Done for now",
-    "see": "You are signed in as admin; there is no account to create.",
-    "check": "Blank for more than a minute: quit it and start it again."
+    "headline": "A2 · First start",
+    "do": "Open PenguinHarness and wait a few seconds\nConnect a model provider first: click Add an API key",
+    "see": "No account to create; Add an API key opens the Models page."
   },
-  "speaker_notes": "Step A2. The first start takes a few seconds because the app sets up its local data folder and server. There is no sign-up: the desktop app opens already signed in. It asks for a default chat model straight away, but there is nothing to choose before you add an AI key, so click Done; the next step adds the key and comes back to this window. This screenshot is the real desktop app on Linux; the later ones come from the same version in a browser, which shows identical screens.",
+  "speaker_notes": "Step A2. The first start takes a few seconds while the app sets up its local data folder and server. There is nothing to register: the desktop app opens signed in. It first asks you to connect a model provider, because no chat model has a key yet. TokenDance and Penguin Go are wallets that cover many models; this manual uses a DeepSeek key, so click Add an API key, which opens the Models page for the next step. Later skips it for now. If the window stays blank for more than a minute, quit the app and start it again. This screenshot is the real desktop app on Linux; the later ones come from the same version in a browser, which shows the same screens.",
   "images": {
     "logo": "prismshadow-violet.png",
     "shot": "a-first-start-en.png"

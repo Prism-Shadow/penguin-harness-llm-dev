@@ -17,6 +17,7 @@ import render
 
 EMU = 9525
 CJK = "㐀-䶿一-鿿"
+FULL_WIDTH_PUNCTUATION = "，。、；：！？）」』》】（「『《【"
 
 
 def compiled(language):
@@ -121,6 +122,23 @@ class ManualBuildTest(unittest.TestCase):
                 with self.subTest(slug=slug, text=text[:40]):
                     self.assertIsNone(between.search(text))
                     self.assertIsNone(half_width.search(text))
+
+    def test_chinese_text_never_spaces_latin_away_from_full_width_punctuation(self):
+        gap = re.compile(
+            f"[A-Za-z0-9%] +[{FULL_WIDTH_PUNCTUATION}]|[{FULL_WIDTH_PUNCTUATION}] +[A-Za-z0-9]"
+        )
+        for slug in self.order:
+            for text in all_strings(render.load_slide(slug, "zh-CN")):
+                with self.subTest(slug=slug, text=text[:40]):
+                    self.assertIsNone(gap.search(text))
+        deck, total = compiled("zh-CN")
+        for i in range(1, total + 1):
+            for part in (f"ppt/slides/slide{i}.xml", f"ppt/notesSlides/notesSlide{i}.xml"):
+                tree = ET.fromstring(deck.read(part))
+                for paragraph in tree.xpath("//a:p", namespaces=render.NS):
+                    text = "".join(paragraph.xpath(".//a:t/text()", namespaces=render.NS))
+                    with self.subTest(part=part, text=text[:40]):
+                        self.assertIsNone(gap.search(text))
 
     def test_the_chinese_build_marks_its_text_as_chinese(self):
         deck, _ = compiled("zh-CN")

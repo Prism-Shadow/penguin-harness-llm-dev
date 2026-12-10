@@ -3,13 +3,11 @@
   "copy": {
     "do-label": "DO THIS",
     "see-label": "YOU SHOULD SEE",
-    "check-label": "IF NOT",
     "headline": "A3 · Add your AI key",
-    "do": "Models → the DeepSeek gear → Group settings…\nPaste your key and Save; pick V4.1 Flash as default",
-    "see": "The DeepSeek row shows your balance, not Not connected.",
-    "check": "Still Not connected: the key is mistyped or has no balance."
+    "do": "Models → DeepSeek's gear → Group settings…\nPaste the key and Save\nDefault model settings: pick V4.1 Flash",
+    "see": "The DeepSeek row shows your balance instead of Not connected."
   },
-  "speaker_notes": "Step A3. The Agent needs a chat model. Open Models in the App Center, find DeepSeek, open its group settings and paste the key you created at platform.deepseek.com. After saving, the row shows the account balance. Then click Default model settings and pick DeepSeek V4.1 Flash: it is cheap and good at the tool calls the Agent makes. Any other provider in the list works the same way. The key is never shown again once saved.",
+  "speaker_notes": "Step A3. The Agent needs a chat model. On the Models page, find DeepSeek, open its group settings and paste the key you created at platform.deepseek.com. After Save the row shows the account balance; if it still says Not connected, the key is mistyped or the account has no balance. Then open Default model settings and pick DeepSeek V4.1 Flash: it is cheap and good at the tool calls the Agent makes. The other providers in the list work the same way. A saved key is never shown in full again.",
   "images": {
     "logo": "prismshadow-violet.png",
     "shot": "a-model-key-en.png"

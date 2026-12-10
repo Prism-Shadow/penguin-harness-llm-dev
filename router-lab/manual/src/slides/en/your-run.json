@@ -5,7 +5,7 @@
     "subhead": "The same recipe trained three times: accuracy held every time, the savings did not.",
     "footnote": "The threshold is set on 200 validation questions. A small model that ranks them less well gets a cautious threshold: it keeps accuracy and saves less."
   },
-  "speaker_notes": "Is your result right? All three columns are the same recipe on the same data, evaluated the same way on the 300 test questions: the run published in the repository, a rerun with the reproduce script on our server, and the run we trained in the workbench while writing this manual. Accuracy stays within about a point of always using hy4 in all three, because the threshold rule protects it. The savings swing from 3 to 20 percent. Training on a GPU is not exactly repeatable, so each run ranks the 200 validation questions a little differently; when the validation AUC comes out lower, the rule picks a cautious threshold and sends most questions to hy4. The Agent's own analysis of our run found the same: training losses matched within 0.02, but the checkpoints' validation AUC moved by several hundredths, about the noise you expect from 200 questions. If your savings are low, train again or compare a few runs; if your accuracy is far below 72 percent, check the dataset and the template.",
+  "speaker_notes": "Is your result right? All three columns are the same recipe, s-lora16, on the same data, evaluated the same way on the 300 test questions: the run published in the repository, a rerun with the reproduce script on our server, and the run we trained in the workbench while writing this manual. Accuracy stays within 2 points of always using hy4 in all three, because the threshold rule protects it. The savings swing from about 10 to 17 percent. Training on a GPU is not exactly repeatable, so each run ranks the 200 validation questions a little differently; when the validation AUC comes out a little lower, the rule picks a more cautious threshold and sends more questions to hy4. The Agent's own analysis of our run found the same: both AUCs were within 0.007 of the published run's, yet its higher threshold sent three quarters of the questions to hy4, buying a point of accuracy at a smaller saving. If your savings are low, train again or compare a few runs; if your accuracy is far below 71 percent, check the dataset and the template.",
   "images": {
     "logo": "prismshadow-violet.png"
   },
@@ -19,39 +19,39 @@
       ],
       [
         "Test accuracy",
-        "72.0%",
-        "71.0%",
-        "72.3%"
+        "70.7%",
+        "71.7%",
+        "71.7%"
       ],
       [
         "Against always hy4",
-        "−0.3 pt",
-        "−1.3 pt",
-        "+0.0 pt"
+        "−1.7 pt",
+        "−0.7 pt",
+        "−0.7 pt"
       ],
       [
         "Saved against always hy4",
-        "20.1%",
-        "17.7%",
-        "3.4%"
+        "17.4%",
+        "10.5%",
+        "10.7%"
       ],
       [
         "Questions sent to hy4",
-        "68.7%",
-        "69.7%",
-        "94.7%"
+        "70.7%",
+        "78.0%",
+        "75.3%"
       ],
       [
         "Validation AUC (sets the threshold)",
-        "0.683",
-        "0.662",
-        "0.600"
+        "0.688",
+        "0.679",
+        "0.681"
       ],
       [
         "Test AUC",
-        "0.699",
-        "0.680",
-        "0.660"
+        "0.711",
+        "0.704",
+        "0.706"
       ]
     ]
   }

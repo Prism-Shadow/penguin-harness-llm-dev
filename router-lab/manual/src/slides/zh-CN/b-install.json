@@ -1,14 +1,12 @@
 {
   "copy": {
     "window": "you@my-gpu-server: ~",
-    "terminal": "$ curl -fsSL https://penguin.ooo/install.sh | sh\nTesting OSS mirror and GitHub download sources ...\nSelected OSS mirror (GitHub probe unavailable).\nDownloading penguin-linux-x64.tar.gz from OSS mirror ...\nBundle checksum OK.\nPayload checksum OK.\n\nPenguinHarness v0.2.21 installed to /home/you/.penguin\n\nGet started:\n  penguin --help    # all commands\n  penguin web       # start the Web UI at http://127.0.0.1:7364\n                    #   (a first-login link is printed on first start)\n  penguin server    # headless server (PORT / HOST to override)\n\n$ penguin -v\nv0.2.21",
+    "terminal": "$ curl -fsSL https://penguin.ooo/install.sh | sh\nTesting OSS mirror and GitHub download sources ...\nSelected OSS mirror (GitHub probe unavailable).\nDownloading penguin-linux-x64.tar.gz from OSS mirror ...\nBundle checksum OK.\nPayload checksum OK.\nPenguinHarness v0.2.22 installed to /home/you/.penguin\nGet started:\n  penguin --help    # all commands\n  penguin web       # start the Web UI at http://127.0.0.1:7364\n                    #   (a first-login link is printed on first start)\n  penguin server    # headless server (PORT / HOST to override)\n\n$ penguin -v\nv0.2.22",
     "do-label": "操作",
     "see-label": "你应该看到",
-    "check-label": "不一样？",
     "headline": "B1 · 安装 penguin 命令",
     "do": "通过 SSH 登录显卡服务器\n运行安装命令，再运行 penguin -v",
-    "see": "两次校验都是 OK，版本 0.2.21 或更新。",
-    "check": "提示 penguin: command not found？打开一个新终端。"
+    "see": "两次校验都是 OK，版本 0.2.22 或更新。"
   },
-  "speaker_notes": "第 B1 步。一行命令安装 PenguinHarness：它会挑选最快的下载源，校验文件，并把 penguin 命令放进你的主目录。不需要管理员权限，也不需要 Node.js；我们这次用了 22 秒。如果之后 shell 找不到 penguin，说明 ~/.local/bin 还不在 PATH 里；安装程序会打印出添加它的那一行命令。"
+  "speaker_notes": "第 B1 步。一行命令安装 PenguinHarness：它会挑选最快的下载源，校验文件，并把 penguin 命令放进你的主目录。不需要管理员权限，也不需要 Node.js；我们这次用了 25 秒。如果之后 shell 找不到 penguin，打开一个新终端：~/.local/bin 还不在 PATH 里，安装程序会打印出添加它的那一行命令。"
 }

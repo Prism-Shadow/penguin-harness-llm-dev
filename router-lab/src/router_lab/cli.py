@@ -171,7 +171,7 @@ def run_command(args: argparse.Namespace, events: Events) -> dict[str, Any]:
     if args.command == "repro":
         from . import repro
 
-        # base-1.yaml and best.yaml link into sweep/: the run is named after the file they link to.
+        # s-lora16.yaml (the recipe), base-1.yaml and best.yaml link into sweep/: the run is named after the file they link to.
         project, config = args.project, args.config.resolve()
         name = config.stem
         if args.step == "prepare":

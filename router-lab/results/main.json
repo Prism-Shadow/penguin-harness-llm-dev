@@ -31,7 +31,16 @@
       "auc": null
     },
     {
-      "policy": "Router base-1: strings target, full fine-tune",
+      "policy": "Router s-lora16: strings target, LoRA r16 (this lab's recipe)",
+      "accuracy": 0.7067,
+      "delta_pt": -1.7,
+      "cost_cny": 12.197,
+      "savings_pct": 17.35,
+      "strong_share": 0.7067,
+      "auc": 0.7114
+    },
+    {
+      "policy": "Router base-1: strings target, full fine-tune, for comparison",
       "accuracy": 0.72,
       "delta_pt": -0.3,
       "cost_cny": 11.798,

@@ -27,7 +27,7 @@ from .evaluate import auc, evaluate, load_predictions
 from .events import Events
 from .files import read_json, read_jsonl
 from .subset import outcomes_file, pick, strata_rows, suffix
-from .tables import BASELINE, MAX_ACC_DROP, _dump, _num, _pct, _policy_row
+from .tables import FULL_FINE_TUNE, MAX_ACC_DROP, RECIPE, _dump, _num, _pct, policy_rows
 
 SMOKE_TEST_SET = "router_test_50"
 BOOTSTRAP_DRAWS = 1000
@@ -125,15 +125,7 @@ def rebuild(project: Path, results: dict[str, dict[str, Any]], names: list[str],
     """results/test_50.{json,md}: the main table, every run and the variance note on the smoke set."""
     record = read_json(project / "data" / f"subset_{suffix(SMOKE_TEST_SET)}.json")
     subset = {name: evaluate_subset(project, name, SMOKE_TEST_SET) for name in [*names, "labels"]}
-    base = subset[BASELINE]
-    table_rows = [
-        _policy_row("All hy4-flash (no thinking)", base["policies"]["all_cheap"], None),
-        _policy_row("All hy4 (thinking)", base["policies"]["all_strong"], None),
-        _policy_row("Oracle (hy4-flash when its first sample is right)", base["policies"]["oracle"], None),
-        _policy_row(f"Router {BASELINE}: strings target, full fine-tune", base["policies"]["routed"], base["auc"]),
-        _policy_row(f"Router {best}: val-AUC best of the sweep", subset[best]["policies"]["routed"], subset[best]["auc"]),
-        _policy_row("Ceiling: the labels as scores", subset["labels"]["policies"]["routed"], subset["labels"]["auc"]),
-    ]
+    table_rows = policy_rows(subset, best)
     runs = []
     for name in names:
         m = subset[name]
@@ -154,7 +146,7 @@ def rebuild(project: Path, results: dict[str, dict[str, Any]], names: list[str],
     runs.sort(key=lambda r: (-(r["val_auc"] or 0), r["run"]))
     out = {
         "test_set": SMOKE_TEST_SET,
-        "n": base["n"],
+        "n": subset[RECIPE]["n"],
         "of": record["population"],
         "seed": record["seed"],
         "strata": record["strata"],
@@ -162,7 +154,7 @@ def rebuild(project: Path, results: dict[str, dict[str, Any]], names: list[str],
         "max_acc_drop": MAX_ACC_DROP,
         "rows": table_rows,
         "runs": runs,
-        "variance": variance(project, results, subset, [BASELINE, best]),
+        "variance": variance(project, results, subset, [RECIPE, FULL_FINE_TUNE, best]),
     }
     _dump(project / "results" / f"{suffix(SMOKE_TEST_SET)}.json", out)
     (project / "results" / f"{suffix(SMOKE_TEST_SET)}.md").write_text(smoke_md(out), encoding="utf-8")

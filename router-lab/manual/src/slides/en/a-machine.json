@@ -3,13 +3,11 @@
   "copy": {
     "do-label": "DO THIS",
     "see-label": "YOU SHOULD SEE",
-    "check-label": "IF NOT",
     "headline": "A4 · Connect the remote GPU server",
-    "do": "Machines → Add machine\nFill in by hand: name, host, user name, port\nSign in with Key, keep the box ticked, click Add",
-    "see": "A row for my-gpu-server that turns Running.",
-    "check": "Not connecting? This computer must reach it by ssh without a password prompt."
+    "do": "Machines → Add machine → Fill in by hand\nName, host, user and port; Sign in with Key\nKeep the tick, click Add",
+    "see": "A my-gpu-server row that turns Running, about 2 minutes later."
   },
-  "speaker_notes": "Step A4, only when the GPU is in another computer; if it is in this one, skip it and pick this computer as the location in step A5. The app installs PenguinHarness on the server over ssh and connects to it, so one thing must work first: this computer's account logs in to the server by ssh without a password prompt, with a default key such as ~/.ssh/id_ed25519 or a key loaded in ssh-agent. Leave the private key field empty to use ssh's default keys. Fill in a one-word name, here my-gpu-server, the server's IP or domain name, your login on it and the ssh port; the screenshot shows a test server on the same host, hence 127.0.0.1. Keep Install and connect right after adding ticked and click Add: the job checks the machine, installs the same PenguinHarness version in ~/.penguin on the server, starts it, connects, and copies your model settings across, so the server's Agents use the key from step A3. On a network in mainland China it takes PenguinHarness from the domestic mirror by itself. The row then turns Running, and the app adds a Host my-gpu-server entry to this computer's ~/.ssh/config.",
+  "speaker_notes": "Step A4, only when the GPU is in another computer; if it is in this one, skip it and pick this computer as the location in step A5. The app installs PenguinHarness on the server over ssh and connects to it, so one thing must already work: this computer's account logs in to the server by ssh without a password prompt, with a default key such as ~/.ssh/id_ed25519 or a key loaded in ssh-agent. If the row never turns Running, try ssh in a terminal with the same user, address and port; a key with a passphrase must be added with ssh-add first. Leave Private key file empty to use ssh's default keys. Name is one word, here my-gpu-server; then the server's IP or domain name, your user name on it and its ssh port. The screenshot uses a test server on the same host, hence 127.0.0.1 and an unusual port. Keep Install and connect right after adding ticked and click Add: the job checks the machine, installs the same PenguinHarness version in the server's ~/.penguin, starts it, connects, and copies your model settings over, so the server's Agents use the key from step A3. In our run it took 2 minutes. It picks the faster of GitHub and a mirror in mainland China by itself. The app also adds a Host my-gpu-server entry to this computer's ~/.ssh/config.",
   "images": {
     "logo": "prismshadow-violet.png",
     "shot": "a-machine-add-en.png"

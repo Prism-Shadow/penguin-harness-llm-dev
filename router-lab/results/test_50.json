@@ -39,7 +39,16 @@
       "auc": null
     },
     {
-      "policy": "Router base-1: strings target, full fine-tune",
+      "policy": "Router s-lora16: strings target, LoRA r16 (this lab's recipe)",
+      "accuracy": 0.72,
+      "delta_pt": 0.0,
+      "cost_cny": 2.129,
+      "savings_pct": 22.1,
+      "strong_share": 0.72,
+      "auc": 0.7465
+    },
+    {
+      "policy": "Router base-1: strings target, full fine-tune, for comparison",
       "accuracy": 0.72,
       "delta_pt": 0.0,
       "cost_cny": 2.162,
@@ -232,6 +241,72 @@
     ],
     "width_ratio": 2.7,
     "rows": [
+      {
+        "run": "s-lora16",
+        "measure": "delta_pt",
+        "full": {
+          "value": -1.7,
+          "interval": [
+            -4.33,
+            1.0
+          ]
+        },
+        "subset": {
+          "value": 0.0,
+          "interval": [
+            -6.0,
+            6.0
+          ]
+        },
+        "other_draws": [
+          -8.0,
+          2.0
+        ]
+      },
+      {
+        "run": "s-lora16",
+        "measure": "savings_pct",
+        "full": {
+          "value": 17.35,
+          "interval": [
+            11.94,
+            23.48
+          ]
+        },
+        "subset": {
+          "value": 22.1,
+          "interval": [
+            7.37,
+            39.22
+          ]
+        },
+        "other_draws": [
+          4.32,
+          24.46
+        ]
+      },
+      {
+        "run": "s-lora16",
+        "measure": "auc",
+        "full": {
+          "value": 0.7114,
+          "interval": [
+            0.6477,
+            0.7712
+          ]
+        },
+        "subset": {
+          "value": 0.7465,
+          "interval": [
+            0.5847,
+            0.8947
+          ]
+        },
+        "other_draws": [
+          0.5767,
+          0.8483
+        ]
+      },
       {
         "run": "base-1",
         "measure": "delta_pt",
