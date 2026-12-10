@@ -1,7 +1,7 @@
 ---
 name: use-llamafactory
 description: Fine-tune, evaluate, export and serve language models with LlamaFactory (llamafactory-cli) yourself — write the YAML, launch the run in the background on a GPU through the local CLI or Docker (RTX 50xx / Blackwell included), follow it, and read its failures — beside the LlamaFactory workbench, where the user starts runs too and follows every run with its curves. Use whenever the user asks to fine-tune, SFT, LoRA, QLoRA, DPO or otherwise train a model with LlamaFactory, to predict or evaluate with a trained model, to merge a LoRA adapter, to serve a model, or to see training curves.
-version: 2026.12.08.2
+version: 2026.12.10.1
 ---
 
 # LlamaFactory
@@ -22,6 +22,8 @@ $LF check            # llamafactory-cli, Docker and its LlamaFactory images, the
 $LF runs             # every run, the workbench's and yours: status, step, loss, best eval loss
 $LF watch <run> 60   # follow one run until it ends (60 minutes at most)
 $LF log <run> 80     # the end of its running_log.txt
+$LF rsi status <assist>
+                     # an RSI the user started in the workbench: baseline, rounds, eval losses (section 6)
 ```
 
 If `node` is not on PATH — a GPU server PenguinHarness installed through Machines carries its own Node at `~/.penguin/node/bin/node` and does not put it on PATH — use that Node instead: `LF="$HOME/.penguin/node/bin/node <this skill directory>/scripts/lf.mjs"`.
@@ -148,6 +150,8 @@ The user starts runs from the workbench too, and its runs follow the same conven
 - **Containers.** The workbench's are named `lf-<run>-<6 hex>`; yours `lf-<run>`. Both carry the `penguin.llamafactory.run` label.
 - **GPUs.** The workbench queues a run whose GPUs are busy — with its own runs or any other process — and starts it when they free. Check `$LF runs` and `$LF check` before you take a GPU, so you do not start on one a queued run is waiting for without telling the user.
 - **When the workbench asks you** (a message on its launch page, 「让 AI 看看」 or 「让 AI 准备环境」 starts a turn with you), its message says exactly what to write and where — a config and a few lines about it in its drafts folder, or a ready machine. The launch page is a conversation: the user's follow-ups arrive as further messages in the same Session, each naming its own draft files and the runs the user already started from it. Bring in any data the request needs (section 3), do what the message asks, and do not start training — not even with `$LF launch`: the workbench shows your draft as a checklist, and the run starts when the user presses its 「确认并开始训练」 (Confirm and start training) button.
+- **When the workbench runs an RSI** (the user pressed 「RSI 自进化」, *RSI self-evolution*, on a finished run), its message names the RSI's assist id and the baseline's curves. That is the one case where runs start without a checklist: the user's press is the consent for at most two rounds that change only the learning rate, and the workbench starts each one itself when you ask — `$LF rsi round <assist> --lr <rate> --why "<reason>"` (it copies the baseline's config and sets `learning_rate`; it refuses a third round, a second round while the first still trains, a learning rate already tried, and anything after the user pressed Stop). Wait for each with `$LF watch <run> 30`, read the results with `$LF rsi status <assist>`, decide the next learning rate from them, and end with `$LF rsi finish <assist> --best <run> --summary "<text>"`. Never start an RSI's runs any other way.
+- **Never run destructive commands for the workbench** — no `rm -rf`, no deleting files you did not write, no `docker rm`/`rmi`, no `sudo`. A command the Project's policy asks about waits for the user's approval even in the workbench's allow-all Sessions; the workbench page shows it, but say in your summary what should be removed instead of removing it.
 
 ## 7. Follow it
 

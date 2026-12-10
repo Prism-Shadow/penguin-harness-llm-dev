@@ -1,11 +1,14 @@
 /**
  * What can be done to a run, wherever it is shown: Stop (queued or running, when the workbench
  * can stop it), Retrain (the launch page with its config under a new name — the run itself stays
- * as it was) and Delete (an ended run's folder). Stop and Delete ask first.
+ * as it was) and Delete (an ended run's folder). Stop and Delete ask first. Deleting a run ends
+ * the AI tasks still working on it (a diagnosis, an RSI): the handler answers their Sessions, and
+ * the page stops them.
  */
 import { useState } from "react";
 import { Button, ConfirmModal, GlyphIcon, ICONS, IconButton } from "@prismshadow/penguin-ui";
 import { del, post, runPath } from "./api.js";
+import { loadSdk } from "./sdk.js";
 import type { Place } from "./place.js";
 import type { Strings } from "./strings.js";
 import type { RunSummary } from "./types.js";
@@ -24,7 +27,9 @@ export function useRunActions(s: Strings, o: { go: (place: Place) => void; onCha
     try {
       if (pending.kind === "stop") await post(runPath(pending.run, "/stop"));
       else {
-        await del(runPath(pending.run));
+        const res = await del<{ abandoned?: string[] }>(runPath(pending.run));
+        const sdk = await loadSdk();
+        for (const sessionId of res?.abandoned ?? []) await sdk?.abortSession(sessionId).catch(() => false);
         o.onDeleted?.(pending.run);
       }
       setPending(null);

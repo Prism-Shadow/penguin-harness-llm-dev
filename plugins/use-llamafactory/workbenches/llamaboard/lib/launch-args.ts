@@ -17,7 +17,12 @@ import { createHash } from "node:crypto";
 export const RUN_SCRIPT =
   'llamafactory-cli train config.yaml > running_log.txt 2>&1; echo "llamafactory-cli exited with status $?" >> running_log.txt';
 
-/** What a run takes from the server's environment, when set there. */
+/**
+ * What a run takes from the server's environment, when set there. Not `ALL_PROXY` / `all_proxy`:
+ * it is usually a SOCKS proxy (`socks5://…`), and httpx in LlamaFactory's image has no SOCKS
+ * support (`socksio`), so passing it on fails every model download; `HTTP(S)_PROXY` carry the
+ * same proxy as HTTP.
+ */
 export const PASS_THROUGH_ENV = [
   "HF_ENDPOINT",
   "HF_TOKEN",
@@ -29,11 +34,9 @@ export const PASS_THROUGH_ENV = [
   "HTTP_PROXY",
   "HTTPS_PROXY",
   "NO_PROXY",
-  "ALL_PROXY",
   "http_proxy",
   "https_proxy",
   "no_proxy",
-  "all_proxy",
 ] as const;
 
 /** Where the model cache is mounted inside a container. */

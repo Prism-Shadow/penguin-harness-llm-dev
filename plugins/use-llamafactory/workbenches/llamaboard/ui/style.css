@@ -898,3 +898,141 @@
     flex: 1 1 100%;
   }
 }
+
+/* A command the AI's Session waits on the user's approval for */
+.lf-stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-2);
+}
+.lf-attention {
+  color: var(--ui-tone-attention-fg);
+  font-size: 0.8125rem;
+}
+.lf-approvals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-2);
+}
+.lf-approval-what {
+  margin: 0 0 var(--lf-1);
+}
+.lf-approval-command {
+  display: block;
+  margin-bottom: var(--lf-1);
+  font-family: var(--ui-font-mono);
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lf-approval-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lf-2);
+  margin-top: var(--lf-2);
+}
+
+/* RSI self-evolution: the trajectory under a finished task's header */
+.lf-rsi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-3);
+  padding: var(--lf-3) 0;
+  border-top: 1px solid var(--ui-line);
+  border-bottom: 1px solid var(--ui-line);
+}
+.lf-rsi-top {
+  display: flex;
+  align-items: center;
+  gap: var(--lf-2);
+}
+.lf-rsi-top .lf-h3 {
+  margin: 0;
+}
+.lf-rsi-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lf-rsi-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-1);
+  padding-left: var(--lf-3);
+  border-left: 2px solid var(--ui-line);
+}
+.lf-rsi-step[data-best] {
+  border-left-color: var(--ui-accent);
+}
+.lf-rsi-next {
+  opacity: 0.7;
+}
+.lf-rsi-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lf-1) var(--lf-3);
+  font-size: 0.875rem;
+}
+.lf-rsi-label {
+  min-width: 4.5rem;
+  font-weight: 600;
+}
+.lf-rsi-result {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--lf-2);
+}
+.lf-rsi-best {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lf-1);
+  color: var(--ui-accent);
+  font-size: 0.8125rem;
+}
+.lf-rsi-why {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+.lf-rsi-why-label {
+  margin-right: var(--lf-2);
+  color: var(--ui-fg-muted);
+}
+.lf-better {
+  color: var(--ui-tone-success-fg);
+  font-size: 0.8125rem;
+}
+.lf-worse {
+  color: var(--ui-tone-danger-fg);
+  font-size: 0.8125rem;
+}
+.lf-rsi-ask {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+}
+.lf-rsi-terms {
+  margin: 0;
+  padding-left: 1.25rem;
+  line-height: 1.6;
+  list-style: disc;
+}
+
+/* The AI tasks holding the work folder */
+.lf-working {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lf-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lf-working-row {
+  display: flex;
+  align-items: center;
+  gap: var(--lf-2);
+  font-size: 0.8125rem;
+}

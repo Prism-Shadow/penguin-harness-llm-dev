@@ -1,6 +1,6 @@
 {
   "name": "@penguinharness/use-llamafactory",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "description": "LlamaFactory for PenguinHarness: a training app — tell the AI what to train and it brings the data in and configures the run, start it on your GPUs (Docker or llamafactory-cli), follow every run in a task list with loss curves, results and logs, have AI read a failure, and retrain with a changed config — plus a Skill for the Agent to drive LlamaFactory from chat.",
   "keywords": [

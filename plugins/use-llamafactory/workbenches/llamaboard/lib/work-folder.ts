@@ -35,7 +35,7 @@ import path from "node:path";
 import { childDirs, inside, isRealDir, RUN_NAME } from "./safe-fs.js";
 import { ensureDir } from "./safe-write.js";
 import type { StateStore } from "./state.js";
-import type { WorkFolderCheck, WorkFolderEntry, WorkFolderProblem, WorkFolderView } from "./types.js";
+import type { WorkFolderCheck, WorkFolderEntry, WorkFolderProblem, WorkFolderView, WorkingAssist } from "./types.js";
 
 /** Where a run, a dataset and a draft go, for the folder in effect. */
 export interface Places {
@@ -217,6 +217,8 @@ export interface WorkFolderDeps {
   log: (message: string) => void;
   /** Whether something is queued, running or being prepared by AI now. */
   busy: () => boolean;
+  /** The AI assists working now, which the view names so the page can offer to stop them. */
+  working?: () => WorkingAssist[];
 }
 
 export class WorkFolderBusy extends Error {}
@@ -292,6 +294,7 @@ export class WorkFolder {
       runs: countRuns(root) ?? 0,
       recent,
       locked: this.d.busy(),
+      working: this.d.working?.() ?? [],
       fellBack,
     };
   }

@@ -11,7 +11,7 @@
  * an entry that does not hold up is dropped, never trusted.
  */
 import { RUN_NAME } from "./safe-fs.js";
-import type { AssistKind, AssistStarted } from "./types.js";
+import type { AssistKind, AssistStarted, RsiRecord, RsiRound } from "./types.js";
 
 export interface Job {
   run: string;
@@ -51,6 +51,8 @@ export interface Assist {
   thread: string | null;
   /** The run the user started by confirming its checklist (`POST /assists/<id>/confirm`). */
   started: AssistStarted | null;
+  /** rsi: its baseline, its rounds and how it ended (./rsi.ts). */
+  rsi: RsiRecord | null;
 }
 
 export interface ImageProbe {
@@ -107,7 +109,7 @@ function readJob(run: string, v: unknown): Job | null {
 
 function readAssist(id: string, v: unknown): Assist | null {
   if (!isObject(v)) return null;
-  const kind = v.kind === "configure" || v.kind === "diagnose" || v.kind === "prepare" ? v.kind : null;
+  const kind = v.kind === "configure" || v.kind === "diagnose" || v.kind === "prepare" || v.kind === "rsi" ? v.kind : null;
   const status = v.status === "running" || v.status === "completed" || v.status === "failed" ? v.status : null;
   const sessionId = str(v.sessionId);
   const createdAt = str(v.createdAt);
@@ -124,6 +126,40 @@ function readAssist(id: string, v: unknown): Assist | null {
     request: str(v.request),
     thread: str(v.thread),
     started: readStarted(v.started),
+    rsi: kind === "rsi" ? readRsi(v.rsi) : null,
+  };
+}
+
+const TEXT_CAP = 2000;
+const text = (v: unknown): string | null => (typeof v === "string" && v.length <= TEXT_CAP ? v : null);
+const rate = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v > 0 && v < 1 ? v : null);
+
+/** An RSI record as the state may hold one; a baseline that is no run name reads as none. */
+function readRsi(v: unknown): RsiRecord | null {
+  if (!isObject(v)) return null;
+  const baseline = str(v.baseline);
+  if (baseline === null || !RUN_NAME.test(baseline)) return null;
+  const rounds: RsiRound[] = [];
+  if (Array.isArray(v.rounds)) {
+    for (const r of v.rounds) {
+      if (!isObject(r)) continue;
+      const run = str(r.run);
+      const lr = rate(r.lr);
+      const why = text(r.why);
+      const at = str(r.at);
+      if (run === null || !RUN_NAME.test(run) || lr === null || why === null || at === null) continue;
+      rounds.push({ round: rounds.length + 1, run, lr, why, at });
+    }
+  }
+  const c = isObject(v.conclusion) ? v.conclusion : null;
+  const best = c !== null ? str(c.best) : null;
+  const summary = c !== null ? text(c.summary) : null;
+  return {
+    baseline,
+    baseLr: rate(v.baseLr),
+    rounds,
+    stopped: v.stopped === true,
+    conclusion: best !== null && RUN_NAME.test(best) && summary !== null ? { best, summary } : null,
   };
 }
 

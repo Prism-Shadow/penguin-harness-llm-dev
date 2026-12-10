@@ -24,6 +24,22 @@ function noTraining(lang: Lang): string {
   ].join(" ");
 }
 
+/**
+ * What an assist must not do on the machine. A command the Project's policy asks about (`rm -rf`
+ * and the like) waits for the user's approval even in an allow-all Session: the page shows it, but
+ * it is better never to need one.
+ */
+const NO_DESTRUCTIVE = [
+  "Never run destructive commands: no `rm -rf` or `rm -r`, no deleting or overwriting files you did not write in this conversation, no `docker rm`/`docker rmi`, no `sudo`.",
+  "If something should be removed or moved out of the way, do not do it: say so in the summary and let the user decide.",
+].join(" ");
+
+/** What a configure turn is for, and what it leaves alone. */
+const CONFIGURE_SCOPE = [
+  "Stay on this request: check the data and the machine as far as the config needs, bring in data the user asked for, and draft the run.",
+  "Do not investigate earlier runs or their failures, do not read or change the plugin's or the workbench's own files, and do not copy, move or repair model caches (the workbench mounts its model cache itself).",
+].join(" ");
+
 /** The page shows each tool call's description while the Agent works: in the user's language. */
 function stepRule(lang: Lang): string {
   return `The user watches your steps on the workbench page as they happen: write the description of every command or tool call in ${LANGUAGE[lang]}, one short plain sentence (what, not how).`;
@@ -129,6 +145,8 @@ export function configurePrompt(o: ConfigureForm): string {
   return [
     "You are helping the user configure a LlamaFactory fine-tuning run in the LlamaFactory workbench.",
     noTraining(o.lang),
+    CONFIGURE_SCOPE,
+    NO_DESTRUCTIVE,
     stepRule(o.lang),
     "",
     "What the user wants:",
@@ -165,6 +183,8 @@ export function followUpPrompt(o: ConfigureForm): string {
   const started = o.started ?? [];
   return [
     "The user follows up in the LlamaFactory workbench. Every rule of the first message still holds: do NOT start training.",
+    CONFIGURE_SCOPE,
+    NO_DESTRUCTIVE,
     stepRule(o.lang),
     "",
     "What the user says now:",
@@ -206,6 +226,9 @@ export function diagnosePrompt(o: {
   return [
     `A LlamaFactory run started from the workbench failed: ${o.run}. Find out why and propose a fixed config.`,
     noTraining(o.lang),
+    NO_DESTRUCTIVE,
+    "Read; do not repair: do not change the machine, the model cache or the plugin's files — if the fix is there, say what the user should do.",
+    stepRule(o.lang),
     "",
     `The run's folder is ${o.runDir}: \`config.yaml\` is the config it ran with, \`running_log.txt\` its output (read the end of it), \`launch.json\` how it was started.`,
     o.error !== null ? `The error line the workbench found: ${o.error}` : "The workbench found no error line; the log may say more.",
@@ -238,6 +261,8 @@ export function preparePrompt(o: { env: EnvReport; dockerfileHint: string; lang:
   return [
     `The LlamaFactory workbench cannot start runs on this machine yet: ${missing}. Make it ready.`,
     "Do NOT start any training run.",
+    NO_DESTRUCTIVE,
+    stepRule(o.lang),
     "",
     machine(o.env),
     `Images Docker has now: ${o.env.images.length > 0 ? o.env.images.map((i) => `${i.name} (${i.usable === null ? "not checked yet" : i.usable ? "runs on these GPUs" : "does not run on these GPUs"})`).join("; ") : "none with LlamaFactory in its name"}.`,
@@ -251,5 +276,55 @@ export function preparePrompt(o: { env: EnvReport; dockerfileHint: string; lang:
     "If something needs the user — installing Docker or the NVIDIA driver or container toolkit, sudo, a login — stop and say exactly what they need to do.",
     "",
     `Finish with a short answer in ${LANGUAGE[o.lang]}, at most four sentences without file paths: what you did, and whether the workbench can start runs now.`,
+  ].join("\n");
+}
+
+/** The Skill's helper as the Agent should call it, with the Node fallback a Machines install needs. */
+function helper(): string {
+  return `node <your use-llamafactory Skill's folder>/scripts/lf.mjs (if node is not on PATH, use the Node that runs PenguinHarness: ${JSON.stringify(process.execPath)})`;
+}
+
+/**
+ * The RSI: two rounds of the learning rate, one after the other, each decided from what the run
+ * before it showed (./rsi.ts). The user pressed the button: that is the consent for the rounds,
+ * which the handler starts itself when the Agent asks for them with the helper.
+ */
+export function rsiPrompt(o: {
+  id: string;
+  lang: Lang;
+  baseline: string;
+  runDir: string;
+  /** The baseline's curves as a few lines (./rsi.ts curveDigest). */
+  digest: string;
+  /** The config lines that bear on the learning rate: epochs, scheduler, warmup, method, batch. */
+  config: string;
+  maxRounds: number;
+}): string {
+  const L = LANGUAGE[o.lang];
+  const button = o.lang === "zh" ? "「RSI 自进化」" : "\u201cRSI self-evolution\u201d";
+  return [
+    `The user pressed ${button} on the finished LlamaFactory run ${o.baseline} in the LlamaFactory workbench. Run a recursive self-improvement of its learning rate: ${o.maxRounds} rounds, one after the other, each decided from what the round before it showed.`,
+    `The user has agreed that up to ${o.maxRounds} training runs start without asking them again — but only through the helper's \`rsi round\` below, which starts the baseline's own config with nothing changed but learning_rate. Never start a run any other way (no \`lf.mjs launch\`, no \`docker run\`, no \`llamafactory-cli\`), never change another parameter, never start a round ${o.maxRounds + 1}.`,
+    NO_DESTRUCTIVE,
+    stepRule(o.lang),
+    "",
+    `The helper: ${helper()}. Call it H below.`,
+    "",
+    "The baseline as its files say:",
+    o.digest,
+    `Its config (${o.runDir}/config.yaml), the lines that bear on the learning rate:`,
+    o.config,
+    `Its trainer log is ${o.runDir}/trainer_log.jsonl if you need more than the lines above.`,
+    "",
+    "Do this:",
+    `1. Round 1. From the baseline's curves form one hypothesis about its learning rate — too low (the eval loss still falling at the end, slow progress), too high (unstable training loss, the eval loss turning up early: overfitting), or about right — and choose a new learning rate to test it. Start it: \`H rsi round ${o.id} --lr <value> --why "<the hypothesis and the value, one or two sentences in ${L}>"\`. It prints the run's name; it is refused if the user stopped the RSI.`,
+    "2. Wait for it: `H watch <run> 30`. Exit 0: done; 3: still running after 30 minutes, run the same command again; 1: it failed or was stopped (read `H log <run> 80`). If your shell tool hands the command back before it exits, keep waiting on it until it does; never write a sleep loop of your own.",
+    `3. Read the results: \`H rsi status ${o.id}\` prints the baseline and every round with its learning rate, status and eval loss curve.`,
+    `4. Round 2 — the recursion. Compare round 1 with the baseline: did the new learning rate help (a lower best eval loss), hurt, or overfit (the eval loss turning up while the training loss keeps falling)? Decide the second learning rate from that answer — continue in the direction that helped, go back between the two if it overshot — and start it the same way, with --why saying what round 1 showed and why this value. Wait, then read the results again.`,
+    `5. Finish: \`H rsi finish ${o.id} --best <run> --summary "<2 to 4 sentences in ${L}: baseline → round 1 → round 2, which run is best and why; no paths>"\`. The best run is the one with the lowest best eval loss among the finished runs (the baseline included).`,
+    "If a round fails, say why in its place and finish with what you have. If any helper call answers that the RSI was stopped, stop at once: start nothing, finish nothing.",
+    "",
+    "The page shows the user each round's learning rate and your reason, its run's progress and results, and your summary — keep the reasons and the summary plain, without file paths.",
+    "Your final message is not shown to the user: one short line is enough.",
   ].join("\n");
 }

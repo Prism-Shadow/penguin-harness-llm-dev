@@ -9,7 +9,9 @@
  */
 import type { ReactNode } from "react";
 import { Button, GlyphIcon, ICONS, Notice, Spinner } from "@prismshadow/penguin-ui";
-import type { AgentStep, ToolKind } from "./assist-panel.js";
+import { ApprovalCards } from "./approvals.js";
+import { WorkingDetail } from "./assist-panel.js";
+import type { AgentStep, ToolKind, useAssist } from "./assist-panel.js";
 import type { Strings } from "./strings.js";
 import type { ThreadTurn } from "./types.js";
 
@@ -55,6 +57,7 @@ export function Conversation({
   s,
   turns,
   live,
+  working,
   onStop,
   local,
   below,
@@ -63,6 +66,8 @@ export function Conversation({
   turns: ThreadTurn[];
   /** The steps of the turn running now, as this page saw them. */
   live: AgentStep[];
+  /** What the running turn is doing, and the approvals its Session waits on. */
+  working: Pick<ReturnType<typeof useAssist>, "activity" | "approvals">;
   onStop: () => void;
   local: LocalTurn | null;
   /** What goes under a completed turn's summary: its checklist, the run it started. */
@@ -93,6 +98,7 @@ export function Conversation({
                     <div className="lf-assist-line">
                       <Spinner size="sm" label={s.assist.configuring} />
                       <span>{s.assist.configuring}</span>
+                      {newest ? <WorkingDetail s={s} state={working} since={turn.createdAt} /> : null}
                       <span className="lf-grow" />
                       {newest ? (
                         <Button size="sm" variant="ghost" onClick={onStop} leading={<GlyphIcon d={ICONS.stopCircle} />}>
@@ -101,6 +107,7 @@ export function Conversation({
                       ) : null}
                     </div>
                     {newest ? <Steps s={s} steps={live} /> : null}
+                    {newest ? <ApprovalCards s={s} approvals={working.approvals} /> : null}
                   </div>
                 ) : turn.status === "failed" ? (
                   <Notice tone="danger" variant="inline">

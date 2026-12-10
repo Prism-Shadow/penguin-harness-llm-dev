@@ -286,6 +286,7 @@ export function LaunchView({
         s={s}
         turns={turns}
         live={configure.steps}
+        working={configure}
         onStop={() => void configure.stop()}
         local={local}
         below={(turn) => (turn.draft !== null ? card(turn.id, turn.draft, turn, confirmTurn(turn.id)) : null)}

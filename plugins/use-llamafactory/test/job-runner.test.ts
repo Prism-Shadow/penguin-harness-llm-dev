@@ -26,6 +26,15 @@ async function cliStudio(): Promise<Studio> {
 const CLI_YAML = FORM_YAML.replace("dataset_dir: <builtin>", "dataset_dir: <datasets>").replace("dataset: alpaca_en_demo", "dataset: mine");
 
 describe("starting a run", () => {
+  it("hands the run the server's HTTP proxy but not ALL_PROXY, a SOCKS proxy the image's httpx cannot use", async () => {
+    const st = await new Studio({ env: { HF_HOME: path.join(tempDir(), "hf"), https_proxy: "http://127.0.0.1:7890", ALL_PROXY: "socks5://127.0.0.1:7890", all_proxy: "socks5://127.0.0.1:7890" } }).ready();
+    expect((await st.launch("behind-proxy", [0])).status).toBe(201);
+    const [args] = st.machine.dockerRuns();
+    expect(args).toContain("https_proxy");
+    expect(args).not.toContain("ALL_PROXY");
+    expect(args).not.toContain("all_proxy");
+  });
+
   it("starts it detached in a container of the image that runs on these GPUs, with its config saved as written but output_dir forced", async () => {
     const dataDir = tempDir();
     const hfHome = path.join(dataDir, "hf-home");

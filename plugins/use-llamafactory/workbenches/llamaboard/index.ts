@@ -13,7 +13,8 @@
  * the user's word (./lib/job-runner.ts) — in Docker or with `llamafactory-cli`, detached so they
  * survive a restart — and reads every run under the runs root, the Agent's included
  * (./lib/runs.ts). The Agent is asked only for judgement: configure a run, read a failure,
- * prepare the machine (./lib/assists.ts). The page asks this handler for everything it shows
+ * prepare the machine, decide an RSI's next learning rate (./lib/assists.ts, ./lib/rsi.ts) — and
+ * an RSI's rounds, too, are started here, on the Agent's request, from the baseline's config. The page asks this handler for everything it shows
  * (./lib/routes.ts).
  */
 import path from "node:path";
@@ -51,7 +52,7 @@ export default {
         const exec = nodeExec();
         const store = new StateStore(host);
         // Nothing may change folders while a run or an assist is under way: they name the folder they began in.
-        const folder: WorkFolder = new WorkFolder({ store, defaultRoot: dataDir, now: Date.now, log: (message) => host.log(message), busy: (): boolean => runner.busy() || assists.busy() });
+        const folder: WorkFolder = new WorkFolder({ store, defaultRoot: dataDir, now: Date.now, log: (message) => host.log(message), busy: (): boolean => runner.busy() || assists.busy(), working: () => assists.working() });
         const places = (): Places => folder.places();
         const machine = new Machine(exec);
         const env = process.env;

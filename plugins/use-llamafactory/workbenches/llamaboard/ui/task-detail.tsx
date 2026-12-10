@@ -1,7 +1,8 @@
 /**
  * One task: a header with its status, progress and actions; the failure in plain words when it
- * failed; then its curves, config, results and log. Curves are there once the run has points: a
- * run that has none yet (starting, or failed before its first step) opens on its log.
+ * failed; a finished run's 「RSI 自进化」 and the trajectory of its latest RSI (./rsi-view.tsx);
+ * then its curves, config, results and log. Curves are there once the run has points: a run that
+ * has none yet (starting, or failed before its first step) opens on its log.
  */
 import type { ReactNode } from "react";
 import { Button, EmptyState, GlyphIcon, ICONS, Tabs } from "@prismshadow/penguin-ui";
@@ -16,6 +17,7 @@ import { ResultsTab } from "./results-tab.js";
 import { HeaderActions } from "./run-actions.js";
 import type { RunActions } from "./run-actions.js";
 import { RunProgress, RunStatusIcon } from "./run-progress.js";
+import { RsiButton, RsiPanel, useRsi } from "./rsi-view.js";
 import type { ChatModel } from "./sdk.js";
 import type { Strings } from "./strings.js";
 import type { EnvReport, RunSummary } from "./types.js";
@@ -39,7 +41,7 @@ export function TaskDetail({
   model: ChatModel | null;
   env: EnvReport | null;
   home: string | null;
-  /** A run started from a failure's fix. */
+  /** A run started from a failure's fix or an RSI round: the task list reads the runs again. */
   onStarted: () => void;
 }) {
   const run = runs.find((r) => r.name === place.run);
@@ -56,6 +58,35 @@ export function TaskDetail({
       </div>
     );
   }
+  return <Task key={run.name} s={s} run={run} runs={runs} place={place} go={go} actions={actions} model={model} env={env} home={home} onStarted={onStarted} back={back} />;
+}
+
+function Task({
+  s,
+  run,
+  runs,
+  place,
+  go,
+  actions,
+  model,
+  env,
+  home,
+  onStarted,
+  back,
+}: {
+  s: Strings;
+  run: RunSummary;
+  runs: RunSummary[];
+  place: Extract<Place, { view: "task" }>;
+  go: (place: Place) => void;
+  actions: RunActions;
+  model: ChatModel | null;
+  env: EnvReport | null;
+  home: string | null;
+  onStarted: () => void;
+  back: ReactNode;
+}) {
+  const rsi = useRsi(s, run, model, onStarted);
   const live = run.status === "running";
   const startedAt = run.startedAt ?? run.launch?.queuedAt ?? null;
   const facts = [
@@ -93,6 +124,7 @@ export function TaskDetail({
           <h2 className="lf-h2 lf-mono">{run.name}</h2>
           <span className="lf-muted">{s.status[run.status]}</span>
           <span className="lf-grow" />
+          <RsiButton s={s} run={run} rsi={rsi} />
           <HeaderActions s={s} run={run} actions={actions} />
         </div>
         <div className="lf-detail-facts lf-muted">
@@ -104,6 +136,7 @@ export function TaskDetail({
         {run.step !== null || run.status === "running" || run.status === "queued" ? <RunProgress s={s} run={run} wide /> : null}
       </header>
       {run.status === "failed" ? <FailureView s={s} run={run} runs={runs} env={env} home={home} go={go} model={model} onStarted={onStarted} /> : null}
+      <RsiPanel s={s} rsi={rsi} runs={runs} go={go} onCompare={(others) => go({ ...place, tab: "curves", compare: [run.name, ...others] })} />
       <Tabs items={tabs.map((key) => ({ key, label: s.detail.tabs[key] }))} active={tab} onChange={(next) => go({ ...place, tab: next })} />
       <div>{body}</div>
     </div>

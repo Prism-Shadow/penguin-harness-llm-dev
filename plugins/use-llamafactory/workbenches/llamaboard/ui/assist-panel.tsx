@@ -7,11 +7,16 @@
  *
  * The reader also keeps the last few steps the Agent took — each tool call with the plain
  * description the Agent gave it — for the launch page's conversation to show as they happen.
+ *
+ * A command the Project's policy asks about waits for the user even in the assist's allow-all
+ * Session: the line then says so, with the command and Allow / Deny under it (./approvals.tsx),
+ * instead of "Running a command" for good. The line also says how long the assist has worked.
  */
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button, GlyphIcon, ICONS, Notice, Spinner } from "@prismshadow/penguin-ui";
 import { get } from "./api.js";
+import { ApprovalCards, useApprovals } from "./approvals.js";
 import { usePoll } from "./hooks.js";
 import { loadSdk } from "./sdk.js";
 import type { SessionReader } from "./sdk.js";
@@ -133,6 +138,8 @@ export function useAssist(id: string | null, onSettled?: (result: AssistResult) 
     onSettledRef.current?.(result);
   }, [result]);
 
+  const approvals = useApprovals(sessionId, running);
+
   const stop = async () => {
     if (sessionId === null) return;
     const sdk = await loadSdk();
@@ -140,7 +147,30 @@ export function useAssist(id: string | null, onSettled?: (result: AssistResult) 
     refresh();
   };
 
-  return { result, activity, steps, stop, refresh };
+  return { result, activity, steps, stop, refresh, approvals };
+}
+
+/** Whole minutes since `iso`, ticking once a minute while shown; null under one minute. */
+export function useMinutesSince(iso: string | null): number | null {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (iso === null) return;
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, [iso]);
+  if (iso === null) return null;
+  const minutes = Math.floor((now - Date.parse(iso)) / 60_000);
+  return Number.isFinite(minutes) && minutes >= 1 ? minutes : null;
+}
+
+/** What the running line says after its label: waiting for the user, or what the Agent is doing, and for how long. */
+export function WorkingDetail({ s, state, since }: { s: Strings; state: Pick<ReturnType<typeof useAssist>, "activity" | "approvals">; since: string | null }) {
+  const minutes = useMinutesSince(since);
+  const waiting = state.approvals.pending.length > 0;
+  const doing = waiting ? s.approval.waiting : state.activity === null ? null : state.activity === "thinking" ? s.assist.thinking : s.assist.tools[state.activity];
+  const parts = [doing, minutes !== null ? s.assist.minutes(minutes) : null].filter((x): x is string => x !== null);
+  if (parts.length === 0) return null;
+  return <span className={waiting ? "lf-attention" : "lf-muted"}>{parts.join(" · ")}</span>;
 }
 
 export function AssistPanel({
@@ -156,7 +186,7 @@ export function AssistPanel({
   /** What to show once it has ended well. */
   done: (result: AssistResult) => ReactNode;
 }) {
-  const { result, activity } = state;
+  const { result } = state;
   if (result === null) return null;
   const { assist } = result;
   if (assist.status === "failed") {
@@ -168,14 +198,17 @@ export function AssistPanel({
   }
   if (assist.status === "running") {
     return (
-      <div className="lf-assist-line" aria-live="polite">
-        <Spinner size="sm" label={working} />
-        <span>{working}</span>
-        {activity !== null ? <span className="lf-muted">{activity === "thinking" ? s.assist.thinking : s.assist.tools[activity]}</span> : null}
-        <span className="lf-grow" />
-        <Button size="sm" variant="ghost" onClick={() => void state.stop()} leading={<GlyphIcon d={ICONS.stopCircle} />}>
-          {s.assist.stop}
-        </Button>
+      <div className="lf-stack-sm">
+        <div className="lf-assist-line" aria-live="polite">
+          <Spinner size="sm" label={working} />
+          <span>{working}</span>
+          <WorkingDetail s={s} state={state} since={assist.createdAt} />
+          <span className="lf-grow" />
+          <Button size="sm" variant="ghost" onClick={() => void state.stop()} leading={<GlyphIcon d={ICONS.stopCircle} />}>
+            {s.assist.stop}
+          </Button>
+        </div>
+        <ApprovalCards s={s} approvals={state.approvals} />
       </div>
     );
   }

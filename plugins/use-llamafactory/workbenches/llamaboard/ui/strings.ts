@@ -4,7 +4,7 @@
  */
 import type { RowKey } from "./checklist.js";
 import type { DetailTab } from "./place.js";
-import type { DatasetFormat, EnvMissing, FailureKind, Problem, RunStatus, WorkFolderProblem } from "./types.js";
+import type { AssistKind, DatasetFormat, EnvMissing, FailureKind, Problem, RunStatus, WorkFolderProblem } from "./types.js";
 
 export type UploadErrorCode = "too_large" | "bad_name" | "not_json" | "empty" | "unknown_format";
 
@@ -141,6 +141,36 @@ export interface Strings {
     busy: string;
     you: string;
     ai: string;
+    minutes: (n: number) => string;
+  };
+  approval: { title: string; why: string; allow: string; deny: string; waiting: string };
+  rsi: {
+    button: string;
+    confirmTitle: (run: string) => string;
+    confirmBody: string[];
+    confirm: string;
+    busy: string;
+    title: string;
+    rounds: (started: number, max: number) => string;
+    stopped: string;
+    ended: string;
+    finished: string;
+    stop: string;
+    working: string;
+    waiting: string;
+    baseline: string;
+    round: (n: number) => string;
+    lr: (value: string) => string;
+    missing: string;
+    bestEval: string;
+    best: string;
+    bestHint: string;
+    hypothesis: string;
+    decision: string;
+    afterRound: (n: number) => string;
+    deciding: (round: number) => string;
+    noConclusion: string;
+    compare: (n: number) => string;
   };
   settings: {
     open: string;
@@ -159,6 +189,8 @@ export interface Strings {
     use: string;
     gone: string;
     locked: string;
+    working: Record<AssistKind, string>;
+    workingTitle: string;
     keepNote: string;
     fellBack: (path: string) => string;
     saved: string;
@@ -417,6 +449,47 @@ const en: Strings = {
     busy: "The AI is still answering your last message.",
     you: "You",
     ai: "AI",
+    minutes: (n) => `${n} min`,
+  },
+  approval: {
+    title: "The AI needs your approval to run this command",
+    why: "This project asks before commands like this one run. Nothing continues until you choose.",
+    allow: "Allow",
+    deny: "Deny",
+    waiting: "Waiting for your approval",
+  },
+  rsi: {
+    button: "RSI self-evolution",
+    confirmTitle: (run) => `Let the AI improve ${run} by itself?`,
+    confirmBody: [
+      "The AI reads this run's curves, forms a hypothesis about its learning rate and trains a new run to test it.",
+      "From that run's results it decides the second learning rate and trains once more: 2 rounds, one after the other.",
+      "Only the learning rate changes. Both runs start without asking you again, each about as long as this one.",
+      "You can follow every step here and stop it at any time.",
+    ],
+    confirm: "Start",
+    busy: "Another RSI is working: stop it or wait for it first.",
+    title: "RSI self-evolution · learning rate",
+    rounds: (started, max) => `Round ${Math.max(started, 1)} of ${max}`,
+    stopped: "Stopped",
+    ended: "Ended early",
+    finished: "Finished",
+    stop: "Stop",
+    working: "AI is evolving the run",
+    waiting: "AI is waiting for the round to finish",
+    baseline: "Baseline",
+    round: (n) => `Round ${n}`,
+    lr: (value) => `lr ${value}`,
+    missing: "deleted",
+    bestEval: "Best eval loss",
+    best: "Best",
+    bestHint: "The lowest best eval loss of these runs",
+    hypothesis: "Hypothesis",
+    decision: "Decision",
+    afterRound: (n) => `After round ${n}'s results`,
+    deciding: (round) => (round === 1 ? "The AI is reading the baseline's curves" : `The AI is deciding from round ${round - 1}'s results`),
+    noConclusion: "The AI ended without a summary.",
+    compare: (n) => `Compare the ${n} curves`,
   },
   settings: {
     open: "Work folder",
@@ -435,6 +508,8 @@ const en: Strings = {
     use: "Switch",
     gone: "No longer there",
     locked: "A run is queued or running, or the AI is working: the folder can change once they end.",
+    working: { configure: "AI is configuring a run", diagnose: "AI is reading a failure", prepare: "AI is preparing this computer", rsi: "RSI self-evolution" },
+    workingTitle: "AI tasks working now",
     keepNote: "Changing folders moves nothing: runs stay in their folder and show again when you switch back.",
     fellBack: (path) => `The work folder ${path} is no longer usable; the default folder is in use for now.`,
     saved: "The work folder changed.",
@@ -719,6 +794,47 @@ const zh: Strings = {
     busy: "AI 还在回答上一条消息。",
     you: "你",
     ai: "AI",
+    minutes: (n) => `${n} 分钟`,
+  },
+  approval: {
+    title: "AI 需要你批准才能运行这条命令",
+    why: "这个项目要求这类命令运行前先经过确认。你选择之前，AI 会一直等待。",
+    allow: "允许",
+    deny: "拒绝",
+    waiting: "等待你批准",
+  },
+  rsi: {
+    button: "RSI 自进化",
+    confirmTitle: (run) => `让 AI 自己改进 ${run}？`,
+    confirmBody: [
+      "AI 先读这次训练的曲线，对学习率提出一个假设，再训练一次来验证。",
+      "然后根据这一轮的结果决定第二个学习率，再训练一次：共 2 轮，一轮接一轮。",
+      "只改学习率。两次训练都不会再询问你，每次耗时和这次差不多。",
+      "每一步都会显示在这里，随时可以停止。",
+    ],
+    confirm: "开始",
+    busy: "另一个 RSI 自进化正在进行，请先停止它或等它结束。",
+    title: "RSI 自进化 · 学习率",
+    rounds: (started, max) => `第 ${Math.max(started, 1)} / ${max} 轮`,
+    stopped: "已停止",
+    ended: "提前结束",
+    finished: "已完成",
+    stop: "停止",
+    working: "AI 正在自进化",
+    waiting: "AI 正在等这一轮训练完成",
+    baseline: "基线",
+    round: (n) => `第 ${n} 轮`,
+    lr: (value) => `学习率 ${value}`,
+    missing: "已删除",
+    bestEval: "最佳验证损失",
+    best: "最优",
+    bestHint: "这几次训练里最佳验证损失最低的一次",
+    hypothesis: "假设",
+    decision: "决策",
+    afterRound: (n) => `等第 ${n} 轮的结果`,
+    deciding: (round) => (round === 1 ? "AI 正在读基线的曲线" : `AI 正在根据第 ${round - 1} 轮的结果做决定`),
+    noConclusion: "AI 没有写总结就结束了。",
+    compare: (n) => `对比这 ${n} 条曲线`,
   },
   settings: {
     open: "工作目录",
@@ -737,6 +853,8 @@ const zh: Strings = {
     use: "切换",
     gone: "已不存在",
     locked: "有训练在排队或运行，或 AI 正在工作，结束后才能更换目录。",
+    working: { configure: "AI 正在配置训练", diagnose: "AI 正在分析失败原因", prepare: "AI 正在准备环境", rsi: "RSI 自进化" },
+    workingTitle: "正在进行的 AI 任务",
     keepNote: "更换目录不会移动任何文件：训练留在原来的目录里，切换回去就能再看到。",
     fellBack: (path) => `工作目录 ${path} 已不可用，暂时改用默认目录。`,
     saved: "已更换工作目录。",

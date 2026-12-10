@@ -3,14 +3,42 @@
  * run count, another folder to use — checked by the handler on the workbench's own computer a
  * moment after each keystroke, with a confirmation when it lies outside the home folder — and the
  * folders used before, each a click away. Nothing moves when the folder changes; the handler
- * refuses while a run is queued or running or the AI is working, and the dialog says so.
+ * refuses while a run is queued or running or the AI is working, and the dialog says so — naming
+ * each AI task still working, with Stop, so a task nobody watches cannot hold the folder for good.
  */
 import { useEffect, useState } from "react";
 import { Button, Checkbox, GlyphIcon, ICONS, Input, Modal, Notice } from "@prismshadow/penguin-ui";
 import { ApiFailure, post, put } from "./api.js";
+import { loadSdk } from "./sdk.js";
 import { tildify } from "./format.js";
 import type { Strings } from "./strings.js";
-import type { WorkFolderCheck, WorkFolderProblem, WorkFolderView } from "./types.js";
+import type { WorkFolderCheck, WorkFolderProblem, WorkFolderView, WorkingAssist } from "./types.js";
+
+/** One AI task holding the folder, with Stop: an RSI stops through the handler first, so no round starts after it. */
+function WorkingRow({ s, assist, onStopped }: { s: Strings; assist: WorkingAssist; onStopped: () => void }) {
+  const [stopping, setStopping] = useState(false);
+  const stop = async () => {
+    setStopping(true);
+    try {
+      if (assist.kind === "rsi") await post(`/assists/${encodeURIComponent(assist.id)}/rsi/stop`).catch(() => undefined);
+      const sdk = await loadSdk();
+      await sdk?.abortSession(assist.sessionId).catch(() => false);
+    } finally {
+      setStopping(false);
+      onStopped();
+    }
+  };
+  return (
+    <li className="lf-working-row">
+      <span>{s.settings.working[assist.kind]}</span>
+      {assist.run !== null ? <span className="lf-mono">{assist.run}</span> : null}
+      <span className="lf-grow" />
+      <Button size="sm" variant="ghost" loading={stopping} onClick={() => void stop()} leading={<GlyphIcon d={ICONS.stopCircle} />}>
+        {s.assist.stop}
+      </Button>
+    </li>
+  );
+}
 
 export function WorkFolderDialog({
   s,
@@ -122,6 +150,13 @@ export function WorkFolderDialog({
           <Notice tone="info" variant="inline">
             {s.settings.locked}
           </Notice>
+        ) : null}
+        {view !== null && view.working.length > 0 ? (
+          <ul className="lf-working" aria-label={s.settings.workingTitle}>
+            {view.working.map((a) => (
+              <WorkingRow key={a.id} s={s} assist={a} onStopped={onChanged} />
+            ))}
+          </ul>
         ) : null}
 
         <div className="lf-stack-tight">

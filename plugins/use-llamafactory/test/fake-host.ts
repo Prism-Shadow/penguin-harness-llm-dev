@@ -67,6 +67,14 @@ export class FakeHost {
     this.logs.push(message);
   }
 
+  /**
+   * Ends every subscription to the Session, as the server does when one sits idle for its window
+   * or the server restarts: nothing it publishes afterwards reaches the workbench.
+   */
+  dropSubscriptions(sessionId: string): void {
+    this.session(sessionId).listeners.clear();
+  }
+
   /** Ends the Session's turn with `text`: task_end first, idle right after. */
   complete(sessionId: string, text: string): void {
     this.end(sessionId, { status: "completed", text, error: null });
