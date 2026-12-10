@@ -34,7 +34,7 @@
       [
         "Run stays Starting; model download fails",
         "Hugging Face is unreachable",
-        "Put HF_ENDPOINT=https://hf-mirror.com in the GPU server's ~/.env; Machines → Restart server"
+        "HF_ENDPOINT=https://hf-mirror.com in the GPU server's ~/.env; then Machines → Restart server"
       ],
       [
         "Run fails on a server with a socks proxy",
@@ -44,7 +44,7 @@
       [
         "Run fails: the GPU ran out of memory",
         "Batch or cutoff too large, or another program uses the GPU",
-        "Batch size 1 with accumulation 16, or LoRA; or pick a free GPU"
+        "Batch size 1 with accumulation 16, or a lower LoRA rank; or pick a free GPU"
       ]
     ]
   }

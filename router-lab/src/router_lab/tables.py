@@ -30,7 +30,11 @@ from .events import Events
 
 MAX_ACC_DROP = 0.01
 REFERENCES = ("labels", "one", "zero")
-BASELINE = "base-1"
+# The lab's recipe (strings target, LoRA r16): the headline router, and the run whose policies give
+# the rows that do not depend on the router (all hy4-flash, all hy4, oracle).
+RECIPE = "s-lora16"
+# The first router, a full fine-tune of the same target: a row for comparison, never the recipe.
+FULL_FINE_TUNE = "base-1"
 
 
 def _quiet() -> Events:
@@ -107,17 +111,23 @@ def _policy_row(label: str, p: dict[str, Any], auc: float | None) -> dict[str, A
     }
 
 
-def main_table(results: dict[str, dict[str, Any]], best: str) -> dict[str, Any]:
-    base = results[BASELINE]["test"]
-    rows = [
-        _policy_row("All hy4-flash (no thinking)", base["policies"]["all_cheap"], None),
-        _policy_row("All hy4 (thinking)", base["policies"]["all_strong"], None),
-        _policy_row("Oracle (hy4-flash when its first sample is right)", base["policies"]["oracle"], None),
-        _policy_row(f"Router {BASELINE}: strings target, full fine-tune", base["policies"]["routed"], base["auc"]),
-        _policy_row(f"Router {best}: val-AUC best of the sweep", results[best]["test"]["policies"]["routed"], results[best]["test"]["auc"]),
-        _policy_row("Ceiling: the labels as scores", results["labels"]["test"]["policies"]["routed"], results["labels"]["test"]["auc"]),
+def policy_rows(metrics: dict[str, dict[str, Any]], best: str) -> list[dict[str, Any]]:
+    """The main table's rows from each run's metrics on one test set (the 300 or the smoke set)."""
+    recipe, full = metrics[RECIPE], metrics[FULL_FINE_TUNE]
+    return [
+        _policy_row("All hy4-flash (no thinking)", recipe["policies"]["all_cheap"], None),
+        _policy_row("All hy4 (thinking)", recipe["policies"]["all_strong"], None),
+        _policy_row("Oracle (hy4-flash when its first sample is right)", recipe["policies"]["oracle"], None),
+        _policy_row(f"Router {RECIPE}: strings target, LoRA r16 (this lab's recipe)", recipe["policies"]["routed"], recipe["auc"]),
+        _policy_row(f"Router {FULL_FINE_TUNE}: strings target, full fine-tune, for comparison", full["policies"]["routed"], full["auc"]),
+        _policy_row(f"Router {best}: val-AUC best of the sweep", metrics[best]["policies"]["routed"], metrics[best]["auc"]),
+        _policy_row("Ceiling: the labels as scores", metrics["labels"]["policies"]["routed"], metrics["labels"]["auc"]),
     ]
-    return {"split": "test", "n": base["n"], "max_acc_drop": MAX_ACC_DROP, "rows": rows}
+
+
+def main_table(results: dict[str, dict[str, Any]], best: str) -> dict[str, Any]:
+    test = {name: r["test"] for name, r in results.items()}
+    return {"split": "test", "n": test[RECIPE]["n"], "max_acc_drop": MAX_ACC_DROP, "rows": policy_rows(test, best)}
 
 
 def sweep_table(project: Path, results: dict[str, dict[str, Any]], names: list[str]) -> dict[str, Any]:
@@ -141,7 +151,7 @@ def sweep_table(project: Path, results: dict[str, dict[str, Any]], names: list[s
             }
         )
     rows.sort(key=lambda r: (-(r["val_auc"] or 0), r["run"]))
-    strong = results[BASELINE]["test"]["policies"]["all_strong"]["accuracy"]
+    strong = results[RECIPE]["test"]["policies"]["all_strong"]["accuracy"]
     return {"split": "val for choosing, test read once", "max_acc_drop": MAX_ACC_DROP, "test_all_strong_accuracy": strong, "best_by_val_auc": rows[0]["run"], "rows": rows}
 
 
@@ -186,15 +196,17 @@ def sweep_md(t: dict[str, Any]) -> str:
 def figure_svg(results: dict[str, dict[str, Any]], best: str) -> str:
     """The test cost-accuracy plane: each router's threshold sweep as a line, the policies as marks."""
     W, H, L, R, T, B = 640, 400, 56, 200, 20, 48
-    base = results[BASELINE]["test"]
-    curves = [(f"{best} (val-AUC best)", results[best]["test"], "#3b6fd4"), (f"{BASELINE} (strings, full)", base, "#8a8f98")]
+    base = results[RECIPE]["test"]
+    full, top = results[FULL_FINE_TUNE]["test"], results[best]["test"]
+    curves = [(f"{RECIPE} (recipe, LoRA r16)", base, "#3b6fd4"), (f"{FULL_FINE_TUNE} (full, comparison)", full, "#8a8f98"), (f"{best} (val-AUC best)", top, "#1f9aa8")]
     points = [
         ("All hy4-flash", base["policies"]["all_cheap"], "#c0882f"),
         ("All hy4", base["policies"]["all_strong"], "#2f8f5a"),
         ("Oracle", base["policies"]["oracle"], "#b24a6a"),
         ("Labels as scores", results["labels"]["test"]["policies"]["routed"], "#6b4fb0"),
-        (f"{best} at val threshold", results[best]["test"]["policies"]["routed"], "#3b6fd4"),
-        (f"{BASELINE} at val threshold", base["policies"]["routed"], "#8a8f98"),
+        (f"{RECIPE} at val threshold", base["policies"]["routed"], "#3b6fd4"),
+        (f"{FULL_FINE_TUNE} at val threshold", full["policies"]["routed"], "#8a8f98"),
+        (f"{best} at val threshold", top["policies"]["routed"], "#1f9aa8"),
     ]
     xs = [r["cost_cny"] for _, m, _ in curves for r in m["sweep"]] + [p["cost_cny"] for _, p, _ in points]
     ys = [r["accuracy"] for _, m, _ in curves for r in m["sweep"]] + [p["accuracy"] for _, p, _ in points]

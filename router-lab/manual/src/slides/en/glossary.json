@@ -24,8 +24,8 @@
         "An AI assistant that uses tools, such as running commands, to do a task for you"
       ],
       [
-        "Full / LoRA",
-        "Update all of the model's weights, or only a small add-on (less memory)",
+        "LoRA / full",
+        "Train only a small add-on, as this manual does, or update all of the model's weights",
         "Plugin / Skill",
         "A package that adds abilities / written instructions the Agent follows"
       ],

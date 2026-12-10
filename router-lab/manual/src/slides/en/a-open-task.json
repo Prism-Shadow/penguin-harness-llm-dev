@@ -4,10 +4,10 @@
     "do-label": "DO THIS",
     "see-label": "YOU SHOULD SEE",
     "headline": "A11 · Open the task from the link",
-    "do": "Click Started training router-base-1\nTasks, beside New run, lists every run",
-    "see": "Running, then Done in about 6 minutes; the loss falls from about 1.3 to under 0.2."
+    "do": "Click Started training router-lora-1\nTasks, beside New run, lists every run",
+    "see": "Running, then Done in about 7 minutes; the loss falls from about 1.3 to under 0.2."
   },
-  "speaker_notes": "Step A11. The link opens the run's task page in the workbench: its status, progress and latest loss, with its configuration, results and log in the tabs below. The link is the task's address in the app, so you can also copy it and open it later. Tasks lists every run, whether you started it here or the Agent started it from a chat, and queues runs on the same GPU instead of letting them fight over memory. The first run of a new machine first downloads the model, 1.7 GB, while the status says what it is doing. The curves fill in while it runs: the screenshot is our router-base-1 at step 143 of 150, 14 seconds before the end. It finished after 6 minutes on one RTX 5090 (5 minutes 8 seconds of training; the model was already downloaded), its training loss down to 0.13 and its best validation loss 0.1664. A run keeps going if you close the app; it lives in a Docker container.",
+  "speaker_notes": "Step A11. The link opens the run's task page in the workbench: its status, progress and latest loss, with its configuration, results and log in the tabs below. The link is the task's address in the app, so you can also copy it and open it later. Tasks lists every run, whether you started it here or the Agent started it from a chat, and queues runs on the same GPU instead of letting them fight over memory. The first run of a new machine first downloads the model, 1.7 GB, while the status says what it is doing. The curves fill in while it runs: the screenshot is our router-lora-1 at step 22 of 150, with about six and a half minutes to go. It finished after 7 minutes on one RTX 5090 (6 minutes of training; the model was already downloaded), its training loss down to 0.12 and its best validation loss 0.1647. In the workbench it held up to about 30 GB of GPU memory; that is PyTorch keeping freed memory in reserve, and the same recipe run by the repository's script peaked at about 15 GB. A run keeps going if you close the app; it lives in a Docker container.",
   "images": {
     "logo": "prismshadow-violet.png",
     "shot": "a-task-en.png"

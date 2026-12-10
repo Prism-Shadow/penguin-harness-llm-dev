@@ -16,5 +16,5 @@
     "step-3-note": "具体下载什么，见下一页。",
     "footnote": "没有显卡？router-lab/scripts/reproduce_tables.sh 能在任何电脑上用仓库里的数据复算全部结果表。"
   },
-  "speaker_notes": "开始前确认三件事。一台带 NVIDIA 显卡的 Linux 机器；本手册用的全参数微调显存峰值约 27.5 GB，所以按 32 GB 显卡准备。显存小的话，可以请 Agent 改用 LoRA：仓库里的 s-lora16 配方（LoRA 秩 16、学习率 1e-4、3 个 epoch）在测试集上准确率 70.7%，比全部交给 hy4 低 1.7 个百分点，节省 17.4%。机器需要 Docker 和 NVIDIA Container Toolkit，以及约 45 GB 空闲磁盘，大头是 Docker 镜像。显卡机器可以就是你面前的电脑，也可以是一台通过 SSH 登录的服务器，桌面端在第 A4 步连接它，这要求这台电脑能免密码 SSH 登录它。一个大模型 API 密钥；我们用的是 DeepSeek，本手册里 Agent 的全部对话一共只花了几角钱。第一次大约需要一小时，大部分时间在下载，下载内容见下一页。"
+  "speaker_notes": "开始前确认三件事。一台带 NVIDIA 显卡的 Linux 机器。本手册训练的是 LoRA，也就是仓库里的 s-lora16 配方：在工作台里它最多占用约 30 GB 显存，其中大部分是 PyTorch 留着备用的空闲显存；仓库脚本跑同一配方，峰值约 15 GB。我们是在 32 GB 显卡上测试的，所以按 32 GB 准备。机器需要 Docker 和 NVIDIA Container Toolkit，以及约 45 GB 空闲磁盘，大头是 Docker 镜像。显卡机器可以就是你面前的电脑，也可以是一台通过 SSH 登录的服务器，桌面端在第 A4 步连接它，这要求这台电脑能免密码 SSH 登录它。一个大模型 API 密钥；我们用的是 DeepSeek，本手册里 Agent 的全部对话一共只花了几角钱。第一次大约需要一小时，大部分时间在下载，下载内容见下一页。"
 }

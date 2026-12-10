@@ -5,10 +5,10 @@
     "prompt-label": "输入这段话",
     "headline": "A14 · 让 Agent 评估",
     "do": "给 LlamaFactory Lab 新建对话，工作区选一个空文件夹\n发送下面这段话",
-    "prompt": "把 https://github.com/Prism-Shadow/penguin-harness-llm-dev 克隆到这里，再用 router-lab/scripts/04_evaluate.sh 和 router-lab/configs/train/base-1.yaml 评估我在工作台训练的 router-base-1，只用 GPU 0，并和 router-lab/results/main.json 里的 base-1 对比。请用中文回答。",
-    "see": "约 4 分钟后，结果整理成节省费用的表格，和参考结果并排。"
+    "prompt": "把 https://github.com/Prism-Shadow/penguin-harness-llm-dev 克隆到这里，再用 router-lab/scripts/04_evaluate.sh 和 router-lab/configs/train/sweep/s-lora16.yaml 评估我在工作台训练的 router-lora-1，只用 GPU 0，并和 router-lab/results/sweep.json 里的 s-lora16 对比。请用中文回答。",
+    "see": "约 5 分钟后，结果整理成节省费用的表格，和参考结果并排。"
   },
-  "speaker_notes": "第 A14 步。评估是仓库里的一个脚本，所以让 Agent 取来仓库并运行它。它会先读脚本、检查 Python 环境；第一次运行还会安装脚本的依赖，约 340 MB。脚本先在 200 道验证题上给保存的各个检查点打分，把最好的一个留作这次训练的模型、删掉其余的，在验证集上定好分数线，最后用它给 300 道测试题分流，只算一次。它只输出一行数字，所以我们请 Agent 整理成表格，并和参考结果放在一起。我们这次用了约 3 分钟，花费 0.28 元。结果请和第 {{page:your-run}} 页对比。用远程显卡服务器时，克隆和评估都在那台服务器上进行。",
+  "speaker_notes": "第 A14 步。评估是仓库里的一个脚本，所以让 Agent 取来仓库并运行它。它会先读脚本、检查 Python 环境；第一次运行还会安装脚本的依赖，约 340 MB。脚本先在 200 道验证题上给保存的各个检查点打分，把最好的一个留作这次训练的模型、删掉其余的，在验证集上定好分数线，最后用它给 300 道测试题分流，只算一次。它只输出一行数字，所以我们请 Agent 整理成表格，并和参考结果放在一起。我们这次用了约 5 分钟，花费 0.19 元。我们的 router-lora-1 准确率 72.0%，比全部交给 hy4 低 0.3 个百分点，节省 6.9%；仓库里发布的 s-lora16 是 70.7% 和 17.4%。结果请和第 {{page:your-run}} 页对比。用远程显卡服务器时，克隆和评估都在那台服务器上进行。",
   "images": {
     "shot": "a-evaluate-zh.png"
   }

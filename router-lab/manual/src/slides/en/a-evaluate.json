@@ -6,10 +6,10 @@
     "prompt-label": "TYPE THIS",
     "headline": "A14 · Ask the Agent to evaluate",
     "do": "New chat with LlamaFactory Lab in an empty folder\nSend the message below",
-    "prompt": "Clone https://github.com/Prism-Shadow/penguin-harness-llm-dev here. Then evaluate my workbench run router-base-1 with router-lab/scripts/04_evaluate.sh and router-lab/configs/train/base-1.yaml on GPU 0 only, and compare the result with base-1 in router-lab/results/main.json.",
-    "see": "The result as a savings table beside the reference, in about 4 minutes."
+    "prompt": "Clone https://github.com/Prism-Shadow/penguin-harness-llm-dev here. Then evaluate my workbench run router-lora-1 with router-lab/scripts/04_evaluate.sh and router-lab/configs/train/sweep/s-lora16.yaml on GPU 0 only, and compare the result with s-lora16 in router-lab/results/sweep.json.",
+    "see": "The result as a savings table beside the reference, in about 10 minutes."
   },
-  "speaker_notes": "Step A14. Evaluation is a script in the repository, so the Agent fetches the repository and runs it. It first reads the script and checks the Python environment; the first run also installs the script's dependencies, about 340 MB. The script scores the saved checkpoints on the 200 validation questions, keeps the best one as the run's model and removes the others, picks the threshold there, and only then routes the 300 test questions once. It prints one line of numbers, so we ask for a table beside the reference. In our run it took 4 minutes and cost CNY 0.28; uv was missing on the server, so the Agent installed it first. Compare your numbers with page {{page:your-run}}. With a remote GPU server, the clone and the evaluation run on that server.",
+  "speaker_notes": "Step A14. Evaluation is a script in the repository, so the Agent fetches the repository and runs it. It first reads the script and checks the Python environment; the first run also installs the script's dependencies, about 340 MB. The script scores the saved checkpoints on the 200 validation questions, keeps the best one as the run's model and removes the others, picks the threshold there, and only then routes the 300 test questions once. It prints one line of numbers, so we ask for a table beside the reference. In our run it took 11 minutes and cost CNY 0.21. Our router-lora-1 reached 71.7 percent, 0.7 points below always hy4, saving 10.7 percent; the published s-lora16 has 70.7 percent and 17.4 percent. Compare your numbers with page {{page:your-run}}. With a remote GPU server, the clone and the evaluation run on that server.",
   "images": {
     "logo": "prismshadow-violet.png",
     "shot": "a-evaluate-en.png"

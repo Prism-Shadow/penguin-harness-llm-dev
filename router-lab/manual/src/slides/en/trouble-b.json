@@ -39,7 +39,7 @@
       [
         "Evaluation: uv not found",
         "04_evaluate.sh sets up its Python environment with uv",
-        "Install uv (pip install --user uv), or ask the Agent to"
+        "Install uv (pip install --user uv), or ask the Agent to install it"
       ],
       [
         "Evaluation picks the wrong GPU",

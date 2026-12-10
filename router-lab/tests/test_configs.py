@@ -2,7 +2,8 @@
 
 - Each names its target in its header, fetches the base model by LlamaFactory's own download, and
   trains on exactly the datasets its header derives, into a directory named after the config.
-- base-1.yaml and best.yaml are the sweep's own files, best.yaml the validation-AUC best.
+- s-lora16.yaml (the lab's recipe), base-1.yaml (the full fine-tune, for comparison) and best.yaml
+  are the sweep's own files, best.yaml the validation-AUC best.
 """
 
 from __future__ import annotations
@@ -38,8 +39,9 @@ def test_every_config_is_plain_llamafactory_yaml_with_a_router_lab_header() -> N
         assert not re.search(r"/home/|/models/", text), path.name
 
 
-def test_base_and_best_are_the_sweeps_own_files() -> None:
+def test_the_recipe_base_and_best_are_the_sweeps_own_files() -> None:
     train = PROJECT / "configs" / "train"
+    assert (train / "s-lora16.yaml").resolve() == (train / "sweep" / "s-lora16.yaml").resolve()
     assert (train / "base-1.yaml").resolve() == (train / "sweep" / "base-1.yaml").resolve()
     best = json.loads((PROJECT / "results" / "sweep.json").read_text())["best_by_val_auc"]
     assert (train / "best.yaml").resolve() == (train / "sweep" / f"{best}.yaml").resolve()

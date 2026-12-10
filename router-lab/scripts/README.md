@@ -33,7 +33,7 @@ by default. With `TEST_SET=router_test_50` they score and evaluate only the 50 q
 set instead, and compare with the committed numbers for the same 50 (`results/test_50.json`):
 
 ```sh
-TEST_SET=router_test_50 GPU=1 router-lab/scripts/04_evaluate.sh router-lab/configs/train/base-1.yaml <output_dir>
+TEST_SET=router_test_50 GPU=1 router-lab/scripts/04_evaluate.sh router-lab/configs/train/s-lora16.yaml <output_dir>
 ```
 
 - The threshold is still tuned on the 200 validation questions, so it is the same for both test sets.

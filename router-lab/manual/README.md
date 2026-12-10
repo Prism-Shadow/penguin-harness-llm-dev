@@ -36,16 +36,16 @@ Change the GPU index if GPU 0 is busy.
 Path A, step A8 (the workbench's message box):
 
 ```text
-Put router_train.json and router_val.json from router-lab/data/llamafactory in the GitHub repo Prism-Shadow/penguin-harness-llm-dev into my datasets, then set up a full fine-tune of Qwen3.5-0.8B on router_train: learning rate 1e-5, 3 epochs, batch size 2, gradient accumulation 8, cutoff length 2048, validate on router_val, save every 25 steps, GPU 0 only, run name router-base-1.
+Put router_train.json and router_val.json from router-lab/data/llamafactory in the GitHub repo Prism-Shadow/penguin-harness-llm-dev into my datasets, then set up a LoRA fine-tune of Qwen3.5-0.8B on router_train: rank 16, alpha 32, dropout 0.05 on all linear layers, learning rate 1e-4, 3 epochs, batch size 2, gradient accumulation 8, cutoff length 2048, validate on router_val, save every 25 steps, GPU 0 only, run name router-lora-1.
 ```
 
-For a LoRA run on a smaller GPU, replace "a full fine-tune" with "a LoRA fine-tune (rank 16)" and the
-learning rate with 1e-4 (the repository's s-lora16 recipe).
+This is the repository's s-lora16 recipe. For the full fine-tune shown for comparison (base-1), ask
+for "a full fine-tune" at learning rate 1e-5 instead, and plan on a 32 GB GPU.
 
 Path A, step A14 (a new chat with LlamaFactory Lab, in an empty folder):
 
 ```text
-Clone https://github.com/Prism-Shadow/penguin-harness-llm-dev here. Then evaluate my workbench run router-base-1 with router-lab/scripts/04_evaluate.sh and router-lab/configs/train/base-1.yaml on GPU 0 only, and compare the result with base-1 in router-lab/results/main.json.
+Clone https://github.com/Prism-Shadow/penguin-harness-llm-dev here. Then evaluate my workbench run router-lora-1 with router-lab/scripts/04_evaluate.sh and router-lab/configs/train/sweep/s-lora16.yaml on GPU 0 only, and compare the result with s-lora16 in router-lab/results/sweep.json.
 ```
 
 Path B, steps B1 and B2 (on the GPU server):
@@ -70,13 +70,13 @@ penguin chat --agent-id lf --workspace .
 Path B, step B5 (the first message in `penguin chat`):
 
 ```text
-Use your use-llamafactory Skill to train the router in router-lab/ of this repository: a full fine-tune of Qwen/Qwen3.5-0.8B on router_train, evaluated on router_val (both in router-lab/data/llamafactory, next to their dataset_info.json). It is a quick smoke test, so keep it tiny: 30 steps, eval and save every 15 steps, a loss every step, everything else as in router-lab/configs/train/base-1.yaml. Use GPU 0 only. Name the run base-1-smoke, follow it until it ends, then tell me the final train loss, the eval losses and where the run's folder is.
+Use your use-llamafactory Skill to train the router in router-lab/ of this repository: a LoRA fine-tune of Qwen/Qwen3.5-0.8B on router_train, evaluated on router_val (both in router-lab/data/llamafactory, next to their dataset_info.json). It is a quick smoke test, so keep it tiny: 30 steps, eval and save every 15 steps, a loss every step, everything else as in router-lab/configs/train/sweep/s-lora16.yaml. Use GPU 0 only. Name the run s-lora16-smoke, follow it until it ends, then tell me the final train loss, the eval losses and where the run's folder is.
 ```
 
 Path B, step B6 (the same chat; `penguin chat --resume <id>` picks it up again):
 
 ```text
-Now evaluate this run on router-lab's 50-question smoke set: TEST_SET=router_test_50 GPU=0 router-lab/scripts/04_evaluate.sh router-lab/configs/train/base-1.yaml <the run's folder>. It prints one JSON line with the rerun beside the committed base-1 numbers for the same 50 questions; show the two side by side in a short table. GPU 0 only.
+Now evaluate this run on router-lab's 50-question smoke set: TEST_SET=router_test_50 GPU=0 router-lab/scripts/04_evaluate.sh router-lab/configs/train/sweep/s-lora16.yaml <the run's folder>. It prints one JSON line with the rerun beside the committed s-lora16 numbers for the same 50 questions; show the two side by side in a short table. GPU 0 only.
 ```
 
 ## 中文
@@ -104,11 +104,11 @@ LibreOffice 的 Python（Debian 和 Ubuntu 上是 `python3-uno`，macOS 和 Wind
 路径 A 第 A8 步也可以用中文：
 
 ```text
-把 GitHub 上 Prism-Shadow/penguin-harness-llm-dev 仓库 router-lab/data/llamafactory 里的 router_train.json 和 router_val.json 放进我的数据集，然后用 router_train 全参数微调 Qwen3.5-0.8B：学习率 1e-5，3 个 epoch，批大小 2，梯度累积 8，截断长度 2048，用 router_val 验证，每 25 步保存一次，只用 GPU 0，训练名称 router-base-1。
+把 GitHub 上 Prism-Shadow/penguin-harness-llm-dev 仓库 router-lab/data/llamafactory 里的 router_train.json 和 router_val.json 放进我的数据集，然后用 router_train 以 LoRA 微调 Qwen3.5-0.8B：秩 16，alpha 32，dropout 0.05，作用于全部线性层，学习率 1e-4，3 个 epoch，批大小 2，梯度累积 8，截断长度 2048，用 router_val 验证，每 25 步保存一次，只用 GPU 0，训练名称 router-lora-1。
 ```
 
 路径 A 第 A14 步：
 
 ```text
-把 https://github.com/Prism-Shadow/penguin-harness-llm-dev 克隆到这里，再用 router-lab/scripts/04_evaluate.sh 和 router-lab/configs/train/base-1.yaml 评估我在工作台训练的 router-base-1，只用 GPU 0，并和 router-lab/results/main.json 里的 base-1 对比。请用中文回答。
+把 https://github.com/Prism-Shadow/penguin-harness-llm-dev 克隆到这里，再用 router-lab/scripts/04_evaluate.sh 和 router-lab/configs/train/sweep/s-lora16.yaml 评估我在工作台训练的 router-lora-1，只用 GPU 0，并和 router-lab/results/sweep.json 里的 s-lora16 对比。请用中文回答。
 ```

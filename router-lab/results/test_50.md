@@ -5,7 +5,8 @@ Smoke set `router_test_50`, n = 50 of the 300 test questions (seed 0; stratified
 | All hy4-flash (no thinking) | 64.0% | -8.0 pt | 0.008 | 99.7% | 0.0% | – |
 | All hy4 (thinking) | 72.0% | +0.0 pt | 2.733 | 0.0% | 100.0% | – |
 | Oracle (hy4-flash when its first sample is right) | 82.0% | +10.0 pt | 1.626 | 40.5% | 36.0% | – |
-| Router base-1: strings target, full fine-tune | 72.0% | +0.0 pt | 2.162 | 20.9% | 68.0% | 0.712 |
+| Router s-lora16: strings target, LoRA r16 (this lab's recipe) | 72.0% | +0.0 pt | 2.129 | 22.1% | 72.0% | 0.747 |
+| Router base-1: strings target, full fine-tune, for comparison | 72.0% | +0.0 pt | 2.162 | 20.9% | 68.0% | 0.712 |
 | Router b1-l64-lr5e5-e5: val-AUC best of the sweep | 70.0% | -2.0 pt | 1.753 | 35.9% | 56.0% | 0.713 |
 | Ceiling: the labels as scores | 78.0% | +6.0 pt | 1.409 | 48.4% | 30.0% | 0.991 |
 
@@ -13,6 +14,9 @@ How much more 50 questions vary: 95% percentile bootstrap at the validation-tune
 
 | Router | Measure | 300 | 95% interval, 300 | 50 | 95% interval, 50 | 20 other draws of 50 |
 | --- | --- | --- | --- | --- | --- | --- |
+| s-lora16 | Δ vs all-hy4 (pt) | -1.7 | -4.3 to +1.0 | +0.0 | -6.0 to +6.0 | -8.0 to +2.0 |
+| s-lora16 | Savings (%) | 17.4 | 11.9 to 23.5 | 22.1 | 7.4 to 39.2 | 4.3 to 24.5 |
+| s-lora16 | AUC | 0.711 | 0.648 to 0.771 | 0.747 | 0.585 to 0.895 | 0.577 to 0.848 |
 | base-1 | Δ vs all-hy4 (pt) | -0.3 | -3.7 to +2.3 | +0.0 | -8.0 to +8.0 | -4.0 to +4.0 |
 | base-1 | Savings (%) | 20.1 | 14.4 to 26.4 | 20.9 | 8.7 to 35.6 | 9.8 to 27.9 |
 | base-1 | AUC | 0.699 | 0.638 to 0.755 | 0.712 | 0.544 to 0.849 | 0.604 to 0.842 |

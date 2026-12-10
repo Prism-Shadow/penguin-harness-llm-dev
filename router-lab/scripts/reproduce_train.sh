@@ -4,7 +4,7 @@
 # the rerun's numbers beside the committed ones (<work>/report.json). About 5-10 minutes on one
 # 32 GB GPU; no API calls. Results go to work/, never to results/. TEST_SET=router_test_50 scores
 # and evaluates the 50-question smoke set instead of the 300 (see 04_evaluate.sh).
-#   [TEST_SET=router_test_50] scripts/reproduce_train.sh configs/train/best.yaml [work dir]
+#   [TEST_SET=router_test_50] scripts/reproduce_train.sh configs/train/s-lora16.yaml [work dir]
 source "$(dirname "$0")/_lib.sh"
 CFG="$(cd "$(dirname "${1:?usage: reproduce_train.sh <config.yaml> [work dir]}")" && pwd)/$(basename "$1")"
 NAME="$(basename "$(readlink -f "$CFG")" .yaml)"

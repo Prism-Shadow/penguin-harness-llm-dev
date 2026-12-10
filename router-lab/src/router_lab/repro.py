@@ -52,7 +52,7 @@ def _dump(path: Path, value: Any) -> None:
 
 
 def prepare(config: Path, data: Path, tools: Path, work: Path, test_set: str = DEFAULT_TEST_SET) -> dict[str, Any]:
-    # A link (configs/train/best.yaml) stands for the sweep file it points to, whose name the run has.
+    # A link (configs/train/s-lora16.yaml, base-1.yaml, best.yaml) stands for the sweep file it points to, whose name the run has.
     config = config.resolve()
     test_json = test_file(data / "llamafactory", test_set)
     text = config.read_text(encoding="utf-8")
