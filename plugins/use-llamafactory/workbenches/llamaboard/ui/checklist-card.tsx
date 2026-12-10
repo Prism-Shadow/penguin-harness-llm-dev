@@ -27,7 +27,7 @@ import { useEffect, useId, useState } from "react";
 import type { ReactNode } from "react";
 import { Button, Card, Fold, GlyphIcon, ICONS, Input, Notice, NumberInput, Segmented, Textarea } from "@prismshadow/penguin-ui";
 import { ApiFailure, post } from "./api.js";
-import { changedRows, numberIssues, rateHint, rowOf, rowsFor, WHY_OF } from "./checklist.js";
+import { changedRows, numberIssues, rateHint, rowOf, rowsFor, staleReasons, WHY_OF } from "./checklist.js";
 import type { CardMode, RowKey } from "./checklist.js";
 import { BUILTIN_TOKEN, DATASETS_TOKEN, readForm } from "./config-form.js";
 import type { Field, FormValues } from "./config-form.js";
@@ -57,6 +57,8 @@ export interface ChecklistCardProps {
   /** The checklist as the Agent wrote it, to note the rows the user changed; none for a Retrain. */
   suggested?: LaunchDraft | null;
   estimate: string | null;
+  /** Whether the model is already downloaded: false adds the first download to the estimate's note. */
+  modelCached?: boolean | null;
   /** What the handler found wrong with the draft when it was read. */
   problems: Problem[];
   catalog: DatasetCatalog | null;
@@ -181,6 +183,7 @@ export function ChecklistCard(p: ChecklistCardProps) {
   // has no Agent checklist behind it, and no notes.
   const suggested = p.suggested ?? null;
   const changed = suggested !== null ? changedRows(suggested, values) : new Set<RowKey>();
+  const stale = suggested !== null ? staleReasons(suggested, values) : new Set<RowKey>();
   const was = suggested !== null ? describe(readForm(suggested.yaml), suggested) : null;
 
   const steps = { up: s.field.stepUp, down: s.field.stepDown };
@@ -342,7 +345,17 @@ export function ChecklistCard(p: ChecklistCardProps) {
         {rows.map((row) => {
           const whyKey = WHY_OF[row];
           const why =
-            was !== null && changed.has(row) ? s.card.changed(text(row), was(row)) : whyKey !== null ? p.why[whyKey] : row === "estimate" ? s.card.estimateNote : undefined;
+            was !== null && changed.has(row)
+              ? s.card.changed(text(row), was(row))
+              : stale.has(row)
+                ? undefined
+                : whyKey !== null
+                  ? p.why[whyKey]
+                  : row === "estimate"
+                    ? p.modelCached === false
+                      ? s.card.estimateNoteDownload
+                      : s.card.estimateNote
+                    : undefined;
           return (
             <li key={row} className="lf-card-row">
               {live && labelled(row) ? (

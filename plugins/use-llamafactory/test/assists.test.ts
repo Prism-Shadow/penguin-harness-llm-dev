@@ -89,11 +89,18 @@ describe("「让 AI 看看」", () => {
     expect(prompt).toContain("ValueError: Template qwen3_5x does not exist.");
     expect(prompt).toContain("Do NOT start training");
 
-    writeDraft(st, assist.id, FORM_YAML, { name: "broken-2", gpus: [0] });
+    // The Agent lists keys it kept from the failed run as "asked"; the fix changed only the rate.
+    writeDraft(st, assist.id, FORM_YAML.replace("learning_rate: 1.0e-4", "learning_rate: 5.0e-5").replace("max_steps: 30", "max_steps: 30.0"), {
+      name: "broken-2",
+      gpus: [0],
+      asked: ["learning_rate", "lora_rank", "template", "max_steps", "model_name_or_path"],
+    });
     st.host.complete(assist.sessionId, "The template name was wrong; it is qwen3_5.");
     expect((await st.get("/assists", { run: "broken", kind: "diagnose" })).body.assists.map((a: { id: string }) => a.id)).toEqual([assist.id]);
     const got = (await st.get(`/assists/${assist.id}`)).body;
     expect(got.draft).toMatchObject({ name: "broken-2", gpus: [0] });
+    // A diagnosis answers no request: its checklist keeps only what the fix changed, whatever the Agent listed.
+    expect(got.asked).toEqual(["learning_rate"]);
   });
 
   it("answers with a summary alone when the fix is not in the config", async () => {
@@ -112,6 +119,60 @@ describe("「让 AI 看看」", () => {
   it("refuses a run that does not exist", async () => {
     const st = await new Studio().ready();
     expect((await st.post("/assists", { kind: "diagnose", run: "nope", lang: "en" })).status).toBe(404);
+  });
+});
+
+describe("the diagnosis a failed run's page shows", () => {
+  /** The lookup the failed run's page makes (ui/failure-view.tsx). */
+  const diagnosisOf = async (st: Studio, run: string) => (await st.get("/assists", { run, kind: "diagnose" })).body.assists.map((a: { id: string }) => a.id);
+
+  /** Fails a run named `broken` in the work folder in effect. */
+  async function failed(st: Studio, root: string): Promise<void> {
+    expect((await st.launch("broken", [0])).status).toBe(201);
+    st.machine.finish(st.machine.containerOf(path.join(root, "broken"))!.name, 1);
+  }
+
+  /** A finished diagnosis of `broken`; its config is stamped a minute old, so a run made again later has another. */
+  async function diagnosed(st: Studio): Promise<string> {
+    await failed(st, st.runsRoot);
+    st.age("broken", "config.yaml", 60_000);
+    const { assist } = (await st.post("/assists", { kind: "diagnose", run: "broken", lang: "en" })).body;
+    st.host.complete(assist.sessionId, "The template name was wrong.");
+    expect(await diagnosisOf(st, "broken")).toEqual([assist.id]);
+    return assist.id;
+  }
+
+  it("is not another work folder's diagnosis of a failed run with the same name, and still shows on its own run back in its folder", async () => {
+    const st = await new Studio().ready();
+    const id = await diagnosed(st);
+
+    const other = path.join(st.home, "llamafactory-zh");
+    expect((await st.put("/settings", { path: other })).status).toBe(200);
+    await failed(st, path.join(other, "runs"));
+    expect(await diagnosisOf(st, "broken")).toEqual([]);
+
+    expect((await st.put("/settings", { path: null })).status).toBe(200);
+    expect(await diagnosisOf(st, "broken")).toEqual([id]);
+  });
+
+  it("is not the diagnosis of a run deleted and made again under its name", async () => {
+    const st = await new Studio().ready();
+    await diagnosed(st);
+    expect((await st.call("DELETE", "/runs/broken")).status).toBe(200);
+    await failed(st, st.runsRoot);
+    expect(await diagnosisOf(st, "broken")).toEqual([]);
+  });
+
+  it("is never one saved without its work folder, as 0.3.0 saved them; asking again diagnoses anew", async () => {
+    const st = await new Studio().ready();
+    const id = await diagnosed(st);
+    const state = st.host.state as { assists: Record<string, Record<string, unknown>> };
+    delete state.assists[id]!.root;
+    delete state.assists[id]!.runCreatedAt;
+    expect(await diagnosisOf(st, "broken")).toEqual([]);
+
+    const again = (await st.post("/assists", { kind: "diagnose", run: "broken", lang: "en" })).body.assist;
+    expect(await diagnosisOf(st, "broken")).toEqual([again.id]);
   });
 });
 

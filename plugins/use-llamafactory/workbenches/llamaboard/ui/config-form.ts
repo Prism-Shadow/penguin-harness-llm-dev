@@ -125,6 +125,9 @@ export type Field = keyof FormValues;
  */
 export const METHOD_RATE: Readonly<Record<Method, number>> = { lora: 1e-4, full: 1e-5 };
 
+/** The range each method usually trains in, half to five times its usual rate (the prompts say the same). */
+export const METHOD_RATE_RANGE: Readonly<Record<Method, readonly [number, number]>> = { lora: [5e-5, 5e-4], full: [5e-6, 5e-5] };
+
 /** A rate as YAML 1.1 reads a float: `1.0e-4`, never `1e-4`, which PyYAML takes for a string. */
 export function formatRate(rate: number): string {
   const [mantissa = "0", exponent = "0"] = Number(rate.toPrecision(3)).toExponential().split("e");

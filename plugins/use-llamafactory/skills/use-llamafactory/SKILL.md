@@ -133,7 +133,7 @@ docker run -d --rm --init --name "lf-<run>" --label "penguin.llamafactory.run=$R
   <image> sh -c 'llamafactory-cli train config.yaml > running_log.txt 2>&1; echo "llamafactory-cli exited with status $?" >> running_log.txt'
 ```
 
-- `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` (both ways) lets torch reuse freed GPU memory: a LoRA run of Qwen3.5-0.8B (rank 16, batch 2, cutoff 2048) peaks at about 15 GB with it and about 30 GB without.
+- `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` (both ways) lets torch reuse freed GPU memory: a LoRA run of Qwen3.5-0.8B (rank 16, batch 2, cutoff 2048) trains at about 15 GB with it and about 30 GB without, and peaks at about 17 GB on its longest batches; batch 1 with accumulation 16 peaks at about 10 GB and takes about twice as long.
 - `--user` keeps the outputs yours; `USER` and `LOGNAME` must be set with it, or torch fails with `getpwuid(): uid not found`. Make the cache folder before the first run, or Docker creates it owned by root.
 - Pass `-e HF_ENDPOINT=…`, `-e USE_MODELSCOPE_HUB=1` or `-e HF_TOKEN` when you use them. A download proxy on the host's loopback is reachable from the container only with `--network host` (then `-e HTTPS_PROXY=…`).
 - Leave out the dataset mount when the data is the image's own `/app/data`.

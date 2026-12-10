@@ -4,7 +4,7 @@
  * what the page finds wrong with a number before the handler is asked, and which card of a
  * conversation is the one the user can still edit.
  */
-import { METHOD_RATE, readForm } from "./config-form.js";
+import { METHOD_RATE_RANGE, readForm } from "./config-form.js";
 import type { Field, FormValues } from "./config-form.js";
 import type { LaunchDraft, Problem, WhyKey } from "./types.js";
 
@@ -136,19 +136,30 @@ export function numberIssues(yaml: string): NumberIssue[] {
   return out;
 }
 
+export type RateHint = "lora_low" | "lora_high" | "full_low" | "full_high";
+
 /**
- * Whether the learning rate is far from what the method usually trains at — LoRA about 1e-4, a
- * full fine-tune about 1e-5 — for a hint on its row: a rate the user or the request set stays
- * when the method changes, and may then be a full fine-tune's rate on a LoRA run.
+ * Whether the learning rate is outside the range the method usually trains in — LoRA 5e-5 to
+ * 5e-4, a full fine-tune 5e-6 to 5e-5 — for a hint on its row, either way. A config that names no
+ * method is LoRA (LlamaFactory's default); another method (`freeze`) gets no hint.
  */
-export function rateHint(yaml: string): "lora_low" | "full_high" | null {
+export function rateHint(yaml: string): RateHint | null {
   const f = readForm(yaml);
   const rate = Number(f.learningRate);
   if (f.learningRate.trim() === "" || !Number.isFinite(rate) || rate <= 0) return null;
-  const between = Math.sqrt(METHOD_RATE.lora * METHOD_RATE.full);
-  if (f.method === "full") return rate > between ? "full_high" : null;
-  if (f.method === "lora") return rate < between ? "lora_low" : null;
-  return null;
+  if (f.method !== "lora" && f.method !== "full") return null;
+  const [low, high] = METHOD_RATE_RANGE[f.method];
+  return rate < low ? (`${f.method}_low` as const) : rate > high ? (`${f.method}_high` as const) : null;
+}
+
+/**
+ * The rows whose Agent reason no longer applies to what the card shows: once the user switched
+ * between LoRA and full, the reasons for the learning rate and the rank were written for the
+ * other method, so the card hides them (a row the user changed says so instead, as before).
+ */
+export function staleReasons(suggested: LaunchDraft, now: LaunchDraft): Set<RowKey> {
+  const full = (yaml: string) => readForm(yaml).method === "full";
+  return full(suggested.yaml) !== full(now.yaml) ? new Set<RowKey>(["learningRate", "loraRank"]) : new Set<RowKey>();
 }
 
 /** How a turn's card shows: the one to edit and confirm, a started run's, or an older one folded away. */

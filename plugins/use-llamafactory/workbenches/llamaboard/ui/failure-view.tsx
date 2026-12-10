@@ -111,6 +111,7 @@ export function FailureView({
           why={r.why}
           suggested={r.suggested}
           estimate={r.estimate}
+          modelCached={r.modelCached}
           problems={r.problems}
           catalog={catalog}
           onCatalogChanged={refreshCatalog}

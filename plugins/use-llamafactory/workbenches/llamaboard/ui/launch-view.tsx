@@ -239,7 +239,7 @@ export function LaunchView({
     setEdited(null);
   };
 
-  const card = (key: string, draft: LaunchDraft, o: { why: DraftWhy; suggested?: LaunchDraft | null; estimate: string | null; problems: Problem[]; started: StartedRun | null }, onConfirm: (values: CardValues) => Promise<void>) => {
+  const card = (key: string, draft: LaunchDraft, o: { why: DraftWhy; suggested?: LaunchDraft | null; estimate: string | null; modelCached?: boolean | null; problems: Problem[]; started: StartedRun | null }, onConfirm: (values: CardValues) => Promise<void>) => {
     const mode = modes.get(key) ?? "older";
     return (
       <>
@@ -253,6 +253,7 @@ export function LaunchView({
           why={o.why}
           suggested={o.suggested}
           estimate={o.estimate}
+          modelCached={o.modelCached ?? null}
           problems={o.problems}
           catalog={catalog}
           onCatalogChanged={refreshCatalog}

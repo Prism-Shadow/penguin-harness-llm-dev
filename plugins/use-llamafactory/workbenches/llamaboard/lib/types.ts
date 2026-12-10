@@ -361,6 +361,11 @@ export interface DraftCard {
    * the Agent says: the checklist keeps them when another row changes.
    */
   asked: string[];
+  /**
+   * Whether the draft's model is already in the model cache its run would read: false means the
+   * run first downloads it, which the estimate leaves out; null when that cannot be told.
+   */
+  modelCached: boolean | null;
   /** What the handler finds wrong with the draft now. */
   problems: Problem[];
   /**

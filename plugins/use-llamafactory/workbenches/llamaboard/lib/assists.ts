@@ -28,7 +28,8 @@
  *
  * Assists live in the workbench's state, not in a work folder, and run names repeat across work
  * folders and after a delete. So each assist records the work folder it began in and, for a
- * run's assist, when that run was made; a run's page finds its RSI by both (`list` with `here`).
+ * run's assist, when that run was made; a run's page finds its RSI and its diagnosis by both
+ * (`list` with `here`).
  */
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -121,10 +122,11 @@ export class AssistRefused extends Error {
 
 /**
  * The kinds whose assists belong to one run in one work folder: an RSI shows on its baseline's
- * page only, never on another work folder's run of the same name nor on a run made again under
- * the name. A diagnosis is still matched by run name alone: the ones 0.3.0 saved carry no folder.
+ * page only, and a diagnosis on its failed run's, never on another work folder's run of the same
+ * name nor on a run made again under the name. One saved without a folder (by 0.3.0 or earlier)
+ * shows nowhere; asking again makes a new one.
  */
-const HERE_BOUND: ReadonlySet<AssistKind> = new Set<AssistKind>(["rsi"]);
+const HERE_BOUND: ReadonlySet<AssistKind> = new Set<AssistKind>(["rsi", "diagnose"]);
 
 const isHere = (a: Assist, here: RunHere): boolean => a.root === here.root && a.runCreatedAt !== null && a.runCreatedAt === here.runCreatedAt;
 

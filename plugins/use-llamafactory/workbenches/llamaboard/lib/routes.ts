@@ -23,10 +23,10 @@
  *   POST   /datasets?name=<file>        the file's bytes → 201 DatasetPreview
  *   POST   /datasets/register           { file, name? } → 201 DatasetPreview: a file already in the folder
  *   GET    /datasets/<name>             DatasetPreview
- *   GET    /assists?run=&kind=          { assists: AssistView[] }, newest first; with run, an RSI only if it began
- *                                       in the work folder in effect on the run of that name as it is now
+ *   GET    /assists?run=&kind=          { assists: AssistView[] }, newest first; with run, an RSI or a diagnosis only
+ *                                       if it began in the work folder in effect on the run of that name as it is now
  *   POST   /assists                     StartAssist → 201 { assist }
- *   GET    /assists/<id>                AssistDetail { assist, draft, summary, why, estimate, problems, suggested, started }
+ *   GET    /assists/<id>                AssistDetail { assist, draft, summary, why, estimate, asked, modelCached, problems, suggested, started }
  *   GET    /assists/<id>/thread         { turns: ThreadTurn[] }: the conversation it belongs to, each turn with its checklist
  *   GET    /assists/<id>/rsi            RsiView: an RSI's baseline and rounds, with their results read from the runs
  *   POST   /assists/<id>/rsi/round      { lr, why } → 201 { round, run, link }: the next round, started by the handler
@@ -49,11 +49,14 @@ import { AssistRefused, draftChecker } from "./assists.js";
 import type { Assists, StartAssist } from "./assists.js";
 import { checkConfig, toFormYaml } from "./config-check.js";
 import type { Scalar } from "./config-check.js";
+import { readFlatYaml } from "./config-yaml.js";
 import { BUILTIN_DATASETS, DatasetError, UPLOAD_LIMIT_BYTES } from "./datasets.js";
 import type { Datasets } from "./datasets.js";
 import type { Environment } from "./environment.js";
+import { changedKeys } from "./fix-changes.js";
 import { RunExists } from "./job-runner.js";
 import type { JobRunner } from "./job-runner.js";
+import { modelCached } from "./model-cache.js";
 import { nextName, RUN_NAME } from "./run-names.js";
 import { bestEntry, curveDigest, parseLr, readLr, roundRefusal, RSI_MAX_ROUNDS, RSI_TEXT_CAP, rsiEntry, rsiRunName, withLearningRate } from "./rsi.js";
 import type { RoundRefusal } from "./rsi.js";
@@ -87,6 +90,8 @@ export interface Studio {
   assists: Assists;
   /** The Web App address of a run's task page, or null. */
   link: (run: string) => string | null;
+  /** The model cache a run of this runner reads (Hugging Face layout); null or absent when unknown. */
+  modelCache?: (runner: "docker" | "cli") => string | null;
 }
 
 const fail = (status: number, code: string, message: string, extra: Record<string, unknown> = {}): Response => ({
@@ -203,6 +208,14 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
     return { status: 200, body: draft };
   }
 
+  /** Whether `model` is in the model cache the runs here read: null when that cannot be told (ModelScope, no runner). */
+  async function cached(model: string): Promise<boolean | null> {
+    if (model === "" || studio.modelCache === undefined) return null;
+    const env = await environment.report(runner.holders());
+    if (env.runner === null || env.hub.kind === "modelscope") return null;
+    return modelCached(studio.modelCache(env.runner), model);
+  }
+
   /** Checks a draft as the launch would, for the work folder and machine as they are now. */
   async function checker(): Promise<(yaml: string, name: string) => Problem[]> {
     const env = await environment.report(runner.holders());
@@ -217,8 +230,13 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
    * Agent's own draft stays beside it as `suggested`, so the rows the user changed say so.
    */
   async function cardOf(a: AssistView, check: (yaml: string, name: string) => Problem[]): Promise<DraftCard> {
-    if (a.status !== "completed" || a.kind === "prepare" || a.kind === "rsi") return { draft: null, summary: null, why: {}, estimate: null, asked: [], problems: [], suggested: null, started: null };
-    const got = assists.draft(a.id, check, a.started?.run);
+    if (a.status !== "completed" || a.kind === "prepare" || a.kind === "rsi") return { draft: null, summary: null, why: {}, estimate: null, asked: [], modelCached: null, problems: [], suggested: null, started: null };
+    const drafted = assists.draft(a.id, check, a.started?.run);
+    // A diagnosis has no request of the user's to keep: its checklist keeps what the fix changed.
+    const ranText = a.kind === "diagnose" && a.run !== null && studio.runs().has(a.run) ? studio.runs().configFile(a.run).text : null;
+    const asked = a.kind === "diagnose" ? (ranText !== null && drafted.draft !== null ? changedKeys(ranText, drafted.draft.yaml) : []) : drafted.asked;
+    const model = drafted.draft === null ? "" : (readFlatYaml(drafted.draft.yaml).model_name_or_path ?? "");
+    const got = { ...drafted, asked, modelCached: await cached(model) };
     if (a.started === null) return { ...got, suggested: got.draft, started: null };
     const ran = await runDraft(a.started.run, a.started.run);
     return { ...got, draft: ran ?? got.draft, problems: [], suggested: got.draft, started: { ...a.started, link: studio.link(a.started.run) } };

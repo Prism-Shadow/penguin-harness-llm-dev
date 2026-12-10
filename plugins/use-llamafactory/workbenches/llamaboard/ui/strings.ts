@@ -2,7 +2,7 @@
  * Every word the page shows, in both languages. `Strings` is the shape: a key added to one
  * dictionary and not the other is a type error.
  */
-import type { RowKey } from "./checklist.js";
+import type { RateHint, RowKey } from "./checklist.js";
 import type { DetailTab } from "./place.js";
 import type { AssistKind, DatasetFormat, EnvMissing, FailureKind, Problem, RunStatus, WorkFolderProblem } from "./types.js";
 
@@ -51,10 +51,12 @@ export interface Strings {
     changed: (now: string, was: string) => string;
     /** The rank row's value: the rank, and alpha when the config sets it. */
     rankAlpha: (rank: string, alpha: string) => string;
-    /** Under the learning rate when it is far from what the method usually trains at (./checklist.ts rateHint). */
-    rateHint: Record<"lora_low" | "full_high", string>;
+    /** Under the learning rate when it is outside the method's usual range (./checklist.ts rateHint). */
+    rateHint: Record<RateHint, string>;
     /** Under the estimated time: it is the AI's guess, not a measurement. */
     estimateNote: string;
+    /** The same, when the run downloads its model first, which the AI's estimate leaves out. */
+    estimateNoteDownload: string;
   };
   field: {
     dataset: string;
@@ -297,10 +299,13 @@ const en: Strings = {
     changed: (now, was) => `You changed this to ${now} (AI suggested ${was})`,
     rankAlpha: (rank, alpha) => (alpha === "" ? rank : `${rank} · alpha ${alpha}`),
     rateHint: {
-      lora_low: "Low for LoRA, which usually trains at about 1e-4.",
-      full_high: "High for a full fine-tune, which usually trains at about 1e-5.",
+      lora_low: "Low for LoRA, which usually trains between 5e-5 and 5e-4, around 1e-4.",
+      lora_high: "High for LoRA, which usually trains between 5e-5 and 5e-4, around 1e-4.",
+      full_low: "Low for a full fine-tune, which usually trains between 5e-6 and 5e-5, around 1e-5.",
+      full_high: "High for a full fine-tune, which usually trains between 5e-6 and 5e-5, around 1e-5.",
     },
-    estimateNote: "The AI's rough estimate, the first model download included. The task shows the real time.",
+    estimateNote: "The AI's rough estimate. The task shows the real time.",
+    estimateNoteDownload: "The AI's rough estimate, plus the first download of the model. The task shows the real time.",
   },
   field: {
     dataset: "Dataset",
@@ -320,8 +325,8 @@ const en: Strings = {
     steps: "Max steps",
     batch: "Batch size per GPU",
     accumulation: "Gradient accumulation",
-    loraRank: "Rank",
-    loraAlpha: "Alpha",
+    loraRank: "LoRA rank",
+    loraAlpha: "LoRA alpha",
     gpus: "GPUs",
     gpuMemory: (used, total) => `${used} / ${total} GB`,
     gpuHeldBy: (run) => `used by ${run}`,
@@ -652,10 +657,13 @@ const zh: Strings = {
     changed: (now, was) => `你改为 ${now}（AI 原建议 ${was}）`,
     rankAlpha: (rank, alpha) => (alpha === "" ? rank : `${rank} · alpha ${alpha}`),
     rateHint: {
-      lora_low: "对 LoRA 偏低，LoRA 通常用 1e-4 左右。",
-      full_high: "对全参微调偏高，全参微调通常用 1e-5 左右。",
+      lora_low: "对 LoRA 偏低，LoRA 通常在 5e-5 到 5e-4 之间，常用 1e-4。",
+      lora_high: "对 LoRA 偏高，LoRA 通常在 5e-5 到 5e-4 之间，常用 1e-4。",
+      full_low: "对全参微调偏低，全参微调通常在 5e-6 到 5e-5 之间，常用 1e-5。",
+      full_high: "对全参微调偏高，全参微调通常在 5e-6 到 5e-5 之间，常用 1e-5。",
     },
-    estimateNote: "AI 的粗略估计，含首次下载模型；实际用时以任务页为准。",
+    estimateNote: "AI 的粗略估计，实际用时以任务页为准。",
+    estimateNoteDownload: "AI 的粗略估计，另需首次下载模型；实际用时以任务页为准。",
   },
   field: {
     dataset: "数据集",
@@ -675,8 +683,8 @@ const zh: Strings = {
     steps: "最大步数",
     batch: "每卡批大小",
     accumulation: "梯度累积",
-    loraRank: "秩",
-    loraAlpha: "Alpha",
+    loraRank: "LoRA 秩",
+    loraAlpha: "LoRA alpha",
     gpus: "GPU",
     gpuMemory: (used, total) => `${used} / ${total} GB`,
     gpuHeldBy: (run) => `${run} 正在使用`,

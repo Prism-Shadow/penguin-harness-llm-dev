@@ -16,7 +16,11 @@ the chat, and a Skill that lets the Agent drive LlamaFactory itself.
     why. LoRA is the default (rank 16, alpha 32, dropout 0.05, all linear layers, learning rate
     1e-4). Every row can be changed in place: switching LoRA ↔ full moves the learning rate by ten
     (1e-4 ↔ 1e-5) and a new rank takes alpha to twice it, unless your request or you set that
-    value, and a learning rate far from the method's usual one gets a hint. A row you changed
+    value (a diagnosis's fix keeps only what it changed), and a learning rate outside the method's
+    usual range (LoRA 5e-5 to 5e-4, full 5e-6 to 5e-5) gets a hint, too low or too high. After
+    you switch LoRA ↔ full, the Agent's reasons for the rate and the rank, written for the other
+    method, are hidden. The estimated time is the training's; the note under it adds the first
+    model download when the model is not in the cache yet. A row you changed
     says so instead of keeping the Agent's reason ("You changed this to 12 steps (AI suggested 10
     steps)", 「你改为 12 步（AI 原建议 10 步）」), also once the run started; a value the launch would refuse says so on its row, and **Advanced** holds the full
     YAML — the rows and the YAML are one config, saved as the run's `config.yaml`. **Confirm and
@@ -116,6 +120,9 @@ The choice is kept in the workbench's state. It can change only while no run is 
 running and no AI assist is working, since those name the folder they began in. An assist whose
 Session ended while no page watched it is settled whenever the settings are read; the ones still
 working are listed there, each with **Stop**, and deleting a run ends the assists working on it.
+A run's RSI and its diagnosis show only on that run in the folder they began in: never on another
+folder's run of the same name, nor on a run made again under the name. Diagnoses saved by 0.3.0
+recorded no folder and no longer show; pressing **Let AI look at it** again diagnoses the run anew.
 
 **Runs in the folder left behind stay where they are.** Nothing is moved or copied. The task
 list shows the runs of the folder in effect; the settings list the folders used before, each
@@ -163,7 +170,9 @@ compute capability 12.x (RTX 50xx, Blackwell) an image whose torch is built for 
 - **GPU memory.** Every run trains with `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` (a
   value in the server's environment wins), as router-lab's own script does, so torch reuses the
   memory it frees: a short LoRA run of Qwen3.5-0.8B (rank 16, batch 2, cutoff 2048) peaked at
-  14.6 GB with it and 29.5 GB without.
+  14.6 GB with it and 29.5 GB without. The full run (3 epochs) peaks at 16.7 GB on its longest
+  batches, whatever the eval batch; batch 1 with accumulation 16 peaks at 9.7 GB, with the same
+  eval loss, and trains in about twice the time.
 
 ## Safety
 
