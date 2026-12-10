@@ -23,7 +23,8 @@
  *   POST   /datasets?name=<file>        the file's bytes → 201 DatasetPreview
  *   POST   /datasets/register           { file, name? } → 201 DatasetPreview: a file already in the folder
  *   GET    /datasets/<name>             DatasetPreview
- *   GET    /assists?run=&kind=          { assists: AssistView[] }, newest first
+ *   GET    /assists?run=&kind=          { assists: AssistView[] }, newest first; with run, an RSI only if it began
+ *                                       in the work folder in effect on the run of that name as it is now
  *   POST   /assists                     StartAssist → 201 { assist }
  *   GET    /assists/<id>                AssistDetail { assist, draft, summary, why, estimate, problems, suggested, started }
  *   GET    /assists/<id>/thread         { turns: ThreadTurn[] }: the conversation it belongs to, each turn with its checklist
@@ -274,6 +275,7 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
       await runner.reconcile();
       const summary = runs.summary(run, (await runner.facts())(run));
       input.run = run;
+      input.runCreatedAt = runs.createdAt(run);
       input.error = summary.failure?.line ?? summary.statusDetail;
       input.failureKind = (summary.failure?.kind ?? null) as FailureKind | null;
     }
@@ -282,6 +284,7 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
       if ("status" in refused) return refused;
       input.run = refused.run;
       input.rsi = refused.rsi;
+      input.runCreatedAt = studio.runs().createdAt(refused.run);
     }
     try {
       const assist = await assists.start(input);
@@ -515,7 +518,9 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
       if (segments.length === 1 && method === "POST") return startAssist(req.body);
       if (segments.length === 1 && method === "GET") {
         const kind = assistKind(req.query.kind) ?? undefined;
-        return { status: 200, body: { assists: assists.list({ run: req.query.run || undefined, kind }) } };
+        const run = req.query.run || undefined;
+        const here = run === undefined ? undefined : { root: places().root, runCreatedAt: studio.runs().createdAt(run) };
+        return { status: 200, body: { assists: assists.list({ run, kind, here }) } };
       }
       if (segments.length === 2 && method === "GET") return getAssist(second!);
       if (segments.length === 3 && third === "thread" && method === "GET") return thread(second!);

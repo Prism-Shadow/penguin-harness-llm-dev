@@ -188,3 +188,52 @@ describe("the rounds", () => {
     expect((await st.post(`/assists/${id}/rsi/round`, { lr: 5e-5, why: "the eval loss was still falling" })).body.run).toBe("router-rsi-3");
   });
 });
+
+describe("the RSI a run's page shows", () => {
+  /** The lookup the RSI section of a task page makes (ui/rsi-view.tsx). */
+  const rsiOf = async (st: Studio, run: string) => (await st.get("/assists", { run, kind: "rsi" })).body.assists.map((a: { id: string }) => a.id);
+
+  /** An RSI from router-base-1 that has ended; the baseline's config is stamped a minute old, so a run made again later has another. */
+  async function endedRsi(st: Studio): Promise<string> {
+    await finishedBaseline(st);
+    st.age("router-base-1", "config.yaml", 60_000);
+    const { id, sessionId } = await startRsi(st);
+    st.host.complete(sessionId, "Done.");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(await rsiOf(st, "router-base-1")).toEqual([id]);
+    return id;
+  }
+
+  it("is not another work folder's RSI of a run with the same name, and still shows on its own run back in its folder", async () => {
+    const st = await new Studio().ready();
+    const id = await endedRsi(st);
+
+    const other = path.join(st.home, "llamafactory-zh");
+    expect((await st.put("/settings", { path: other })).status).toBe(200);
+    expect((await st.launch("router-base-1", [0], EVAL_YAML)).status).toBe(201);
+    expect(await st.run("router-base-1")).toMatchObject({ status: "running" });
+    expect(await rsiOf(st, "router-base-1")).toEqual([]);
+
+    st.machine.finish(st.machine.containerOf(path.join(other, "runs", "router-base-1"))!.name, 0);
+    expect((await st.put("/settings", { path: null })).status).toBe(200);
+    expect(await rsiOf(st, "router-base-1")).toEqual([id]);
+  });
+
+  it("is not the RSI of a run deleted and made again under its name", async () => {
+    const st = await new Studio().ready();
+    await endedRsi(st);
+
+    expect((await st.call("DELETE", "/runs/router-base-1")).status).toBe(200);
+    expect((await st.launch("router-base-1", [0], EVAL_YAML)).status).toBe(201);
+    expect(await rsiOf(st, "router-base-1")).toEqual([]);
+  });
+
+  it("is never an RSI saved without its work folder", async () => {
+    const st = await new Studio().ready();
+    const id = await endedRsi(st);
+    const state = st.host.state as { assists: Record<string, Record<string, unknown>> };
+    delete state.assists[id]!.root;
+    delete state.assists[id]!.runCreatedAt;
+    expect(await rsiOf(st, "router-base-1")).toEqual([]);
+  });
+});

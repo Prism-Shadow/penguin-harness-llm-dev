@@ -25,6 +25,10 @@
  * same Session, so the Agent keeps what it found and fetched. The assists of one conversation
  * share a `thread` id (the first one's) and are read back as its turns. Asked for data, the Agent
  * puts the file in the datasets folder and registers it with the Skill's helper.
+ *
+ * Assists live in the workbench's state, not in a work folder, and run names repeat across work
+ * folders and after a delete. So each assist records the work folder it began in and, for a
+ * run's assist, when that run was made; a run's page finds its RSI by both (`list` with `here`).
  */
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -81,6 +85,15 @@ export interface StartAssist {
   failureKind?: FailureKind | null;
   /** rsi: the baseline's curves and config as the prompt shows them, and its learning rate. */
   rsi?: { digest: string; config: string; baseLr: number | null };
+  /** diagnose, rsi: when that run was made (`Runs.createdAt`). */
+  runCreatedAt?: string | null;
+}
+
+/** Which of a run's assists `list` returns: those of the run of that name in the work folder in effect. */
+export interface RunHere {
+  root: string;
+  /** When the run of that name there was made; null when it has no config. */
+  runCreatedAt: string | null;
 }
 
 export interface DraftResult {
@@ -103,6 +116,15 @@ export class AssistRefused extends Error {
     super(code);
   }
 }
+
+/**
+ * The kinds whose assists belong to one run in one work folder: an RSI shows on its baseline's
+ * page only, never on another work folder's run of the same name nor on a run made again under
+ * the name. A diagnosis is still matched by run name alone: the ones 0.3.0 saved carry no folder.
+ */
+const HERE_BOUND: ReadonlySet<AssistKind> = new Set<AssistKind>(["rsi"]);
+
+const isHere = (a: Assist, here: RunHere): boolean => a.root === here.root && a.runCreatedAt !== null && a.runCreatedAt === here.runCreatedAt;
 
 const view = (a: Assist): AssistView => ({ ...a, started: a.started === null ? null : { ...a.started }, rsi: a.rsi === null ? null : structuredClone(a.rsi) });
 
@@ -188,6 +210,8 @@ export class Assists {
       thread: input.kind === "configure" ? (followed !== undefined ? (followed.thread ?? followed.id) : id) : null,
       started: null,
       rsi: input.kind === "rsi" ? { baseline: input.run ?? "", baseLr: input.rsi?.baseLr ?? null, rounds: [], stopped: false, conclusion: null } : null,
+      root: places.root,
+      runCreatedAt: input.kind === "diagnose" || input.kind === "rsi" ? (input.runCreatedAt ?? null) : null,
     };
     this.starting.add(id);
     await this.d.store.update((s) => {
@@ -216,10 +240,15 @@ export class Assists {
     return settled ?? view(a);
   }
 
-  /** The assists, newest first, optionally only one run's or one kind's. */
-  list(filter: { run?: string; kind?: AssistKind } = {}): AssistView[] {
+  /**
+   * The assists, newest first, optionally only one run's or one kind's. With `here`, an assist of a
+   * kind bound to its run's folder (HERE_BOUND) counts only if it began in that work folder on the
+   * run made then; one saved without a folder counts nowhere.
+   */
+  list(filter: { run?: string; kind?: AssistKind; here?: RunHere } = {}): AssistView[] {
+    const { run, kind, here } = filter;
     return Object.values(this.d.store.read().assists)
-      .filter((a) => (filter.run === undefined || a.run === filter.run) && (filter.kind === undefined || a.kind === filter.kind))
+      .filter((a) => (run === undefined || a.run === run) && (kind === undefined || a.kind === kind) && (here === undefined || !HERE_BOUND.has(a.kind) || isHere(a, here)))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .map(view);
   }

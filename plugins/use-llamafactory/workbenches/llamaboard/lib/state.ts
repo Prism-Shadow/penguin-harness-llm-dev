@@ -53,6 +53,10 @@ export interface Assist {
   started: AssistStarted | null;
   /** rsi: its baseline, its rounds and how it ended (./rsi.ts). */
   rsi: RsiRecord | null;
+  /** The work folder it began in (./work-folder.ts); null for one saved before assists recorded it. */
+  root: string | null;
+  /** diagnose, rsi: when its run was made (`Runs.createdAt`), so a run made again under the name is not this one's. */
+  runCreatedAt: string | null;
 }
 
 export interface ImageProbe {
@@ -127,6 +131,8 @@ function readAssist(id: string, v: unknown): Assist | null {
     thread: str(v.thread),
     started: readStarted(v.started),
     rsi: kind === "rsi" ? readRsi(v.rsi) : null,
+    root: folder(v.root),
+    runCreatedAt: typeof v.runCreatedAt === "string" && v.runCreatedAt.length <= 64 ? v.runCreatedAt : null,
   };
 }
 

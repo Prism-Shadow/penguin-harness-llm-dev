@@ -263,6 +263,10 @@ export interface AssistView {
   started: AssistStarted | null;
   /** rsi: its baseline, its rounds and how it ended. */
   rsi: RsiRecord | null;
+  /** The work folder it began in; null for one saved before assists recorded it. */
+  root: string | null;
+  /** diagnose, rsi: when its run was made (its config's write time), so a run made again under the name is not this one's. */
+  runCreatedAt: string | null;
 }
 
 /** One round of an RSI: the run the handler started for it, its learning rate, and why the Agent chose that. */
