@@ -11,16 +11,26 @@ the chat, and a Skill that lets the Agent drive LlamaFactory itself.
     this computer — writes it into your datasets folder and registers it, and answers in a few
     plain lines with the **checklist** of the run under them: model (a Hugging Face id;
     LlamaFactory downloads it), dataset with its rows, method (LoRA or full, SFT / DPO /
-    pre-train), learning rate, length (epochs or steps), LoRA rank, batch × accumulation, GPU, run
-    name and the estimated time, each with the Agent's one line of why. Every row can be changed
-    in place, and a row you changed says so instead of keeping the Agent's reason ("You changed
-    this to 12 steps (AI suggested 10 steps)", 「你改为 12 步（AI 原建议 10 步）」), also once the run
-    started; a value the launch would refuse says so on its row, and **Advanced** holds the full
+    pre-train), learning rate, length (epochs or steps), LoRA rank with its alpha, batch ×
+    accumulation, GPU, run name and the AI's estimated time, each with the Agent's one line of
+    why. LoRA is the default (rank 16, alpha 32, dropout 0.05, all linear layers, learning rate
+    1e-4). Every row can be changed in place: switching LoRA ↔ full moves the learning rate by ten
+    (1e-4 ↔ 1e-5) and a new rank takes alpha to twice it, unless your request or you set that
+    value (a diagnosis's fix keeps only what it changed), and a learning rate outside the method's
+    usual range (LoRA 5e-5 to 5e-4, full 5e-6 to 5e-5) gets a hint, too low or too high. After
+    you switch LoRA ↔ full, the Agent's reasons for the rate and the rank, written for the other
+    method, are hidden. The estimated time is the training's; the note under it adds the first
+    model download when the model is not in the cache yet. A row you changed
+    says so instead of keeping the Agent's reason ("You changed this to 12 steps (AI suggested 10
+    steps)", 「你改为 12 步（AI 原建议 10 步）」), also once the run started; a value the launch would refuse says so on its row, and **Advanced** holds the full
     YAML — the rows and the YAML are one config, saved as the run's `config.yaml`. **Confirm and
     start training** (「确认并开始训练」) starts the run and the turn says **Started training
     `<run>`** (「已开始训练 `<run>`」) as a link to its task; **Keep changing** (「继续修改」) goes
     back to the composer. While the Agent works, the steps it takes show as they happen (each
-    command's own one-line description), with Stop. Follow-ups continue the same conversation in
+    command's own one-line description), with Stop. A command the Project's command policy asks
+    about (`rm -rf` and the like) waits for a person even though the assist runs with every tool
+    allowed: the assist then says **Waiting for your approval** (「等待你批准」) with the
+    command and **Allow** / **Deny** in place, instead of "Running a command" for good. Follow-ups continue the same conversation in
     the same Session, so the Agent keeps what it found; only the newest checklist can be
     confirmed, each once, and a change after that is a new run. **New conversation** starts over.
   - **Tasks.** Every run under the runs root, newest first — the ones you started here and the
@@ -34,6 +44,18 @@ the chat, and a Skill that lets the Agent drive LlamaFactory itself.
     the config and answer with the cause in a few plain lines and, when the fix is in the config,
     the fixed run as a checklist under it, confirmed the same way (**Analyze again** asks once
     more).
+  - **RSI self-evolution** (「RSI 自进化」) on a finished run that has an eval loss: the Agent tunes
+    the learning rate in two serial rounds and nothing else. Round 1 is a hypothesis it reads off
+    the baseline's curves (「假设」, e.g. "the eval loss was still falling: 1e-4 is cautious for
+    this LoRA run, try 2e-4"); the workbench starts `<stem>-rsi-1` from the baseline's config with only
+    `learning_rate` changed, on the baseline's GPUs; round 2 is a decision made from round 1's
+    result (「决策」) and starts `<stem>-rsi-2`. The task page shows the trajectory as it happens —
+    baseline → round 1 → round 2, each run's learning rate, live progress, best eval loss and its
+    change against the baseline, and the Agent's reason — then the best model with the Agent's
+    summary, and **Compare the 3 curves** opens the curves with all three. You confirm once, when
+    it starts; the rounds start without asking again, and **Stop** ends the RSI and the round
+    still training. At most two rounds, one RSI at a time, and every number shown is read from
+    the runs' own files.
   - **Retrain** opens the launch page on a turn of its own — 「重新训练 `<run>`」 and the run's
     checklist under a new name (`<run>-2`, …) — with no Agent in it. Runs are never overwritten.
   - **Datasets.** The dataset row opens a small file tree of two folders: LlamaFactory's demo
@@ -57,7 +79,7 @@ the chat, and a Skill that lets the Agent drive LlamaFactory itself.
   the local CLI, or Docker — including the CUDA 12.8 image for RTX 50xx / Blackwell it ships a
   Dockerfile for), and read failures. Its runs follow the workbench's conventions, so they show up
   in the same task list. Its helper `scripts/lf.mjs` reads the workbench (`paths`, `datasets`,
-  `runs`, `run`, `log`, `watch`), registers a dataset the Agent put in the datasets folder
+  `runs`, `run`, `log`, `watch`), runs an RSI's rounds (`rsi status|round|finish <id>`), registers a dataset the Agent put in the datasets folder
   (`register <file> [name]`), starts a run you confirmed (`launch <config.yaml> --name <run>
   [--gpus 0,1]`) and checks the machine (`check`).
 
@@ -69,7 +91,8 @@ the chat, and a Skill that lets the Agent drive LlamaFactory itself.
 | ![The dataset row as a file tree](docs/screenshots/dataset-tree-zh.png) | ![The work folder](docs/screenshots/settings-en.png) |
 | ![Tasks](docs/screenshots/tasks-en.png) | ![Tasks, dark](docs/screenshots/tasks-zh-dark.png) |
 | ![A run training, compared with another](docs/screenshots/running-en-dark.png) | ![A failure, read by AI](docs/screenshots/failure-zh.png) |
-| ![Retrain: the run's checklist under a new name](docs/screenshots/retrain-en.png) | |
+| ![Retrain: the run's checklist under a new name](docs/screenshots/retrain-en.png) | ![A command waiting for your approval, answered in place](docs/screenshots/approval-zh.png) |
+| ![RSI self-evolution: baseline → round 1 → round 2, the best run and the AI's summary](docs/screenshots/rsi-zh.png) | ![Compare the 3 curves](docs/screenshots/rsi-compare-en.png) |
 
 ## The work folder
 
@@ -94,7 +117,12 @@ folder; the handler checks it on the workbench's own computer as you type:
 - inside your home folder or the default folder — anywhere else you confirm it first.
 
 The choice is kept in the workbench's state. It can change only while no run is queued or
-running and no AI assist is working, since those name the folder they began in.
+running and no AI assist is working, since those name the folder they began in. An assist whose
+Session ended while no page watched it is settled whenever the settings are read; the ones still
+working are listed there, each with **Stop**, and deleting a run ends the assists working on it.
+A run's RSI and its diagnosis show only on that run in the folder they began in: never on another
+folder's run of the same name, nor on a run made again under the name. Diagnoses saved by 0.3.0
+recorded no folder and no longer show; pressing **Let AI look at it** again diagnoses the run anew.
 
 **Runs in the folder left behind stay where they are.** Nothing is moved or copied. The task
 list shows the runs of the folder in effect; the settings list the folders used before, each
@@ -137,6 +165,14 @@ compute capability 12.x (RTX 50xx, Blackwell) an image whose torch is built for 
   `HF_HOME` when it has one, else a cache every PenguinHarness on this computer shares. A mirror
   (`HF_ENDPOINT`), ModelScope (`USE_MODELSCOPE_HUB`), a token or a proxy in the server's
   environment reaches the run by name: Docker copies the value from its own environment.
+  `ALL_PROXY` is not passed on: it is usually a SOCKS proxy, which the image's `httpx` cannot use
+  without `socksio`, and the download then fails; `HTTPS_PROXY` / `HTTP_PROXY` are.
+- **GPU memory.** Every run trains with `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` (a
+  value in the server's environment wins), as router-lab's own script does, so torch reuses the
+  memory it frees: a short LoRA run of Qwen3.5-0.8B (rank 16, batch 2, cutoff 2048) peaked at
+  14.6 GB with it and 29.5 GB without. The full run (3 epochs) peaks at 16.7 GB on its longest
+  batches, whatever the eval batch; batch 1 with accumulation 16 peaks at 9.7 GB, with the same
+  eval loss, and trains in about twice the time.
 
 ## Safety
 
@@ -162,7 +198,10 @@ Agent with every tool allowed. What keeps that contained:
   process groups it recorded in its own state, or a container carrying the run label; nothing it
   reads from a run folder (which the Agent can write) names a process to kill.
 - **The AI assists judge and bring data in; they do not train.** Each prompt forbids starting a
-  run, names every path the Agent may use (the datasets folder for data it brings in), and asks
+  run (the one exception is an RSI you started, whose two rounds the workbench itself starts from
+  the baseline's config with only the learning rate changed, refusing anything else), forbids
+  destructive commands (`rm -rf`, `docker rm`, `sudo`: the assist names them in its answer
+  instead), keeps a configure turn on its request, names every path the Agent may use (the datasets folder for data it brings in), and asks
   for a config file the workbench checks like any other before it shows it as a checklist. A dataset the
   Agent registers is read from the datasets folder only — a file name, no path, no link — and
   its entry is written by the handler from the rows it reads. Starting the run stays your click
@@ -175,7 +214,7 @@ Agent with every tool allowed. What keeps that contained:
 
 ```bash
 # from the GitHub Release asset
-penguin plugin install https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.3.0/penguinharness-use-llamafactory-0.3.0.tgz
+penguin plugin install https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.4.0/penguinharness-use-llamafactory-0.4.0.tgz
 
 # or from this checkout
 cd plugins/use-llamafactory && npm ci && npm run build
@@ -188,7 +227,7 @@ Then install it on an Agent from the **Plugins** page and open its **LlamaFactor
 the `.tgz` on your own computer, open a new chat with that Agent, attach the file (the composer's
 **+** → attach a file) and ask it to install the plugin into the machine's plugin library and on
 itself. The Plugins page's **Import plugin** installs on the computer you are on, even while it shows
-a machine. From a terminal on the server, `tar -xzf penguinharness-use-llamafactory-0.3.0.tgz &&
+a machine. From a terminal on the server, `tar -xzf penguinharness-use-llamafactory-0.4.0.tgz &&
 penguin plugin install ./package` puts it in that machine's library (a bare `.tgz` path is refused),
 and an Agent created there afterwards can pick it under Plugins. A server PenguinHarness installed
 through Machines has its own Node and no `node` on PATH; the Skill tells the Agent to use that one. Behind a network that

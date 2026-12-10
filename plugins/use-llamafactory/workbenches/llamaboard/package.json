@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "penguin": {
-    "version": "2026.12.08.2",
+    "version": "2026.12.10.1",
     "appCenter": {
       "show": true,
       "title": "LlamaFactory",

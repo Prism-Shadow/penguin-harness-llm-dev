@@ -1,7 +1,7 @@
 /**
  * What an assist writes beside its draft config, `drafts/<id>.json`, read back for the page: the
  * run name and GPUs it picked, its summary for the user, one plain line of why for each checklist
- * row, and how long the run should take.
+ * row, how long the run should take, and which config keys the user's request set.
  *
  * The Agent wrote it, so every field is checked: text only, control characters gone, on one line,
  * capped. A why that is too long or not a string is dropped, not cut (a cut reason reads as a
@@ -13,6 +13,9 @@ export const WHY_KEYS: readonly WhyKey[] = ["model", "dataset", "method", "learn
 export const WHY_CAP = 120;
 export const ESTIMATE_CAP = 60;
 const SUMMARY_CAP = 600;
+/** A config key as `asked` may name one, and how many it may name. */
+const CONFIG_KEY = /^[a-z][a-z0-9_]{0,63}$/;
+const ASKED_CAP = 32;
 
 const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f]/g;
 
@@ -23,6 +26,8 @@ export interface DraftMeta {
   summary: string | null;
   why: DraftWhy;
   estimate: string | null;
+  /** The config keys the user's request set in so many words; the checklist keeps them. */
+  asked: string[];
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -54,6 +59,12 @@ export function cleanWhy(v: unknown): DraftWhy {
 
 export const cleanEstimate = (v: unknown): string | null => line(v, ESTIMATE_CAP);
 
+/** The config keys of `asked`: names only, each once, at most ASKED_CAP; anything else is dropped. */
+export function cleanAsked(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  return [...new Set(v.filter((k): k is string => typeof k === "string" && CONFIG_KEY.test(k)))].slice(0, ASKED_CAP);
+}
+
 /** The meta file's fields, each checked; anything that is not an object reads as empty. */
 export function readMeta(raw: unknown): DraftMeta {
   const m = isObject(raw) ? raw : {};
@@ -63,5 +74,6 @@ export function readMeta(raw: unknown): DraftMeta {
     summary: cleanSummary(m.summary),
     why: cleanWhy(m.why),
     estimate: cleanEstimate(m.estimate),
+    asked: cleanAsked(m.asked),
   };
 }

@@ -26,6 +26,29 @@ async function cliStudio(): Promise<Studio> {
 const CLI_YAML = FORM_YAML.replace("dataset_dir: <builtin>", "dataset_dir: <datasets>").replace("dataset: alpaca_en_demo", "dataset: mine");
 
 describe("starting a run", () => {
+  it("hands the run the server's HTTP proxy but not ALL_PROXY, a SOCKS proxy the image's httpx cannot use", async () => {
+    const st = await new Studio({ env: { HF_HOME: path.join(tempDir(), "hf"), https_proxy: "http://127.0.0.1:7890", ALL_PROXY: "socks5://127.0.0.1:7890", all_proxy: "socks5://127.0.0.1:7890" } }).ready();
+    expect((await st.launch("behind-proxy", [0])).status).toBe(201);
+    const [args] = st.machine.dockerRuns();
+    expect(args).toContain("https_proxy");
+    expect(args).not.toContain("ALL_PROXY");
+    expect(args).not.toContain("all_proxy");
+  });
+
+  it("trains with torch's expandable CUDA segments, in Docker and with llamafactory-cli, unless the server sets its own allocator config", async () => {
+    const st = await new Studio().ready();
+    expect((await st.launch("docker-run", [0])).status).toBe(201);
+    expect(st.machine.dockerRuns()[0]).toContain("PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True");
+
+    const cli = await cliStudio();
+    expect((await cli.launch("cli-run", [0], CLI_YAML)).status).toBe(201);
+    expect(cli.machine.calls.find((c) => c.cmd === "sh")!.env?.PYTORCH_CUDA_ALLOC_CONF).toBe("expandable_segments:True");
+
+    const own = await new Studio({ env: { HF_HOME: path.join(tempDir(), "hf"), PYTORCH_CUDA_ALLOC_CONF: "max_split_size_mb:128" } }).ready();
+    expect((await own.launch("own-conf", [0])).status).toBe(201);
+    expect(own.machine.dockerRuns()[0]).toContain("PYTORCH_CUDA_ALLOC_CONF=max_split_size_mb:128");
+  });
+
   it("starts it detached in a container of the image that runs on these GPUs, with its config saved as written but output_dir forced", async () => {
     const dataDir = tempDir();
     const hfHome = path.join(dataDir, "hf-home");

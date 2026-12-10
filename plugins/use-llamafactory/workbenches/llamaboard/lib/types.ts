@@ -240,9 +240,12 @@ export interface DatasetPreview {
   samples: [string, string][];
 }
 
-export type AssistKind = "configure" | "diagnose" | "prepare";
+export type AssistKind = "configure" | "diagnose" | "prepare" | "rsi";
 
-/** An AI assist: a Session the workbench started for judgement, never to train. */
+/**
+ * An AI assist: a Session the workbench started for judgement. Only an RSI trains, and only
+ * through the handler's own round route, after the user pressed its button.
+ */
 export interface AssistView {
   id: string;
   kind: AssistKind;
@@ -258,6 +261,75 @@ export interface AssistView {
   thread: string | null;
   /** The run the user started by confirming this assist's checklist; one confirm, one run. */
   started: AssistStarted | null;
+  /** rsi: its baseline, its rounds and how it ended. */
+  rsi: RsiRecord | null;
+  /** The work folder it began in; null for one saved before assists recorded it. */
+  root: string | null;
+  /** diagnose, rsi: when its run was made (its config's write time), so a run made again under the name is not this one's. */
+  runCreatedAt: string | null;
+}
+
+/** One round of an RSI: the run the handler started for it, its learning rate, and why the Agent chose that. */
+export interface RsiRound {
+  round: number;
+  run: string;
+  lr: number;
+  /** The Agent's hypothesis (round 1) or its decision from the round before (round 2), in the user's language. */
+  why: string;
+  at: string;
+}
+
+/** What an RSI assist keeps: the finished run it starts from, the rounds it ran, and how it ended. */
+export interface RsiRecord {
+  baseline: string;
+  /** The baseline's learning rate as its config set it; null when it set none. */
+  baseLr: number | null;
+  rounds: RsiRound[];
+  /** The user stopped it: no round may start any more. */
+  stopped: boolean;
+  /** What the Agent concluded: the best run, and a few sentences for the user. */
+  conclusion: { best: string; summary: string } | null;
+}
+
+/** One run of an RSI, the baseline (round 0) or a round, with its results as the run's own files say. */
+export interface RsiEntry {
+  round: number;
+  run: string;
+  lr: number | null;
+  why: string | null;
+  /** `missing`: the run's folder is gone. */
+  status: RunStatus | "missing";
+  step: number | null;
+  totalSteps: number | null;
+  latestLoss: number | null;
+  bestEvalLoss: number | null;
+  /** The step of the best eval loss. */
+  bestEvalStep: number | null;
+  /** The eval loss curve as `[step, loss]` pairs, at most RSI_CURVE_POINTS of them. */
+  evalLoss: [number, number][];
+  link: string | null;
+}
+
+/** An RSI as `GET /assists/<id>/rsi` (and `rsi` of `GET /assists/<id>`) answers it. */
+export interface RsiView {
+  id: string;
+  status: "running" | "completed" | "failed";
+  stopped: boolean;
+  maxRounds: number;
+  /** The baseline first, then each round. */
+  entries: RsiEntry[];
+  /** The finished entry with the lowest best eval loss, read from the runs; null before one has any. */
+  best: string | null;
+  conclusion: { best: string; summary: string } | null;
+}
+
+/** An assist that is working now, as the work folder settings name it. */
+export interface WorkingAssist {
+  id: string;
+  kind: AssistKind;
+  run: string | null;
+  sessionId: string;
+  createdAt: string;
 }
 
 /** The run a confirmed checklist started, and when. */
@@ -284,6 +356,16 @@ export interface DraftCard {
   why: DraftWhy;
   /** How long the run should take, in the Agent's words: 「约 3 分钟」, "about 3 min". */
   estimate: string | null;
+  /**
+   * The config keys the user's request set in so many words (`learning_rate`, `lora_alpha`, …), as
+   * the Agent says: the checklist keeps them when another row changes.
+   */
+  asked: string[];
+  /**
+   * Whether the draft's model is already in the model cache its run would read: false means the
+   * run first downloads it, which the estimate leaves out; null when that cannot be told.
+   */
+  modelCached: boolean | null;
   /** What the handler finds wrong with the draft now. */
   problems: Problem[];
   /**
@@ -299,6 +381,8 @@ export interface DraftCard {
 /** What `GET /assists/<id>` answers. */
 export interface AssistDetail extends DraftCard {
   assist: AssistView;
+  /** rsi: the baseline and its rounds with their results; null for the other kinds. */
+  rsi: RsiView | null;
 }
 
 /** One turn of a launch-page conversation, as the page shows it, with its checklist. */
@@ -356,6 +440,8 @@ export interface WorkFolderView {
   recent: WorkFolderEntry[];
   /** It cannot change now: a run is queued or running, or an AI assist is working. */
   locked: boolean;
+  /** The AI assists working now, so the page can say which and offer to stop them. */
+  working: WorkingAssist[];
   /** The chosen folder no longer holds up (removed, or a link now): the default is in effect. */
   fellBack: string | null;
 }

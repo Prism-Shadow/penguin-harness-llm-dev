@@ -17,7 +17,12 @@ import { createHash } from "node:crypto";
 export const RUN_SCRIPT =
   'llamafactory-cli train config.yaml > running_log.txt 2>&1; echo "llamafactory-cli exited with status $?" >> running_log.txt';
 
-/** What a run takes from the server's environment, when set there. */
+/**
+ * What a run takes from the server's environment, when set there. Not `ALL_PROXY` / `all_proxy`:
+ * it is usually a SOCKS proxy (`socks5://…`), and httpx in LlamaFactory's image has no SOCKS
+ * support (`socksio`), so passing it on fails every model download; `HTTP(S)_PROXY` carry the
+ * same proxy as HTTP.
+ */
 export const PASS_THROUGH_ENV = [
   "HF_ENDPOINT",
   "HF_TOKEN",
@@ -29,12 +34,19 @@ export const PASS_THROUGH_ENV = [
   "HTTP_PROXY",
   "HTTPS_PROXY",
   "NO_PROXY",
-  "ALL_PROXY",
   "http_proxy",
   "https_proxy",
   "no_proxy",
-  "all_proxy",
 ] as const;
+
+/**
+ * How torch's CUDA allocator runs a training: `expandable_segments:True` lets it grow segments
+ * instead of leaving freed blocks it cannot reuse, which roughly halves a LoRA run's reserved
+ * memory on these models (router-lab's own training script sets it too). A value set in the
+ * server's environment wins.
+ */
+export const ALLOC_CONF_DEFAULT = "expandable_segments:True";
+const allocConf = (env: NodeJS.ProcessEnv): string => env.PYTORCH_CUDA_ALLOC_CONF || ALLOC_CONF_DEFAULT;
 
 /** Where the model cache is mounted inside a container. */
 export const CONTAINER_HF_HOME = "/hf";
@@ -68,6 +80,7 @@ export function dockerRunArgs(o: DockerRun, label: string): string[] {
   // A uid without a passwd entry needs USER and LOGNAME, or torch fails in getpwuid().
   for (const kv of ["HOME=/tmp", "USER=lf", "LOGNAME=lf", "MPLCONFIGDIR=/tmp", "PYTHONUNBUFFERED=1", "DISABLE_VERSION_CHECK=1"]) args.push("-e", kv);
   args.push("-e", `HF_HOME=${CONTAINER_HF_HOME}`);
+  args.push("-e", `PYTORCH_CUDA_ALLOC_CONF=${allocConf(o.env)}`);
   for (const name of PASS_THROUGH_ENV) if (o.env[name] !== undefined && o.env[name] !== "") args.push("-e", name);
   args.push("-v", `${o.hfCache}:${CONTAINER_HF_HOME}`);
   args.push("-v", `${o.runDir}:${o.runDir}`);
@@ -79,7 +92,7 @@ export function dockerRunArgs(o: DockerRun, label: string): string[] {
 
 /** The environment of a CLI run: the server's, with the run's GPUs and an unbuffered log. */
 export function cliEnv(env: NodeJS.ProcessEnv, gpus: readonly number[], hfHome: string | null): NodeJS.ProcessEnv {
-  const out: NodeJS.ProcessEnv = { ...env, CUDA_VISIBLE_DEVICES: gpus.join(","), PYTHONUNBUFFERED: "1", DISABLE_VERSION_CHECK: "1" };
+  const out: NodeJS.ProcessEnv = { ...env, CUDA_VISIBLE_DEVICES: gpus.join(","), PYTHONUNBUFFERED: "1", DISABLE_VERSION_CHECK: "1", PYTORCH_CUDA_ALLOC_CONF: allocConf(env) };
   if (hfHome !== null) out.HF_HOME = hfHome;
   return out;
 }

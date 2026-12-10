@@ -9,6 +9,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { readForm } from "../workbenches/llamaboard/ui/config-form.js";
+import { rateHint } from "../workbenches/llamaboard/ui/checklist.js";
 import { cardValues, editField, editGpus, editName, editYaml, isCardState, openCard } from "../workbenches/llamaboard/ui/launch-state.js";
 import { FORM_YAML } from "./helpers.js";
 
@@ -52,6 +53,29 @@ describe("an edit", () => {
     const sent = cardValues(card, NO_RUNS);
     expect(sent.gpus).toEqual([0, 1]);
     expect(readForm(sent.yaml).loraRank).toBe("8");
+  });
+
+  it("moves the learning rate with a method switch until the user types one, and keeps one the request set", () => {
+    const draft = { yaml: FORM_YAML, name: "router-lora", gpus: [0] };
+    expect(readForm(editField(openCard("a-1", draft, 0), "method", "full").yaml).learningRate).toBe("1.0e-5");
+    const typed = editField(editField(openCard("a-1", draft, 0), "learningRate", "1.0e-4"), "method", "full");
+    expect(readForm(typed.yaml)).toMatchObject({ method: "full", learningRate: "1.0e-4" });
+    expect(rateHint(typed.yaml)).toBe("full_high");
+    const asked = editField(openCard("a-1", draft, 0, ["learning_rate"]), "method", "full");
+    expect(readForm(asked.yaml).learningRate).toBe("1.0e-4");
+    // A rate changed in the full YAML counts as the user's too.
+    const inYaml = editField(editYaml(openCard("a-1", draft, 0), FORM_YAML.replace("learning_rate: 1.0e-4", "learning_rate: 2.0e-4")), "method", "full");
+    expect(readForm(inYaml.yaml).learningRate).toBe("2.0e-4");
+    expect(rateHint(FORM_YAML)).toBeNull();
+  });
+
+  it("keeps an alpha the request set or the user changed when the rank changes, and lets a default alpha follow it", () => {
+    const yaml = FORM_YAML.replace("lora_rank: 16", "lora_rank: 16\nlora_alpha: 32");
+    const draft = { yaml, name: "router-lora", gpus: [0] };
+    expect(readForm(editField(openCard("a-1", draft, 0), "loraRank", "8").yaml)).toMatchObject({ loraRank: "8", loraAlpha: "16" });
+    expect(readForm(editField(openCard("a-1", draft, 0, ["lora_alpha"]), "loraRank", "8").yaml)).toMatchObject({ loraRank: "8", loraAlpha: "32" });
+    const set = editField(editField(openCard("a-1", draft, 0), "loraAlpha", "16"), "loraRank", "64");
+    expect(readForm(set.yaml)).toMatchObject({ loraRank: "64", loraAlpha: "16" });
   });
 
   it("is kept across a reload, and what an older page stored reads as no edit", () => {

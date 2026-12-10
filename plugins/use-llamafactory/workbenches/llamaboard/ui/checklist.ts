@@ -4,7 +4,7 @@
  * what the page finds wrong with a number before the handler is asked, and which card of a
  * conversation is the one the user can still edit.
  */
-import { readForm } from "./config-form.js";
+import { METHOD_RATE_RANGE, readForm } from "./config-form.js";
 import type { Field, FormValues } from "./config-form.js";
 import type { LaunchDraft, Problem, WhyKey } from "./types.js";
 
@@ -45,7 +45,7 @@ function held(row: RowKey, f: FormValues, c: LaunchDraft): string {
     case "length":
       return f.budget === "epochs" ? `epochs ${num(f.epochs)}` : `steps ${num(f.maxSteps)}`;
     case "loraRank":
-      return num(f.loraRank);
+      return `${num(f.loraRank)} ${num(f.loraAlpha)}`;
     case "batch":
       return `${num(f.batch)} × ${num(f.accumulation)}`;
     case "gpu":
@@ -81,7 +81,7 @@ const KEYS: Partial<Record<RowKey, readonly string[]>> = {
   method: ["stage", "finetuning_type", "do_train"],
   learningRate: ["learning_rate"],
   length: ["num_train_epochs", "max_steps"],
-  loraRank: ["lora_rank"],
+  loraRank: ["lora_rank", "lora_alpha"],
   batch: ["per_device_train_batch_size", "gradient_accumulation_steps"],
 };
 
@@ -130,9 +130,36 @@ export function numberIssues(yaml: string): NumberIssue[] {
   if (!unset(f.learningRate) && !positive(f.learningRate)) out.push({ row: "learningRate", field: "learningRate", whole: false });
   if (f.budget === "epochs" ? !positive(f.epochs) : !whole(f.maxSteps)) out.push({ row: "length", field: f.budget === "epochs" ? "epochs" : "maxSteps", whole: f.budget !== "epochs" });
   if (f.method !== "full" && !whole(f.loraRank)) out.push({ row: "loraRank", field: "loraRank", whole: true });
+  if (f.method !== "full" && !unset(f.loraAlpha) && !positive(f.loraAlpha)) out.push({ row: "loraRank", field: "loraAlpha", whole: false });
   if (!unset(f.batch) && !whole(f.batch)) out.push({ row: "batch", field: "batch", whole: true });
   if (!unset(f.accumulation) && !whole(f.accumulation)) out.push({ row: "batch", field: "accumulation", whole: true });
   return out;
+}
+
+export type RateHint = "lora_low" | "lora_high" | "full_low" | "full_high";
+
+/**
+ * Whether the learning rate is outside the range the method usually trains in — LoRA 5e-5 to
+ * 5e-4, a full fine-tune 5e-6 to 5e-5 — for a hint on its row, either way. A config that names no
+ * method is LoRA (LlamaFactory's default); another method (`freeze`) gets no hint.
+ */
+export function rateHint(yaml: string): RateHint | null {
+  const f = readForm(yaml);
+  const rate = Number(f.learningRate);
+  if (f.learningRate.trim() === "" || !Number.isFinite(rate) || rate <= 0) return null;
+  if (f.method !== "lora" && f.method !== "full") return null;
+  const [low, high] = METHOD_RATE_RANGE[f.method];
+  return rate < low ? (`${f.method}_low` as const) : rate > high ? (`${f.method}_high` as const) : null;
+}
+
+/**
+ * The rows whose Agent reason no longer applies to what the card shows: once the user switched
+ * between LoRA and full, the reasons for the learning rate and the rank were written for the
+ * other method, so the card hides them (a row the user changed says so instead, as before).
+ */
+export function staleReasons(suggested: LaunchDraft, now: LaunchDraft): Set<RowKey> {
+  const full = (yaml: string) => readForm(yaml).method === "full";
+  return full(suggested.yaml) !== full(now.yaml) ? new Set<RowKey>(["learningRate", "loraRank"]) : new Set<RowKey>();
 }
 
 /** How a turn's card shows: the one to edit and confirm, a started run's, or an older one folded away. */

@@ -9,7 +9,7 @@
  * spelled, and only the newest finished checklist can be edited and confirmed.
  */
 import { describe, expect, it } from "vitest";
-import { cardModes, changedRows, numberIssues, rowOf, rowsFor } from "../workbenches/llamaboard/ui/checklist.js";
+import { cardModes, changedRows, numberIssues, rateHint, rowOf, rowsFor, staleReasons } from "../workbenches/llamaboard/ui/checklist.js";
 import type { CardTurn } from "../workbenches/llamaboard/ui/checklist.js";
 import { applyField } from "../workbenches/llamaboard/ui/config-form.js";
 import { FORM_YAML } from "./helpers.js";
@@ -75,5 +75,38 @@ describe("which card is live", () => {
 
   it("is none once the newest checklist has started its run", () => {
     expect([...cardModes([turn("a-1"), turn("a-2", { started: true })]).values()]).toEqual(["older", "started"]);
+  });
+});
+
+describe("the hint under the learning rate", () => {
+  const rate = (yaml: string, lr: string) => yaml.replace("learning_rate: 1.0e-4", `learning_rate: ${lr}`);
+  const full = FORM_YAML.replace("finetuning_type: lora", "finetuning_type: full");
+
+  it("warns when the rate is outside the method's usual range, too low or too high, for LoRA and for a full fine-tune", () => {
+    expect([rateHint(rate(FORM_YAML, "1.0e-6")), rateHint(FORM_YAML), rateHint(rate(FORM_YAML, "1.0e-2"))]).toEqual(["lora_low", null, "lora_high"]);
+    expect([rateHint(rate(full, "1.0e-7")), rateHint(rate(full, "1.0e-5")), rateHint(rate(full, "1.0e-4"))]).toEqual(["full_low", null, "full_high"]);
+  });
+
+  it("reads a config that names no method as LoRA, LlamaFactory's default, and says nothing for another method or no rate", () => {
+    const none = rate(FORM_YAML, "1.0e-2").replace("finetuning_type: lora\n", "");
+    expect(rateHint(none)).toBe("lora_high");
+    expect(rateHint(rate(FORM_YAML.replace("finetuning_type: lora", "finetuning_type: freeze"), "1.0e-2"))).toBeNull();
+    expect(rateHint(FORM_YAML.replace("learning_rate: 1.0e-4\n", ""))).toBeNull();
+  });
+});
+
+describe("the Agent's reasons after a method switch", () => {
+  const agent = { yaml: FORM_YAML, name: "router-lora", gpus: [0] };
+
+  it("drop the learning rate's and the rank's, written for the other method, once the user switches LoRA and full", () => {
+    const switched = { ...agent, yaml: applyField(FORM_YAML, "method", "full", { pinned: new Set(["learning_rate"]) }) };
+    expect([...staleReasons(agent, switched)].sort()).toEqual(["learningRate", "loraRank"]);
+    // The rate row itself did not change: without the switch its reason would still show.
+    expect(changedRows(agent, switched).has("learningRate")).toBe(false);
+  });
+
+  it("keep them for any other change, the training stage included", () => {
+    expect(staleReasons(agent, { ...agent, yaml: applyField(FORM_YAML, "stage", "dpo") }).size).toBe(0);
+    expect(staleReasons(agent, { ...agent, yaml: applyField(FORM_YAML, "maxSteps", "12") }).size).toBe(0);
   });
 });

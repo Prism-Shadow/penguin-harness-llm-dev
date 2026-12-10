@@ -5,6 +5,7 @@
  */
 import { ProgressBar, StatusIcon } from "@prismshadow/penguin-ui";
 import type { RunState } from "@prismshadow/penguin-ui";
+import { failureText } from "./failure-text.js";
 import { DASH } from "./format.js";
 import type { Strings } from "./strings.js";
 import type { RunStatus, RunSummary } from "./types.js";
@@ -20,7 +21,7 @@ const FILL: Record<RunStatus, "accent" | "done" | "danger" | "neutral" | "attent
 
 export function RunStatusIcon({ s, run, size = "md" }: { s: Strings; run: RunSummary; size?: "sm" | "md" }) {
   const word = s.status[run.status];
-  const label = run.status === "failed" && run.failure !== null ? `${word}: ${s.failure.kinds[run.failure.kind]}` : word;
+  const label = run.status === "failed" && run.failure !== null ? `${word}: ${failureText(s, run.failure.kind, run.finetuningType)}` : word;
   return (
     <span className="lf-status" data-tooltip={label}>
       <StatusIcon state={STATE[run.status]} size={size} label={label} />

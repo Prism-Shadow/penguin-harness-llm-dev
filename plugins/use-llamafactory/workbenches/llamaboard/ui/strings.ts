@@ -2,9 +2,9 @@
  * Every word the page shows, in both languages. `Strings` is the shape: a key added to one
  * dictionary and not the other is a type error.
  */
-import type { RowKey } from "./checklist.js";
+import type { RateHint, RowKey } from "./checklist.js";
 import type { DetailTab } from "./place.js";
-import type { DatasetFormat, EnvMissing, FailureKind, Problem, RunStatus, WorkFolderProblem } from "./types.js";
+import type { AssistKind, DatasetFormat, EnvMissing, FailureKind, Problem, RunStatus, WorkFolderProblem } from "./types.js";
 
 export type UploadErrorCode = "too_large" | "bad_name" | "not_json" | "empty" | "unknown_format";
 
@@ -49,6 +49,14 @@ export interface Strings {
     started: (run: string) => string;
     /** A row the user changed from the Agent's checklist, in place of the Agent's reason. */
     changed: (now: string, was: string) => string;
+    /** The rank row's value: the rank, and alpha when the config sets it. */
+    rankAlpha: (rank: string, alpha: string) => string;
+    /** Under the learning rate when it is outside the method's usual range (./checklist.ts rateHint). */
+    rateHint: Record<RateHint, string>;
+    /** Under the estimated time: it is the AI's guess, not a measurement. */
+    estimateNote: string;
+    /** The same, when the run downloads its model first, which the AI's estimate leaves out. */
+    estimateNoteDownload: string;
   };
   field: {
     dataset: string;
@@ -68,6 +76,8 @@ export interface Strings {
     steps: string;
     batch: string;
     accumulation: string;
+    loraRank: string;
+    loraAlpha: string;
     gpus: string;
     gpuMemory: (usedGb: string, totalGb: string) => string;
     gpuHeldBy: (run: string) => string;
@@ -123,6 +133,8 @@ export interface Strings {
   detail: { back: string; tabs: Record<DetailTab, string>; gone: string; gpus: (gpus: string) => string };
   failure: {
     kinds: Record<FailureKind, string>;
+    /** Out of memory on a LoRA run, where "use LoRA" is no advice. */
+    oomLora: string;
     askAi: string;
     noDraft: string;
     fixReady: string;
@@ -141,6 +153,36 @@ export interface Strings {
     busy: string;
     you: string;
     ai: string;
+    minutes: (n: number) => string;
+  };
+  approval: { title: string; why: string; allow: string; deny: string; waiting: string };
+  rsi: {
+    button: string;
+    confirmTitle: (run: string) => string;
+    confirmBody: string[];
+    confirm: string;
+    busy: string;
+    title: string;
+    rounds: (started: number, max: number) => string;
+    stopped: string;
+    ended: string;
+    finished: string;
+    stop: string;
+    working: string;
+    waiting: string;
+    baseline: string;
+    round: (n: number) => string;
+    lr: (value: string) => string;
+    missing: string;
+    bestEval: string;
+    best: string;
+    bestHint: string;
+    hypothesis: string;
+    decision: string;
+    afterRound: (n: number) => string;
+    deciding: (round: number) => string;
+    noConclusion: string;
+    compare: (n: number) => string;
   };
   settings: {
     open: string;
@@ -159,6 +201,8 @@ export interface Strings {
     use: string;
     gone: string;
     locked: string;
+    working: Record<AssistKind, string>;
+    workingTitle: string;
     keepNote: string;
     fellBack: (path: string) => string;
     saved: string;
@@ -227,7 +271,7 @@ const en: Strings = {
       method: "Method",
       learningRate: "Learning rate",
       length: "Length",
-      loraRank: "LoRA rank",
+      loraRank: "LoRA rank · alpha",
       batch: "Batch × accumulation",
       gpu: "GPU",
       name: "Run name",
@@ -253,6 +297,15 @@ const en: Strings = {
     older: "An earlier checklist",
     started: (run) => `Started training ${run}`,
     changed: (now, was) => `You changed this to ${now} (AI suggested ${was})`,
+    rankAlpha: (rank, alpha) => (alpha === "" ? rank : `${rank} · alpha ${alpha}`),
+    rateHint: {
+      lora_low: "Low for LoRA, which usually trains between 5e-5 and 5e-4, around 1e-4.",
+      lora_high: "High for LoRA, which usually trains between 5e-5 and 5e-4, around 1e-4.",
+      full_low: "Low for a full fine-tune, which usually trains between 5e-6 and 5e-5, around 1e-5.",
+      full_high: "High for a full fine-tune, which usually trains between 5e-6 and 5e-5, around 1e-5.",
+    },
+    estimateNote: "The AI's rough estimate. The task shows the real time.",
+    estimateNoteDownload: "The AI's rough estimate, plus the first download of the model. The task shows the real time.",
   },
   field: {
     dataset: "Dataset",
@@ -272,6 +325,8 @@ const en: Strings = {
     steps: "Max steps",
     batch: "Batch size per GPU",
     accumulation: "Gradient accumulation",
+    loraRank: "LoRA rank",
+    loraAlpha: "LoRA alpha",
     gpus: "GPUs",
     gpuMemory: (used, total) => `${used} / ${total} GB`,
     gpuHeldBy: (run) => `used by ${run}`,
@@ -399,6 +454,8 @@ const en: Strings = {
       killed: "The run was killed, often because the computer ran out of memory.",
       other: "LlamaFactory stopped with an error.",
     },
+    oomLora:
+      "The GPU ran out of memory. Lower the LoRA rank, set the batch size to 1 and raise the gradient accumulation to keep the effective batch, shorten the cutoff length, or pick a GPU with more free memory.",
     askAi: "Let AI look at it",
     noDraft: "The AI did not change the config.",
     fixReady: "The AI prepared a fixed config.",
@@ -417,6 +474,47 @@ const en: Strings = {
     busy: "The AI is still answering your last message.",
     you: "You",
     ai: "AI",
+    minutes: (n) => `${n} min`,
+  },
+  approval: {
+    title: "The AI needs your approval to run this command",
+    why: "This project asks before commands like this one run. Nothing continues until you choose.",
+    allow: "Allow",
+    deny: "Deny",
+    waiting: "Waiting for your approval",
+  },
+  rsi: {
+    button: "RSI self-evolution",
+    confirmTitle: (run) => `Let the AI improve ${run} by itself?`,
+    confirmBody: [
+      "The AI reads this run's curves, forms a hypothesis about its learning rate and trains a new run to test it.",
+      "From that run's results it decides the second learning rate and trains once more: 2 rounds, one after the other.",
+      "Only the learning rate changes. Both runs start without asking you again, each about as long as this one.",
+      "You can follow every step here and stop it at any time.",
+    ],
+    confirm: "Start",
+    busy: "Another RSI is working: stop it or wait for it first.",
+    title: "RSI self-evolution · learning rate",
+    rounds: (started, max) => `Round ${Math.max(started, 1)} of ${max}`,
+    stopped: "Stopped",
+    ended: "Ended early",
+    finished: "Finished",
+    stop: "Stop",
+    working: "AI is evolving the run",
+    waiting: "AI is waiting for the round to finish",
+    baseline: "Baseline",
+    round: (n) => `Round ${n}`,
+    lr: (value) => `lr ${value}`,
+    missing: "deleted",
+    bestEval: "Best eval loss",
+    best: "Best",
+    bestHint: "The lowest best eval loss of these runs",
+    hypothesis: "Hypothesis",
+    decision: "Decision",
+    afterRound: (n) => `After round ${n}'s results`,
+    deciding: (round) => (round === 1 ? "The AI is reading the baseline's curves" : `The AI is deciding from round ${round - 1}'s results`),
+    noConclusion: "The AI ended without a summary.",
+    compare: (n) => `Compare the ${n} curves`,
   },
   settings: {
     open: "Work folder",
@@ -435,6 +533,8 @@ const en: Strings = {
     use: "Switch",
     gone: "No longer there",
     locked: "A run is queued or running, or the AI is working: the folder can change once they end.",
+    working: { configure: "AI is configuring a run", diagnose: "AI is reading a failure", prepare: "AI is preparing this computer", rsi: "RSI self-evolution" },
+    workingTitle: "AI tasks working now",
     keepNote: "Changing folders moves nothing: runs stay in their folder and show again when you switch back.",
     fellBack: (path) => `The work folder ${path} is no longer usable; the default folder is in use for now.`,
     saved: "The work folder changed.",
@@ -530,7 +630,7 @@ const zh: Strings = {
       method: "方法",
       learningRate: "学习率",
       length: "训练长度",
-      loraRank: "LoRA 秩",
+      loraRank: "LoRA 秩 · alpha",
       batch: "批大小 × 梯度累积",
       gpu: "GPU",
       name: "训练名称",
@@ -555,6 +655,15 @@ const zh: Strings = {
     older: "较早的配置清单",
     started: (run) => `已开始训练 ${run}`,
     changed: (now, was) => `你改为 ${now}（AI 原建议 ${was}）`,
+    rankAlpha: (rank, alpha) => (alpha === "" ? rank : `${rank} · alpha ${alpha}`),
+    rateHint: {
+      lora_low: "对 LoRA 偏低，LoRA 通常在 5e-5 到 5e-4 之间，常用 1e-4。",
+      lora_high: "对 LoRA 偏高，LoRA 通常在 5e-5 到 5e-4 之间，常用 1e-4。",
+      full_low: "对全参微调偏低，全参微调通常在 5e-6 到 5e-5 之间，常用 1e-5。",
+      full_high: "对全参微调偏高，全参微调通常在 5e-6 到 5e-5 之间，常用 1e-5。",
+    },
+    estimateNote: "AI 的粗略估计，实际用时以任务页为准。",
+    estimateNoteDownload: "AI 的粗略估计，另需首次下载模型；实际用时以任务页为准。",
   },
   field: {
     dataset: "数据集",
@@ -574,6 +683,8 @@ const zh: Strings = {
     steps: "最大步数",
     batch: "每卡批大小",
     accumulation: "梯度累积",
+    loraRank: "LoRA 秩",
+    loraAlpha: "LoRA alpha",
     gpus: "GPU",
     gpuMemory: (used, total) => `${used} / ${total} GB`,
     gpuHeldBy: (run) => `${run} 正在使用`,
@@ -701,6 +812,7 @@ const zh: Strings = {
       killed: "训练进程被终止，通常是机器内存不足。",
       other: "LlamaFactory 运行出错后停止。",
     },
+    oomLora: "GPU 显存不足。请调低 LoRA 秩、把批大小设为 1 并调高梯度累积以保持等效批大小、缩短截断长度，或换一块空闲显存更多的 GPU。",
     askAi: "让 AI 看看",
     noDraft: "AI 没有修改配置。",
     fixReady: "AI 已给出修正后的配置。",
@@ -719,6 +831,47 @@ const zh: Strings = {
     busy: "AI 还在回答上一条消息。",
     you: "你",
     ai: "AI",
+    minutes: (n) => `${n} 分钟`,
+  },
+  approval: {
+    title: "AI 需要你批准才能运行这条命令",
+    why: "这个项目要求这类命令运行前先经过确认。你选择之前，AI 会一直等待。",
+    allow: "允许",
+    deny: "拒绝",
+    waiting: "等待你批准",
+  },
+  rsi: {
+    button: "RSI 自进化",
+    confirmTitle: (run) => `让 AI 自己改进 ${run}？`,
+    confirmBody: [
+      "AI 先读这次训练的曲线，对学习率提出一个假设，再训练一次来验证。",
+      "然后根据这一轮的结果决定第二个学习率，再训练一次：共 2 轮，一轮接一轮。",
+      "只改学习率。两次训练都不会再询问你，每次耗时和这次差不多。",
+      "每一步都会显示在这里，随时可以停止。",
+    ],
+    confirm: "开始",
+    busy: "另一个 RSI 自进化正在进行，请先停止它或等它结束。",
+    title: "RSI 自进化 · 学习率",
+    rounds: (started, max) => `第 ${Math.max(started, 1)} / ${max} 轮`,
+    stopped: "已停止",
+    ended: "提前结束",
+    finished: "已完成",
+    stop: "停止",
+    working: "AI 正在自进化",
+    waiting: "AI 正在等这一轮训练完成",
+    baseline: "基线",
+    round: (n) => `第 ${n} 轮`,
+    lr: (value) => `学习率 ${value}`,
+    missing: "已删除",
+    bestEval: "最佳验证损失",
+    best: "最优",
+    bestHint: "这几次训练里最佳验证损失最低的一次",
+    hypothesis: "假设",
+    decision: "决策",
+    afterRound: (n) => `等第 ${n} 轮的结果`,
+    deciding: (round) => (round === 1 ? "AI 正在读基线的曲线" : `AI 正在根据第 ${round - 1} 轮的结果做决定`),
+    noConclusion: "AI 没有写总结就结束了。",
+    compare: (n) => `对比这 ${n} 条曲线`,
   },
   settings: {
     open: "工作目录",
@@ -737,6 +890,8 @@ const zh: Strings = {
     use: "切换",
     gone: "已不存在",
     locked: "有训练在排队或运行，或 AI 正在工作，结束后才能更换目录。",
+    working: { configure: "AI 正在配置训练", diagnose: "AI 正在分析失败原因", prepare: "AI 正在准备环境", rsi: "RSI 自进化" },
+    workingTitle: "正在进行的 AI 任务",
     keepNote: "更换目录不会移动任何文件：训练留在原来的目录里，切换回去就能再看到。",
     fellBack: (path) => `工作目录 ${path} 已不可用，暂时改用默认目录。`,
     saved: "已更换工作目录。",

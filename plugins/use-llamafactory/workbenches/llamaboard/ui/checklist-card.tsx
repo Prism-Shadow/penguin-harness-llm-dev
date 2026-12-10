@@ -1,9 +1,10 @@
 /**
  * The checklist of a run, inside the turn that drafted it: under an AI turn's summary, under a
  * Retrain, under 「让 AI 看看」's cause. One row per decision — model, dataset with its rows,
- * method, learning rate, length, LoRA rank, batch × accumulation, GPU, run name, the estimated
- * time — each with its value, the Agent's one line of why under it and, while the card is live, a
- * control to change it in place. A row the user changed from the Agent's checklist says what
+ * method, learning rate, length, LoRA rank with its alpha, batch × accumulation, GPU, run name,
+ * the estimated time (labelled the AI's estimate) — each with its value, the Agent's one line of
+ * why under it and, while the card is live, a control to change it in place. A learning rate far
+ * from the method's usual one gets a hint under it (./checklist.ts rateHint). A row the user changed from the Agent's checklist says what
  * changed instead of the Agent's reason, while edited and once its run started. The full YAML
  * sits behind the Advanced fold, one config with the rows. 「确认并开始训练」 is the user's
  * consent: it sends the values as they stand and the handler starts the run; 「继续修改」 goes
@@ -26,7 +27,7 @@ import { useEffect, useId, useState } from "react";
 import type { ReactNode } from "react";
 import { Button, Card, Fold, GlyphIcon, ICONS, Input, Notice, NumberInput, Segmented, Textarea } from "@prismshadow/penguin-ui";
 import { ApiFailure, post } from "./api.js";
-import { changedRows, numberIssues, rowOf, rowsFor, WHY_OF } from "./checklist.js";
+import { changedRows, numberIssues, rateHint, rowOf, rowsFor, staleReasons, WHY_OF } from "./checklist.js";
 import type { CardMode, RowKey } from "./checklist.js";
 import { BUILTIN_TOKEN, DATASETS_TOKEN, readForm } from "./config-form.js";
 import type { Field, FormValues } from "./config-form.js";
@@ -56,6 +57,8 @@ export interface ChecklistCardProps {
   /** The checklist as the Agent wrote it, to note the rows the user changed; none for a Retrain. */
   suggested?: LaunchDraft | null;
   estimate: string | null;
+  /** Whether the model is already downloaded: false adds the first download to the estimate's note. */
+  modelCached?: boolean | null;
   /** What the handler found wrong with the draft when it was read. */
   problems: Problem[];
   catalog: DatasetCatalog | null;
@@ -163,7 +166,7 @@ export function ChecklistCard(p: ChecklistCardProps) {
         case "length":
           return form.budget === "epochs" ? s.card.epochs(form.epochs) : s.card.steps(form.maxSteps);
         case "loraRank":
-          return form.loraRank || DASH;
+          return s.card.rankAlpha(form.loraRank || DASH, form.loraAlpha);
         case "batch":
           return `${form.batch || DASH} × ${form.accumulation || DASH}`;
         case "gpu":
@@ -180,6 +183,7 @@ export function ChecklistCard(p: ChecklistCardProps) {
   // has no Agent checklist behind it, and no notes.
   const suggested = p.suggested ?? null;
   const changed = suggested !== null ? changedRows(suggested, values) : new Set<RowKey>();
+  const stale = suggested !== null ? staleReasons(suggested, values) : new Set<RowKey>();
   const was = suggested !== null ? describe(readForm(suggested.yaml), suggested) : null;
 
   const steps = { up: s.field.stepUp, down: s.field.stepDown };
@@ -242,17 +246,22 @@ export function ChecklistCard(p: ChecklistCardProps) {
             {errorLine(rowError(row))}
           </>
         );
-      case "learningRate":
+      case "learningRate": {
+        const hint = rateHint(values.yaml);
         return (
-          <Input
-            id={idOf(row)}
-            value={f.learningRate}
-            inputMode="decimal"
-            spellCheck={false}
-            error={rowError(row) ?? numberError("learningRate")}
-            onChange={(e) => set("learningRate", e.target.value.trim())}
-          />
+          <>
+            <Input
+              id={idOf(row)}
+              value={f.learningRate}
+              inputMode="decimal"
+              spellCheck={false}
+              error={rowError(row) ?? numberError("learningRate")}
+              onChange={(e) => set("learningRate", e.target.value.trim())}
+            />
+            {hint !== null ? <p className="lf-card-hint">{s.card.rateHint[hint]}</p> : null}
+          </>
         );
+      }
       case "length":
         return (
           <>
@@ -277,7 +286,13 @@ export function ChecklistCard(p: ChecklistCardProps) {
         );
       case "loraRank":
         return (
-          <NumberInput id={idOf(row)} value={f.loraRank} onChange={(v) => set("loraRank", v)} min={1} max={512} step={8} stepLabels={steps} hint={false} error={rowError(row) ?? numberError("loraRank")} />
+          <>
+            <div className="lf-editor-pair">
+              <NumberInput label={s.field.loraRank} value={f.loraRank} onChange={(v) => set("loraRank", v)} min={1} max={512} step={8} stepLabels={steps} hint={false} error={numberError("loraRank")} />
+              <NumberInput label={s.field.loraAlpha} value={f.loraAlpha} onChange={(v) => set("loraAlpha", v)} min={1} max={1024} step={8} stepLabels={steps} hint={false} error={numberError("loraAlpha")} />
+            </div>
+            {errorLine(rowError(row))}
+          </>
         );
       case "batch":
         return (
@@ -304,7 +319,7 @@ export function ChecklistCard(p: ChecklistCardProps) {
   };
 
   /** Rows whose control is one input, named by the row's label. */
-  const labelled = (row: RowKey) => row === "model" || row === "learningRate" || row === "length" || row === "loraRank" || row === "name";
+  const labelled = (row: RowKey) => row === "model" || row === "learningRate" || row === "length" || row === "name";
 
   if (mode === "older" && !open) {
     return (
@@ -329,7 +344,18 @@ export function ChecklistCard(p: ChecklistCardProps) {
       <ul className="lf-card-rows">
         {rows.map((row) => {
           const whyKey = WHY_OF[row];
-          const why = was !== null && changed.has(row) ? s.card.changed(text(row), was(row)) : whyKey !== null ? p.why[whyKey] : undefined;
+          const why =
+            was !== null && changed.has(row)
+              ? s.card.changed(text(row), was(row))
+              : stale.has(row)
+                ? undefined
+                : whyKey !== null
+                  ? p.why[whyKey]
+                  : row === "estimate"
+                    ? p.modelCached === false
+                      ? s.card.estimateNoteDownload
+                      : s.card.estimateNote
+                    : undefined;
           return (
             <li key={row} className="lf-card-row">
               {live && labelled(row) ? (

@@ -165,8 +165,9 @@ export function LaunchView({
   ];
   const modes = cardModes(cardTurns);
   const liveKey = [...modes.entries()].find(([, mode]) => mode === "live")?.[0] ?? null;
-  const liveDraft = liveKey === null ? null : liveKey === retrainKey ? (retrain?.draft ?? null) : (turns.find((t) => t.id === liveKey)?.draft ?? null);
-  const liveCard = liveKey === null || liveDraft === null ? null : edited !== null && edited.key === liveKey ? edited : openCard(liveKey, liveDraft, freeGpu);
+  const liveTurn = liveKey === null || liveKey === retrainKey ? undefined : turns.find((t) => t.id === liveKey);
+  const liveDraft = liveKey === null ? null : liveKey === retrainKey ? (retrain?.draft ?? null) : (liveTurn?.draft ?? null);
+  const liveCard = liveKey === null || liveDraft === null ? null : edited !== null && edited.key === liveKey ? edited : openCard(liveKey, liveDraft, freeGpu, liveTurn?.asked ?? []);
   const newestDraft = [...turns].reverse().find((t) => t.draft !== null)?.draft ?? retrain?.draft ?? null;
 
   const chooseModel = async () => {
@@ -238,7 +239,7 @@ export function LaunchView({
     setEdited(null);
   };
 
-  const card = (key: string, draft: LaunchDraft, o: { why: DraftWhy; suggested?: LaunchDraft | null; estimate: string | null; problems: Problem[]; started: StartedRun | null }, onConfirm: (values: CardValues) => Promise<void>) => {
+  const card = (key: string, draft: LaunchDraft, o: { why: DraftWhy; suggested?: LaunchDraft | null; estimate: string | null; modelCached?: boolean | null; problems: Problem[]; started: StartedRun | null }, onConfirm: (values: CardValues) => Promise<void>) => {
     const mode = modes.get(key) ?? "older";
     return (
       <>
@@ -252,6 +253,7 @@ export function LaunchView({
           why={o.why}
           suggested={o.suggested}
           estimate={o.estimate}
+          modelCached={o.modelCached ?? null}
           problems={o.problems}
           catalog={catalog}
           onCatalogChanged={refreshCatalog}
@@ -286,6 +288,7 @@ export function LaunchView({
         s={s}
         turns={turns}
         live={configure.steps}
+        working={configure}
         onStop={() => void configure.stop()}
         local={local}
         below={(turn) => (turn.draft !== null ? card(turn.id, turn.draft, turn, confirmTurn(turn.id)) : null)}

@@ -127,6 +127,20 @@ export class Runs {
     return childDirs(this.root, 10 * MAX_RUNS).filter((name) => RUN_NAME.test(name));
   }
 
+  /**
+   * When the run was made: its config's write time, ISO 8601; null without a config. A run deleted
+   * and made again under the same name gets another one, and unlike the job record (one per run
+   * name, replaced by a run of that name in another work folder) it stays with the run's folder.
+   */
+  createdAt(run: string): string | null {
+    if (!this.has(run)) return null;
+    for (const file of CONFIG_FILES) {
+      const m = this.mtime(run, file);
+      if (m !== null) return new Date(m).toISOString();
+    }
+    return null;
+  }
+
   private config(run: string): { file: string; text: string; truncated: boolean } | null {
     for (const file of CONFIG_FILES) {
       const found = regularFile(this.root, run, file);

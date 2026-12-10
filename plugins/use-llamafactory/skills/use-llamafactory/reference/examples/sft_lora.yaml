@@ -3,7 +3,6 @@
 
 ### model
 model_name_or_path: Qwen/Qwen3.5-0.8B   # a Hugging Face id: LlamaFactory downloads it
-trust_remote_code: true
 
 ### method
 stage: sft
@@ -36,7 +35,7 @@ report_to: none
 ### train
 per_device_train_batch_size: 4
 gradient_accumulation_steps: 4
-learning_rate: 1.0e-4
+learning_rate: 1.0e-4                             # LoRA's usual rate; a full fine-tune starts around 1.0e-5
 num_train_epochs: 3.0                             # or max_steps: 30 for a quick check
 lr_scheduler_type: cosine
 warmup_ratio: 0.1

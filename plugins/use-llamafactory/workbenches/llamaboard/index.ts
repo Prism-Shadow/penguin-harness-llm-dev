@@ -13,9 +13,11 @@
  * the user's word (./lib/job-runner.ts) — in Docker or with `llamafactory-cli`, detached so they
  * survive a restart — and reads every run under the runs root, the Agent's included
  * (./lib/runs.ts). The Agent is asked only for judgement: configure a run, read a failure,
- * prepare the machine (./lib/assists.ts). The page asks this handler for everything it shows
+ * prepare the machine, decide an RSI's next learning rate (./lib/assists.ts, ./lib/rsi.ts) — and
+ * an RSI's rounds, too, are started here, on the Agent's request, from the baseline's config. The page asks this handler for everything it shows
  * (./lib/routes.ts).
  */
+import os from "node:os";
 import path from "node:path";
 import type { WorkbenchPackage, WorkbenchResponse } from "@prismshadow/penguin-server/plugin";
 import { Assists } from "./lib/assists.js";
@@ -51,7 +53,7 @@ export default {
         const exec = nodeExec();
         const store = new StateStore(host);
         // Nothing may change folders while a run or an assist is under way: they name the folder they began in.
-        const folder: WorkFolder = new WorkFolder({ store, defaultRoot: dataDir, now: Date.now, log: (message) => host.log(message), busy: (): boolean => runner.busy() || assists.busy() });
+        const folder: WorkFolder = new WorkFolder({ store, defaultRoot: dataDir, now: Date.now, log: (message) => host.log(message), busy: (): boolean => runner.busy() || assists.busy(), working: () => assists.working() });
         const places = (): Places => folder.places();
         const machine = new Machine(exec);
         const env = process.env;
@@ -109,7 +111,10 @@ export default {
           log: (message) => host.log(message),
         });
         // A run's task page in the Web App, from where the host keeps this Agent's copy of the workbench.
-        const api = createApi({ folder, runs, datasets, runner, environment, assists, link: (run) => taskLink(dataDir, run) });
+        // The model cache a run reads: Docker runs mount hfCache(); a CLI run reads the server's
+        // HF_HOME, else Hugging Face's own default.
+        const modelCache = (kind: "docker" | "cli") => (kind === "docker" ? hfCache() : (environment.hfHome() ?? path.join(os.homedir(), ".cache", "huggingface")));
+        const api = createApi({ folder, runs, datasets, runner, environment, assists, link: (run) => taskLink(dataDir, run), modelCache });
 
         // A load (and a server restart) picks up where the last one left off: running jobs are
         // checked against their containers and processes, the queue advances, assists resume.

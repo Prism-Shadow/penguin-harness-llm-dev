@@ -25,7 +25,7 @@ async function finish(st: Studio, run: string, root = st.runsRoot) {
 describe("the default work folder", () => {
   it("is the workbench's own data folder, with no runs yet and nothing to unlock", async () => {
     const st = await new Studio().ready();
-    expect(await settings(st)).toEqual({ path: st.dataDir, isDefault: true, defaultPath: st.dataDir, home: st.home, runs: 0, recent: [], locked: false, fellBack: null });
+    expect(await settings(st)).toEqual({ path: st.dataDir, isDefault: true, defaultPath: st.dataDir, home: st.home, runs: 0, recent: [], locked: false, working: [], fellBack: null });
   });
 });
 

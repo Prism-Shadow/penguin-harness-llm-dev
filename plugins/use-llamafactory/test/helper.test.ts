@@ -14,7 +14,7 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { FORM_YAML as YAML, tempDir } from "./helpers.js";
+import { FORM_YAML as YAML, logLine, Studio, tempDir } from "./helpers.js";
 
 const HELPER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../skills/use-llamafactory/scripts/lf.mjs");
 const TOKEN = "test-token-0123456789abcdef";
@@ -186,3 +186,58 @@ describe("the helper", () => {
     expect((await run(["launch", file], sessionEnv(server.url))).code).toBe(2);
   });
 });
+
+/** The workbench's real handler behind a PenguinHarness-shaped URL, as the helper reaches it in a Session. */
+async function studioServer(st: Studio): Promise<string> {
+  const server = http.createServer((req, res) => {
+    let text = "";
+    req.setEncoding("utf8");
+    req.on("data", (chunk) => (text += chunk));
+    req.on("end", () => {
+      const url = new URL(req.url ?? "", "http://x");
+      const ok = req.headers.authorization === `Bearer ${TOKEN}` && url.pathname.startsWith(PREFIX);
+      void (ok ? st.call(req.method ?? "GET", url.pathname.slice(PREFIX.length), { query: Object.fromEntries(url.searchParams), body: text === "" ? undefined : JSON.parse(text) }) : Promise.resolve({ status: 401, body: {} })).then((r) => {
+        res.writeHead(r.status, { "content-type": "application/json" });
+        res.end(JSON.stringify(r.body));
+      });
+    });
+  });
+  servers.push(server);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+}
+
+describe("the helper in an RSI, against the workbench's own routes", () => {
+  it("starts a round, prints the trajectory with its eval losses, refuses what the RSI does not allow, and records the conclusion", async () => {
+    const st = await new Studio().ready();
+    const evalYaml = YAML.replace("max_steps: 30", "max_steps: 30\nval_size: 0.1\neval_strategy: steps\neval_steps: 10");
+    expect((await st.launch("router-base-1", [0], evalYaml)).status).toBe(201);
+    st.write("router-base-1", "trainer_log.jsonl", [logLine(10, 30, { loss: 1.2 }), logLine(10, 30, { eval_loss: 0.9 }), logLine(30, 30, { loss: 0.8 }), logLine(30, 30, { eval_loss: 0.85 })].join("\n") + "\n");
+    st.machine.finish(st.machine.containerOf(path.join(st.runsRoot, "router-base-1"))!.name, 0);
+    const { assist } = (await st.post("/assists", { kind: "rsi", run: "router-base-1", lang: "en" })).body;
+    const env = sessionEnv(await studioServer(st));
+
+    const round = await run(["rsi", "round", assist.id, "--lr", "2e-4", "--why", "The eval loss was still falling at the end."], env);
+    expect(round.code).toBe(0);
+    expect(round.out).toContain("Started router-rsi-1");
+    expect(round.out).toContain("Round 1, learning_rate 0.0002, on GPU 0. Wait for it with: watch router-rsi-1 30");
+
+    const status = await run(["rsi", "status", assist.id], env);
+    expect(status.code).toBe(0);
+    expect(status.out).toContain("Baseline: router-base-1 — learning_rate 0.0001, done");
+    expect(status.out).toContain("eval loss (step: value): 10: 0.9000, 30: 0.8500");
+    expect(status.out).toContain("Round 1: router-rsi-1 — learning_rate 0.0002, running");
+    expect(status.out).toContain("why: The eval loss was still falling at the end.");
+
+    const early = await run(["rsi", "round", assist.id, "--lr", "1.5e-4", "--why", "next"], env);
+    expect(early.code).toBe(1);
+    expect(early.err).toContain("Refused: The last round is still queued or running");
+    expect((await run(["rsi", "round", assist.id, "--lr", "1.5e-4"], env)).code).toBe(2);
+
+    const finish = await run(["rsi", "finish", assist.id, "--best", "router-base-1", "--summary", "The baseline stays best so far."], env);
+    expect(finish.code).toBe(0);
+    expect((await st.get(`/assists/${assist.id}/rsi`)).body.conclusion).toEqual({ best: "router-base-1", summary: "The baseline stays best so far." });
+    expect(round.out + status.out + early.err + finish.out).not.toContain(TOKEN);
+  });
+});
+

@@ -11,7 +11,8 @@
  *   POST   /runs                        { name, yaml, gpus } → 201 RunStarted { run, link }: checks, writes, queues, starts
  *   GET    /runs/<run>                  { run: RunSummary }
  *   POST   /runs/<run>/stop             { run } — stops a queued or running run
- *   DELETE /runs/<run>                  { deleted } — an ended run's folder
+ *   DELETE /runs/<run>                  { deleted, abandoned } — an ended run's folder; the Sessions of its assists
+ *                                       still working (ended here as failed), for the page to stop
  *   GET    /runs/<run>/retrain          LaunchDraft: its config under the next free name
  *   GET    /runs/<run>/curves           RunCurves
  *   GET    /runs/<run>/config           RunConfig
@@ -22,10 +23,19 @@
  *   POST   /datasets?name=<file>        the file's bytes → 201 DatasetPreview
  *   POST   /datasets/register           { file, name? } → 201 DatasetPreview: a file already in the folder
  *   GET    /datasets/<name>             DatasetPreview
- *   GET    /assists?run=&kind=          { assists: AssistView[] }, newest first
+ *   GET    /assists?run=&kind=          { assists: AssistView[] }, newest first; with run, an RSI or a diagnosis only
+ *                                       if it began in the work folder in effect on the run of that name as it is now
  *   POST   /assists                     StartAssist → 201 { assist }
- *   GET    /assists/<id>                AssistDetail { assist, draft, summary, why, estimate, problems, suggested, started }
+ *   GET    /assists/<id>                AssistDetail { assist, draft, summary, why, estimate, asked, modelCached, problems, suggested, started }
  *   GET    /assists/<id>/thread         { turns: ThreadTurn[] }: the conversation it belongs to, each turn with its checklist
+ *   GET    /assists/<id>/rsi            RsiView: an RSI's baseline and rounds, with their results read from the runs
+ *   POST   /assists/<id>/rsi/round      { lr, why } → 201 { round, run, link }: the next round, started by the handler
+ *                                       from the baseline's config with only learning_rate changed (./rsi.ts).
+ *                                       409 rsi_not_running (over, or stopped), rsi_rounds_used, rsi_round_running;
+ *                                       400 bad_lr, lr_tried, bad_why; 400 config_refused with problems
+ *   POST   /assists/<id>/rsi/finish     { best, summary } → { rsi: RsiView }: the Agent's conclusion
+ *   POST   /assists/<id>/rsi/stop       → { stopped, sessionId }: no round starts any more, the live one is
+ *                                       stopped; the page then stops the Session itself
  *   POST   /assists/<id>/confirm        { yaml, name, gpus } → 201 RunStarted: the user confirmed that assist's
  *                                       checklist (edited or not); checked and started exactly as POST /runs.
  *                                       404 no such assist; 409 not_ready_to_confirm (running, failed, no
@@ -39,16 +49,21 @@ import { AssistRefused, draftChecker } from "./assists.js";
 import type { Assists, StartAssist } from "./assists.js";
 import { checkConfig, toFormYaml } from "./config-check.js";
 import type { Scalar } from "./config-check.js";
+import { readFlatYaml } from "./config-yaml.js";
 import { BUILTIN_DATASETS, DatasetError, UPLOAD_LIMIT_BYTES } from "./datasets.js";
 import type { Datasets } from "./datasets.js";
 import type { Environment } from "./environment.js";
+import { changedKeys } from "./fix-changes.js";
 import { RunExists } from "./job-runner.js";
 import type { JobRunner } from "./job-runner.js";
+import { modelCached } from "./model-cache.js";
 import { nextName, RUN_NAME } from "./run-names.js";
+import { bestEntry, curveDigest, parseLr, readLr, roundRefusal, RSI_MAX_ROUNDS, RSI_TEXT_CAP, rsiEntry, rsiRunName, withLearningRate } from "./rsi.js";
+import type { RoundRefusal } from "./rsi.js";
 import { MAX_LOG_LINES, MAX_PREDICTION_ROWS } from "./runs.js";
 import type { Runs } from "./runs.js";
 import { isRealDir } from "./safe-fs.js";
-import type { ApiErrorBody, AssistDetail, AssistKind, AssistView, DraftCard, FailureKind, LaunchDraft, Problem, RunStarted, ThreadTurn } from "./types.js";
+import type { ApiErrorBody, AssistDetail, AssistKind, AssistView, DraftCard, FailureKind, LaunchDraft, Problem, RsiEntry, RsiView, RunStarted, ThreadTurn } from "./types.js";
 import { WorkFolderBusy } from "./work-folder.js";
 import type { Places, WorkFolder } from "./work-folder.js";
 
@@ -75,6 +90,8 @@ export interface Studio {
   assists: Assists;
   /** The Web App address of a run's task page, or null. */
   link: (run: string) => string | null;
+  /** The model cache a run of this runner reads (Hugging Face layout); null or absent when unknown. */
+  modelCache?: (runner: "docker" | "cli") => string | null;
 }
 
 const fail = (status: number, code: string, message: string, extra: Record<string, unknown> = {}): Response => ({
@@ -94,6 +111,22 @@ const REGISTER_REFUSED: Partial<Record<string, string>> = {
   unknown_format: "Its rows are none of LlamaFactory's formats: alpaca, ShareGPT, OpenAI messages, preference pairs or plain text.",
   name_taken: "That dataset name is registered to another file: choose another name.",
 };
+
+/** Why a round was refused, in words the Agent can act on. */
+const ROUND_REFUSED: Record<RoundRefusal, { status: number; message: string }> = {
+  rsi_not_running: { status: 409, message: "The RSI is over or the user stopped it: start no more runs and finish nothing." },
+  rsi_rounds_used: { status: 409, message: `The RSI has run its ${RSI_MAX_ROUNDS} rounds: finish it with rsi finish.` },
+  rsi_round_running: { status: 409, message: "The last round is still queued or running: wait for it with watch, then read rsi status." },
+  bad_lr: { status: 400, message: "Give the learning rate as a number between 1e-7 and 1e-2, e.g. --lr 2e-4 for LoRA, --lr 2e-5 for a full fine-tune." },
+  lr_tried: { status: 400, message: "That learning rate was already tried in this RSI (the baseline or a round): choose another." },
+  bad_why: { status: 400, message: `Say why in --why: one or two plain sentences, at most ${RSI_TEXT_CAP} characters.` },
+};
+
+const ASSIST_KINDS: readonly AssistKind[] = ["configure", "diagnose", "prepare", "rsi"];
+const assistKind = (v: unknown): AssistKind | null => (ASSIST_KINDS as readonly unknown[]).includes(v) ? (v as AssistKind) : null;
+
+/** The config lines an RSI's prompt shows: what bears on the learning rate. */
+const RSI_CONFIG_KEYS = ["finetuning_type", "lora_rank", "lora_alpha", "lora_dropout", "lora_target", "learning_rate", "lr_scheduler_type", "warmup_ratio", "warmup_steps", "num_train_epochs", "max_steps", "per_device_train_batch_size", "gradient_accumulation_steps", "eval_steps", "dataset", "eval_dataset", "val_size"];
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const gpuList = (v: unknown): number[] =>
@@ -175,6 +208,14 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
     return { status: 200, body: draft };
   }
 
+  /** Whether `model` is in the model cache the runs here read: null when that cannot be told (ModelScope, no runner). */
+  async function cached(model: string): Promise<boolean | null> {
+    if (model === "" || studio.modelCache === undefined) return null;
+    const env = await environment.report(runner.holders());
+    if (env.runner === null || env.hub.kind === "modelscope") return null;
+    return modelCached(studio.modelCache(env.runner), model);
+  }
+
   /** Checks a draft as the launch would, for the work folder and machine as they are now. */
   async function checker(): Promise<(yaml: string, name: string) => Problem[]> {
     const env = await environment.report(runner.holders());
@@ -189,8 +230,13 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
    * Agent's own draft stays beside it as `suggested`, so the rows the user changed say so.
    */
   async function cardOf(a: AssistView, check: (yaml: string, name: string) => Problem[]): Promise<DraftCard> {
-    if (a.status !== "completed" || a.kind === "prepare") return { draft: null, summary: null, why: {}, estimate: null, problems: [], suggested: null, started: null };
-    const got = assists.draft(a.id, check, a.started?.run);
+    if (a.status !== "completed" || a.kind === "prepare" || a.kind === "rsi") return { draft: null, summary: null, why: {}, estimate: null, asked: [], modelCached: null, problems: [], suggested: null, started: null };
+    const drafted = assists.draft(a.id, check, a.started?.run);
+    // A diagnosis has no request of the user's to keep: its checklist keeps what the fix changed.
+    const ranText = a.kind === "diagnose" && a.run !== null && studio.runs().has(a.run) ? studio.runs().configFile(a.run).text : null;
+    const asked = a.kind === "diagnose" ? (ranText !== null && drafted.draft !== null ? changedKeys(ranText, drafted.draft.yaml) : []) : drafted.asked;
+    const model = drafted.draft === null ? "" : (readFlatYaml(drafted.draft.yaml).model_name_or_path ?? "");
+    const got = { ...drafted, asked, modelCached: await cached(model) };
     if (a.started === null) return { ...got, suggested: got.draft, started: null };
     const ran = await runDraft(a.started.run, a.started.run);
     return { ...got, draft: ran ?? got.draft, problems: [], suggested: got.draft, started: { ...a.started, link: studio.link(a.started.run) } };
@@ -205,7 +251,7 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
       const run = assist.started.run;
       return fail(409, "already_started", `This checklist already started ${run}; a change is a new run (Retrain it from its task).`, { run, link: studio.link(run) });
     }
-    if (assist.kind === "prepare" || assist.status !== "completed" || !assists.hasDraft(id)) {
+    if (assist.kind === "prepare" || assist.kind === "rsi" || assist.status !== "completed" || !assists.hasDraft(id)) {
       return fail(409, "not_ready_to_confirm", "This assist has no finished checklist to confirm.");
     }
     if (!isObject(body) || typeof body.yaml !== "string" || typeof body.name !== "string") {
@@ -225,8 +271,8 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
 
   async function startAssist(body: unknown): Promise<Response> {
     if (!isObject(body)) return fail(400, "bad_request", "POST /assists takes { kind, … }.");
-    const kind = body.kind === "configure" || body.kind === "diagnose" || body.kind === "prepare" ? (body.kind as AssistKind) : null;
-    if (kind === null) return fail(400, "bad_request", "kind is configure, diagnose or prepare.");
+    const kind = assistKind(body.kind);
+    if (kind === null) return fail(400, "bad_request", "kind is configure, diagnose, prepare or rsi.");
     const model =
       isObject(body.model) && typeof body.model.provider === "string" && typeof body.model.modelId === "string"
         ? { provider: body.model.provider, modelId: body.model.modelId }
@@ -247,8 +293,16 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
       await runner.reconcile();
       const summary = runs.summary(run, (await runner.facts())(run));
       input.run = run;
+      input.runCreatedAt = runs.createdAt(run);
       input.error = summary.failure?.line ?? summary.statusDetail;
       input.failureKind = (summary.failure?.kind ?? null) as FailureKind | null;
+    }
+    if (kind === "rsi") {
+      const refused = await rsiBaseline(typeof body.run === "string" ? body.run : "");
+      if ("status" in refused) return refused;
+      input.run = refused.run;
+      input.rsi = refused.rsi;
+      input.runCreatedAt = studio.runs().createdAt(refused.run);
     }
     try {
       const assist = await assists.start(input);
@@ -266,7 +320,7 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
   async function getAssist(id: string): Promise<Response> {
     const assist = await assists.get(id);
     if (assist === null) return fail(404, "no_such_assist", "No such assist.");
-    const detail: AssistDetail = { assist, ...(await cardOf(assist, await checker())) };
+    const detail: AssistDetail = { assist, ...(await cardOf(assist, await checker())), rsi: assist.kind === "rsi" ? await rsiView(assist) : null };
     return { status: 200, body: detail };
   }
 
@@ -278,10 +332,134 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
     return { status: 200, body: { turns } };
   }
 
+  /**
+   * Whether `run` can be an RSI's baseline — a finished run with its config and an eval loss curve,
+   * and no other RSI working — and, when it can, what the prompt shows of it.
+   */
+  async function rsiBaseline(run: string): Promise<Response | { run: string; rsi: NonNullable<StartAssist["rsi"]> }> {
+    const runs = studio.runs();
+    if (!RUN_NAME.test(run) || !runs.has(run)) return fail(404, "no_such_run", `No run ${run.slice(0, 64)}.`);
+    await runner.reconcile();
+    const summary = runs.summary(run, (await runner.facts())(run));
+    if (summary.status !== "done") return fail(409, "rsi_needs_done", `${run} is ${summary.status}: an RSI starts from a finished run.`);
+    const config = runs.configFile(run);
+    if (config.text === null) return fail(409, "no_config", `${run} has no config to start rounds from.`);
+    const curves = runs.curves(run);
+    const baseLr = readLr(config.text);
+    const entry = rsiEntry({ round: 0, run, lr: baseLr, why: null, summary, curves, link: null });
+    if (entry.bestEvalLoss === null) return fail(409, "rsi_needs_eval", `${run} has no eval loss: an RSI compares eval losses, so the baseline needs an eval set (eval_dataset or val_size).`);
+    if (assists.list({ kind: "rsi" }).some((a) => a.status === "running")) return fail(409, "rsi_running", "Another RSI is working: stop it or wait for it first.");
+    const values = parseConfigLines(config.text);
+    return { run, rsi: { digest: curveDigest(entry, curves), config: values, baseLr } };
+  }
+
+  /** The config's lines an RSI's prompt shows, as they are written. */
+  function parseConfigLines(text: string): string {
+    const wanted = new Set(RSI_CONFIG_KEYS);
+    return text
+      .split(/\r?\n/)
+      .filter((line) => wanted.has(line.split(":")[0]!.trim()) && !/^\s/.test(line))
+      .map((line) => `  ${line.trim()}`)
+      .join("\n");
+  }
+
+  /** An RSI as the page and the helper see it: its record, and each run's results read from its files. */
+  async function rsiView(a: AssistView): Promise<RsiView | null> {
+    if (a.rsi === null) return null;
+    const runs = studio.runs();
+    const facts = await runner.facts();
+    const entry = (round: number, run: string, lr: number | null, why: string | null): RsiEntry => {
+      const there = runs.has(run);
+      return rsiEntry({ round, run, lr, why, summary: there ? runs.summary(run, facts(run)) : null, curves: there ? runs.curves(run) : null, link: there ? studio.link(run) : null });
+    };
+    const entries = [entry(0, a.rsi.baseline, a.rsi.baseLr, null), ...a.rsi.rounds.map((r) => entry(r.round, r.run, r.lr, r.why))];
+    return { id: a.id, status: a.status, stopped: a.rsi.stopped, maxRounds: RSI_MAX_ROUNDS, entries, best: bestEntry(entries), conclusion: a.rsi.conclusion };
+  }
+
+  /** The next round of an RSI, asked for by its Agent: checked, then started by the handler. */
+  const roundStarting = new Set<string>();
+  async function rsiRound(a: AssistView, body: unknown): Promise<Response> {
+    if (a.rsi === null) return fail(404, "no_such_rsi", "No such RSI.");
+    const b = isObject(body) ? body : {};
+    const lr = parseLr(b.lr);
+    const why = typeof b.why === "string" ? b.why.replace(/\s+/g, " ").trim() : "";
+    await runner.reconcile();
+    const last = a.rsi.rounds[a.rsi.rounds.length - 1];
+    const runs = studio.runs();
+    const facts = await runner.facts();
+    const lastStatus = last === undefined ? null : runs.has(last.run) ? runs.summary(last.run, facts(last.run)).status : "missing";
+    const refusal = roundStarting.has(a.id) ? "rsi_round_running" : roundRefusal({ record: a.rsi, running: a.status === "running", lastStatus, lr, why });
+    if (refusal !== null) return fail(ROUND_REFUSED[refusal].status, refusal, ROUND_REFUSED[refusal].message);
+    const baseline = a.rsi.baseline;
+    const config = runs.has(baseline) ? runs.configFile(baseline) : null;
+    if (config === null || config.text === null) return fail(409, "no_config", `The baseline ${baseline} has no config any more.`);
+    roundStarting.add(a.id);
+    try {
+      const yaml = withLearningRate(toFormYaml(config.text, places().datasetsDir), lr!);
+      const name = rsiRunName(baseline, new Set(runs.names()));
+      const env = await environment.report(runner.holders());
+      const own = facts(baseline).launch?.gpus.filter((g) => env.gpus.some((x) => x.index === g)) ?? [];
+      const free = env.gpus.find((g) => g.run === null && !g.external) ?? env.gpus[0];
+      const gpus = own.length > 0 ? own : free === undefined ? [] : [free.index];
+      const res = await startRun(name, yaml, gpus);
+      if (res.status !== 201) return res;
+      const round = a.rsi.rounds.length + 1;
+      await assists.update(a.id, (s) => {
+        s.rsi?.rounds.push({ round, run: name, lr: lr!, why: why.slice(0, RSI_TEXT_CAP), at: new Date().toISOString() });
+      });
+      return { status: 201, body: { round, run: name, lr, gpus, link: studio.link(name) } };
+    } finally {
+      roundStarting.delete(a.id);
+    }
+  }
+
+  async function rsiFinish(a: AssistView, body: unknown): Promise<Response> {
+    if (a.rsi === null) return fail(404, "no_such_rsi", "No such RSI.");
+    if (a.status !== "running" || a.rsi.stopped) return fail(409, "rsi_not_running", ROUND_REFUSED.rsi_not_running.message);
+    const b = isObject(body) ? body : {};
+    const best = typeof b.best === "string" ? b.best : "";
+    const summary = typeof b.summary === "string" ? b.summary.replace(/\s+/g, " ").trim() : "";
+    const ours = [a.rsi.baseline, ...a.rsi.rounds.map((r) => r.run)];
+    if (!ours.includes(best)) return fail(400, "bad_best", `--best names one of this RSI's runs: ${ours.join(", ")}.`);
+    if (summary === "" || summary.length > 2 * RSI_TEXT_CAP) return fail(400, "bad_summary", `Write a --summary of 2 to 4 plain sentences, at most ${2 * RSI_TEXT_CAP} characters.`);
+    await assists.update(a.id, (s) => {
+      if (s.rsi !== null) s.rsi.conclusion = { best, summary };
+    });
+    const now = await assists.get(a.id);
+    return { status: 200, body: { rsi: now === null ? null : await rsiView(now) } };
+  }
+
+  /** The user's Stop: no round starts any more, and the round still training stops with it. */
+  async function rsiStop(a: AssistView): Promise<Response> {
+    if (a.rsi === null) return fail(404, "no_such_rsi", "No such RSI.");
+    await assists.update(a.id, (s) => {
+      if (s.rsi !== null) s.rsi.stopped = true;
+    });
+    await runner.reconcile();
+    const last = a.rsi.rounds[a.rsi.rounds.length - 1];
+    if (last !== undefined && studio.runs().has(last.run)) {
+      const facts = await runner.facts();
+      const status = studio.runs().summary(last.run, facts(last.run)).status;
+      if (status === "queued" || status === "running") await runner.stop(last.run);
+    }
+    return { status: 200, body: { stopped: true, sessionId: a.sessionId } };
+  }
+
+  async function rsiRoute(id: string, sub: string | undefined, method: string, body: unknown): Promise<Response> {
+    const a = await assists.get(id);
+    if (a === null || a.kind !== "rsi") return fail(404, "no_such_rsi", "No such RSI.");
+    if (sub === undefined && method === "GET") return { status: 200, body: await rsiView(a) };
+    if (sub === "round" && method === "POST") return rsiRound(a, body);
+    if (sub === "finish" && method === "POST") return rsiFinish(a, body);
+    if (sub === "stop" && method === "POST") return rsiStop(a);
+    return fail(405, "method_not_allowed", `${method} /assists/${id}/rsi${sub === undefined ? "" : `/${sub}`} is not a route.`);
+  }
+
   /** The work folder settings: what is in effect, a check of another, and the switch to it. */
   async function settings(method: string, sub: string | undefined, body: unknown): Promise<Response> {
     if (sub === undefined && method === "GET") {
       await runner.reconcile();
+      await assists.sweep();
       return { status: 200, body: folder.view() };
     }
     if (sub === "check" && method === "POST") {
@@ -291,6 +469,7 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
     if (sub === undefined && method === "PUT") {
       if (!isObject(body) || !(typeof body.path === "string" || body.path === null)) return fail(400, "bad_request", "PUT /settings takes { path, confirm? }; path null is the default folder.");
       await runner.reconcile();
+      await assists.sweep();
       try {
         const { problems, view } = await folder.set(body.path as string | null, body.confirm === true);
         if (view === null) return fail(400, "folder_refused", "The work folder was not changed: see problems.", { problems });
@@ -356,12 +535,15 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
     if (head === "assists") {
       if (segments.length === 1 && method === "POST") return startAssist(req.body);
       if (segments.length === 1 && method === "GET") {
-        const kind = req.query.kind === "configure" || req.query.kind === "diagnose" || req.query.kind === "prepare" ? req.query.kind : undefined;
-        return { status: 200, body: { assists: assists.list({ run: req.query.run || undefined, kind }) } };
+        const kind = assistKind(req.query.kind) ?? undefined;
+        const run = req.query.run || undefined;
+        const here = run === undefined ? undefined : { root: places().root, runCreatedAt: studio.runs().createdAt(run) };
+        return { status: 200, body: { assists: assists.list({ run, kind, here }) } };
       }
       if (segments.length === 2 && method === "GET") return getAssist(second!);
       if (segments.length === 3 && third === "thread" && method === "GET") return thread(second!);
       if (segments.length === 3 && third === "confirm" && method === "POST") return confirm(second!, req.body);
+      if ((segments.length === 3 || segments.length === 4) && third === "rsi") return rsiRoute(second!, segments[3], method, req.body);
     }
 
     if (head !== "runs") return fail(404, "no_such_route", `No route ${req.method} ${req.path}.`);
@@ -388,7 +570,8 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
         const summary = runs.summary(run, (await runner.facts())(run));
         if (!summary.canDelete) return fail(409, "run_live", `${run} is ${summary.status}: stop it before deleting it.`);
         await runner.remove(run);
-        return { status: 200, body: { deleted: run } };
+        const abandoned = await assists.abandonRun(run);
+        return { status: 200, body: { deleted: run, abandoned } };
       }
       return fail(405, "method_not_allowed", `${req.method} /runs/${run} is not a route.`);
     }

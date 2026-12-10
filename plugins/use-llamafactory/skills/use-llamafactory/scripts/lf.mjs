@@ -26,6 +26,16 @@
 //                                         a line whenever it moves; exit 0 done, 1 failed or
 //                                         stopped, 3 still running when the time is up, 4 the
 //                                         workbench could not be read for several polls in a row
+//     node lf.mjs rsi status <assist>     an RSI the user started from the workbench ("RSI
+//                                         self-evolution"): the baseline and each round with its
+//                                         learning rate, status and eval loss curve
+//     node lf.mjs rsi round <assist> --lr <rate> --why "<reason>"
+//                                         asks the workbench for the RSI's next round: it starts
+//                                         the baseline's config with only learning_rate changed and
+//                                         prints "Started <run>: <link>"; exit 1 when refused (the
+//                                         user stopped it, both rounds used, the last still running)
+//     node lf.mjs rsi finish <assist> --best <run> --summary "<text>"
+//                                         records the RSI's conclusion for the user
 // - A look at this machine, run in your own shell (nothing goes through the workbench):
 //     node lf.mjs check                   llamafactory-cli, Docker and its LlamaFactory images (the
 //                                         torch and CUDA inside each), the GPUs
@@ -97,7 +107,7 @@ async function postOk(route, body) {
 function ok({ status, json }) {
   if (status < 200 || status >= 300) {
     const message = json?.error?.message ?? `HTTP ${status}`;
-    if (status === 404 && json?.error?.code !== "no_such_run")
+    if (status === 404 && json?.error?.code !== "no_such_run" && json?.error?.code !== "no_such_rsi")
       throw new Error(`${message} — is the LlamaFactory workbench installed on this Agent? (workbench id: ${workbench})`);
     throw new Error(message);
   }
@@ -232,6 +242,61 @@ async function launch(file, args) {
   return 1;
 }
 
+/** `--lr 5e-5 --why "…"` and the like: the flags named in `names`, each with one value. */
+function flags(args, names) {
+  const out = {};
+  for (let i = 0; i < args.length; i += 2) {
+    const flag = args[i]?.replace(/^--/, "");
+    if (!names.includes(flag) || args[i + 1] === undefined) return null;
+    out[flag] = args[i + 1];
+  }
+  return names.every((n) => typeof out[n] === "string") ? out : null;
+}
+
+function rsiLines(view) {
+  const lines = [`RSI ${view.id}: ${view.status}${view.stopped ? ", stopped by the user" : ""}; ${view.entries.length - 1} of ${view.maxRounds} rounds started.`];
+  for (const e of view.entries) {
+    const head = e.round === 0 ? "Baseline" : `Round ${e.round}`;
+    const lr = e.lr === null ? "learning_rate not set" : `learning_rate ${e.lr}`;
+    const step = e.step !== null ? `, step ${e.step}${e.totalSteps !== null ? `/${e.totalSteps}` : ""}` : "";
+    lines.push(`${head}: ${e.run} — ${lr}, ${e.status}${step}${e.latestLoss !== null ? `, loss ${fmt(e.latestLoss)}` : ""}`);
+    if (e.why) lines.push(`  why: ${e.why}`);
+    if (e.evalLoss.length > 0) {
+      lines.push(`  eval loss (step: value): ${e.evalLoss.map(([s, v]) => `${s}: ${fmt(v)}`).join(", ")}`);
+      lines.push(`  best eval loss ${fmt(e.bestEvalLoss)} at step ${e.bestEvalStep}`);
+    } else lines.push("  eval loss: none yet");
+  }
+  lines.push(view.best !== null ? `Lowest best eval loss so far: ${view.best}.` : "No finished run with an eval loss yet.");
+  if (view.conclusion !== null) lines.push(`Concluded: best ${view.conclusion.best} — ${view.conclusion.summary}`);
+  return lines.join("\n");
+}
+
+async function rsi(sub, id, args) {
+  if (!id) {
+    console.error('usage: node lf.mjs rsi status <assist> | rsi round <assist> --lr <rate> --why "<reason>" | rsi finish <assist> --best <run> --summary "<text>"');
+    return 2;
+  }
+  const route = `/assists/${encodeURIComponent(id)}/rsi`;
+  if (sub === "status" && args.length === 0) {
+    console.log(rsiLines(await getOk(route)));
+    return 0;
+  }
+  const opts = sub === "round" ? flags(args, ["lr", "why"]) : sub === "finish" ? flags(args, ["best", "summary"]) : null;
+  if (opts === null) return rsi(undefined, undefined, []);
+  const body = sub === "round" ? { lr: Number(opts.lr), why: opts.why } : { best: opts.best, summary: opts.summary };
+  const { status, json } = await request("POST", `${route}/${sub}`, body);
+  if (status >= 200 && status < 300) {
+    if (sub === "round") {
+      console.log(`Started ${json.run}${json.link ? `: ${json.link}` : ""}`);
+      console.log(`Round ${json.round}, learning_rate ${json.lr}, on GPU ${json.gpus.join(", ")}. Wait for it with: watch ${json.run} 30`);
+    } else console.log(`Recorded: best ${opts.best}.`);
+    return 0;
+  }
+  console.error(`Refused: ${json?.error?.message ?? `HTTP ${status}`}`);
+  for (const p of json?.problems ?? []) console.error(problemLine(p));
+  return 1;
+}
+
 function sh(cmd, args, timeout = 20000) {
   const r = spawnSync(cmd, args, { encoding: "utf8", timeout });
   return r.error || r.status !== 0 ? null : r.stdout.trim();
@@ -316,10 +381,11 @@ try {
       process.exitCode = 2;
     } else process.exitCode = await watch(a, minutes);
   }
+  else if (cmd === "rsi") process.exitCode = await rsi(a, b, more);
   else if (cmd === "check") check();
   else {
     console.error(
-      "usage: node lf.mjs paths | datasets | register <file> [name] | launch <config.yaml> --name <run> [--gpus 0,1] | runs | run <run> | log <run> [lines] | watch <run> [minutes] | check",
+      "usage: node lf.mjs paths | datasets | register <file> [name] | launch <config.yaml> --name <run> [--gpus 0,1] | runs | run <run> | log <run> [lines] | watch <run> [minutes] | rsi status|round|finish <assist> … | check",
     );
     process.exitCode = 2;
   }
