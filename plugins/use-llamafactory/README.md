@@ -11,11 +11,14 @@ the chat, and a Skill that lets the Agent drive LlamaFactory itself.
     this computer — writes it into your datasets folder and registers it, and answers in a few
     plain lines with the **checklist** of the run under them: model (a Hugging Face id;
     LlamaFactory downloads it), dataset with its rows, method (LoRA or full, SFT / DPO /
-    pre-train), learning rate, length (epochs or steps), LoRA rank, batch × accumulation, GPU, run
-    name and the estimated time, each with the Agent's one line of why. Every row can be changed
-    in place, and a row you changed says so instead of keeping the Agent's reason ("You changed
-    this to 12 steps (AI suggested 10 steps)", 「你改为 12 步（AI 原建议 10 步）」), also once the run
-    started; a value the launch would refuse says so on its row, and **Advanced** holds the full
+    pre-train), learning rate, length (epochs or steps), LoRA rank with its alpha, batch ×
+    accumulation, GPU, run name and the AI's estimated time, each with the Agent's one line of
+    why. LoRA is the default (rank 16, alpha 32, dropout 0.05, all linear layers, learning rate
+    1e-4). Every row can be changed in place: switching LoRA ↔ full moves the learning rate by ten
+    (1e-4 ↔ 1e-5) and a new rank takes alpha to twice it, unless your request or you set that
+    value, and a learning rate far from the method's usual one gets a hint. A row you changed
+    says so instead of keeping the Agent's reason ("You changed this to 12 steps (AI suggested 10
+    steps)", 「你改为 12 步（AI 原建议 10 步）」), also once the run started; a value the launch would refuse says so on its row, and **Advanced** holds the full
     YAML — the rows and the YAML are one config, saved as the run's `config.yaml`. **Confirm and
     start training** (「确认并开始训练」) starts the run and the turn says **Started training
     `<run>`** (「已开始训练 `<run>`」) as a link to its task; **Keep changing** (「继续修改」) goes
@@ -39,8 +42,8 @@ the chat, and a Skill that lets the Agent drive LlamaFactory itself.
     more).
   - **RSI self-evolution** (「RSI 自进化」) on a finished run that has an eval loss: the Agent tunes
     the learning rate in two serial rounds and nothing else. Round 1 is a hypothesis it reads off
-    the baseline's curves (「假设」, e.g. "the eval loss was still falling: 1e-5 is cautious, try
-    5e-5"); the workbench starts `<stem>-rsi-1` from the baseline's config with only
+    the baseline's curves (「假设」, e.g. "the eval loss was still falling: 1e-4 is cautious for
+    this LoRA run, try 2e-4"); the workbench starts `<stem>-rsi-1` from the baseline's config with only
     `learning_rate` changed, on the baseline's GPUs; round 2 is a decision made from round 1's
     result (「决策」) and starts `<stem>-rsi-2`. The task page shows the trajectory as it happens —
     baseline → round 1 → round 2, each run's learning rate, live progress, best eval loss and its
@@ -157,6 +160,10 @@ compute capability 12.x (RTX 50xx, Blackwell) an image whose torch is built for 
   environment reaches the run by name: Docker copies the value from its own environment.
   `ALL_PROXY` is not passed on: it is usually a SOCKS proxy, which the image's `httpx` cannot use
   without `socksio`, and the download then fails; `HTTPS_PROXY` / `HTTP_PROXY` are.
+- **GPU memory.** Every run trains with `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` (a
+  value in the server's environment wins), as router-lab's own script does, so torch reuses the
+  memory it frees: a short LoRA run of Qwen3.5-0.8B (rank 16, batch 2, cutoff 2048) peaked at
+  14.6 GB with it and 29.5 GB without.
 
 ## Safety
 

@@ -27,6 +27,8 @@ export interface FormValues {
   stage: string;
   method: string;
   loraRank: string;
+  /** "" when the YAML sets none (LlamaFactory then uses 2 × rank). */
+  loraAlpha: string;
   learningRate: string;
   budget: "epochs" | "steps";
   epochs: string;
@@ -49,6 +51,7 @@ do_train: true
 finetuning_type: lora
 lora_rank: 16
 lora_alpha: 32
+lora_dropout: 0.05
 lora_target: all
 
 ### dataset
@@ -94,6 +97,7 @@ export function readForm(yaml: string): FormValues {
     stage: get("stage") || "sft",
     method: get("finetuning_type") || "lora",
     loraRank: get("lora_rank") || "16",
+    loraAlpha: get("lora_alpha"),
     learningRate: get("learning_rate"),
     budget: lines.has("max_steps") && !lines.has("num_train_epochs") ? "steps" : "epochs",
     epochs: get("num_train_epochs") || "3",
@@ -116,11 +120,44 @@ function evalSteps(f: FormValues): string {
 export type Field = keyof FormValues;
 
 /**
- * The YAML with one form field changed to `value`. The model takes its template along unless
- * `keepTemplate` (the user chose the template themselves).
+ * The learning rate each method usually trains at: LoRA about ten times a full fine-tune's. A
+ * method switch moves the rate by that factor (`rescaleRate`).
  */
-export function applyField<K extends Field>(yaml: string, field: K, value: FormValues[K], opts: { keepTemplate?: boolean } = {}): string {
-  const now = { ...readForm(yaml), [field]: value } as FormValues;
+export const METHOD_RATE: Readonly<Record<Method, number>> = { lora: 1e-4, full: 1e-5 };
+
+/** A rate as YAML 1.1 reads a float: `1.0e-4`, never `1e-4`, which PyYAML takes for a string. */
+export function formatRate(rate: number): string {
+  const [mantissa = "0", exponent = "0"] = Number(rate.toPrecision(3)).toExponential().split("e");
+  return `${mantissa.includes(".") ? mantissa : `${mantissa}.0`}e${exponent.startsWith("-") || exponent.startsWith("+") ? exponent : `+${exponent}`}`;
+}
+
+/** `rate` moved from one method's usual rate to the other's; null when it is no number above 0. */
+export function rescaleRate(rate: string, from: Method, to: Method): string | null {
+  const r = Number(rate);
+  if (rate.trim() === "" || !Number.isFinite(r) || r <= 0) return null;
+  return formatRate((r * METHOD_RATE[to]) / METHOD_RATE[from]);
+}
+
+export interface ApplyOptions {
+  /** The user chose the template themselves: a new model does not take its own along. */
+  keepTemplate?: boolean;
+  /**
+   * Config keys the user or their request set themselves (`learning_rate`, `lora_alpha`): the
+   * form never moves them along with another field.
+   */
+  pinned?: ReadonlySet<string>;
+}
+
+/**
+ * The YAML with one form field changed to `value`. The model takes its template along unless
+ * `keepTemplate`. A switch between LoRA and full moves the learning rate by the methods' factor
+ * (1e-4 ↔ 1e-5), and a new LoRA rank takes alpha to twice the rank when alpha was twice the old
+ * one — each unless the key is `pinned`.
+ */
+export function applyField<K extends Field>(yaml: string, field: K, value: FormValues[K], opts: ApplyOptions = {}): string {
+  const before = readForm(yaml);
+  const now = { ...before, [field]: value } as FormValues;
+  const pinned = opts.pinned ?? new Set<string>();
   let y = yaml;
   const set = (key: string, v: string | null) => {
     y = setKey(y, key, v === null ? null : yamlValue(v));
@@ -155,20 +192,34 @@ export function applyField<K extends Field>(yaml: string, field: K, value: FormV
       set("pref_beta", now.stage === "dpo" ? "0.1" : null);
       set("pref_loss", now.stage === "dpo" ? "sigmoid" : null);
       break;
-    case "method":
+    case "method": {
       set("finetuning_type", now.method);
       if (now.method === "lora") {
         const rank = positive(now.loraRank) ? now.loraRank : "16";
+        const has = readLines(y);
         set("lora_rank", rank);
-        set("lora_alpha", String(Number(rank) * 2));
-        if (!readLines(y).has("lora_target")) set("lora_target", "all");
+        if (!has.has("lora_alpha")) set("lora_alpha", String(Number(rank) * 2));
+        if (!has.has("lora_dropout")) set("lora_dropout", "0.05");
+        if (!has.has("lora_target")) set("lora_target", "all");
       } else {
         for (const key of ["lora_rank", "lora_alpha", "lora_target", "lora_dropout"]) set(key, null);
       }
+      const from = before.method === "lora" || before.method === "full" ? before.method : null;
+      const to = now.method === "lora" || now.method === "full" ? now.method : null;
+      if (from !== null && to !== null && from !== to && !pinned.has("learning_rate")) {
+        const moved = rescaleRate(before.learningRate, from, to);
+        if (moved !== null) set("learning_rate", moved);
+      }
       break;
-    case "loraRank":
+    }
+    case "loraRank": {
       set("lora_rank", now.loraRank);
-      if (positive(now.loraRank)) set("lora_alpha", String(Number(now.loraRank) * 2));
+      const alphaWasDefault = before.loraAlpha === "" || Number(before.loraAlpha) === 2 * Number(before.loraRank);
+      if (positive(now.loraRank) && alphaWasDefault && !pinned.has("lora_alpha")) set("lora_alpha", String(Number(now.loraRank) * 2));
+      break;
+    }
+    case "loraAlpha":
+      set("lora_alpha", now.loraAlpha || null);
       break;
     case "learningRate":
       set("learning_rate", now.learningRate || null);

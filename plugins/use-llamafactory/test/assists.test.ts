@@ -47,7 +47,7 @@ describe("a configure turn", () => {
     expect(prompt).toContain("\"summary\"");
 
     expect((await st.get(`/assists/${assist.id}`)).body.assist.status).toBe("running");
-    writeDraft(st, assist.id, FORM_YAML.replace("max_steps: 30", "num_train_epochs: 3").concat("output_dir: /tmp/x\n"), { name: "qwen-support-lora", gpus: [1], summary: "用你上传的客服对话（64 条）做 LoRA 微调，\n跑 3 个 epoch，放在空闲的 GPU 1 上。" });
+    writeDraft(st, assist.id, FORM_YAML.replace("max_steps: 30", "num_train_epochs: 3").concat("output_dir: /tmp/x\n"), { name: "qwen-support-lora", gpus: [1], summary: "用你上传的客服对话（64 条）做 LoRA 微调，\n跑 3 个 epoch，放在空闲的 GPU 1 上。", asked: ["num_train_epochs", "Not A Key", 3, "num_train_epochs"] });
     st.host.complete(assist.sessionId, "已按要求写好两个文件。");
     await new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -59,6 +59,9 @@ describe("a configure turn", () => {
     expect(got.draft.yaml).toContain("num_train_epochs: 3");
     expect(got.draft.yaml).not.toContain("output_dir");
     expect(got.problems).toEqual([]);
+    // The keys the request set, as the Agent names them: the checklist keeps them when another row changes.
+    expect(got.asked).toEqual(["num_train_epochs"]);
+    expect(prompt).toContain('"asked": [');
   });
 
   it("says what is wrong with a draft the Agent got wrong, and drops a name already taken", async () => {

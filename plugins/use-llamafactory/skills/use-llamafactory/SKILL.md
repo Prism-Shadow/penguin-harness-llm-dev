@@ -87,6 +87,7 @@ For a run the workbench starts (section 5), write the YAML in the drafts folder,
 
 - `output_dir: <runsRoot>/<run>` — absolute, exactly the run's folder; leave it out of a draft, which the workbench gives its run's folder. With a YAML from elsewhere, copy it to `config.yaml` and change only `output_dir` (and paths that must be absolute).
 - `model_name_or_path:` a Hugging Face model id such as `Qwen/Qwen3.5-0.8B`. LlamaFactory downloads the model itself on first use into the Hugging Face cache (`HF_HOME`, by default `~/.cache/huggingface`). Do not download models yourself or point at a local copy unless the user gives you one. For a mirror, set LlamaFactory's own environment variables when you launch: `HF_ENDPOINT=<mirror URL>`, or `USE_MODELSCOPE_HUB=1` with the model's ModelScope id.
+- **Method.** LoRA unless the user asks for a full fine-tune: `finetuning_type: lora`, `lora_rank: 16`, `lora_alpha: 32` (2 × rank), `lora_dropout: 0.05`, `lora_target: all`, and `learning_rate: 1.0e-4` — LoRA learns at about ten times a full fine-tune's rate, so a full fine-tune (`finetuning_type: full`, no `lora_*` keys) starts around `1.0e-5`. Write rates as `1.0e-4`, never `1e-4`, which YAML reads as a string. Qwen3.5 loads without `trust_remote_code`.
 - `template:` the model family's template — the same one in training, prediction, export and serving. For Qwen3.5 it is `qwen3_5` with `enable_thinking: false` for data without a thinking part (or `qwen3_5_nothink`).
 - `logging_steps:` small enough for a curve (1 for short runs, up to about 1% of the steps for long ones), `plot_loss: true`, `report_to: none`.
 - An eval loss curve needs `val_size` (or `eval_dataset`) with `eval_strategy: steps` and `eval_steps`.
@@ -97,7 +98,7 @@ For a run the workbench starts (section 5), write the YAML in the drafts folder,
 When the user asks you in chat to train something, the run starts through the workbench, and only once the user has confirmed it:
 
 1. **Draft it.** Bring in the data (section 3) and write the config as flat `key: value` LlamaFactory YAML in the drafts folder (section 4). `dataset_dir` is `datasetsDir` (or `<datasets>`) for the user's data, `/app/data` (or `<builtin>`) for the Docker image's demos.
-2. **Present the checklist**: the model, the dataset with its rows, the method (LoRA or full; SFT, DPO or pre-training), the learning rate, the length (epochs or max steps), the LoRA rank (LoRA only), batch size × gradient accumulation, the GPU, the run name and about how long it will take — each with one short line of why. If the chat shows A2UI blocks (the a2ui plugin is installed), make it an A2UI form so the user can change a value in place: a form holds at most six fields, so give it the values the user is most likely to change (length, learning rate, GPU, run name, …) and list the rest above it. Otherwise write it as a plain list. Then ask the user to confirm it or to say what to change.
+2. **Present the checklist**: the model, the dataset with its rows, the method (LoRA or full; SFT, DPO or pre-training), the learning rate, the length (epochs or max steps), the LoRA rank and alpha (LoRA only), batch size × gradient accumulation, the GPU, the run name and about how long it will take — each with one short line of why. If the chat shows A2UI blocks (the a2ui plugin is installed), make it an A2UI form so the user can change a value in place: a form holds at most six fields, so give it the values the user is most likely to change (length, learning rate, GPU, run name, …) and list the rest above it. Otherwise write it as a plain list. Then ask the user to confirm it or to say what to change.
 3. **Never start a run without that confirmation.** When the user changes something, present the changed checklist and ask again.
 4. **On confirmation, start it**: `$LF launch <draftsDir>/<run>.yaml --name <run> --gpus 0`. The workbench checks the config exactly as its own launch page does, writes it into the run's folder and starts it — or queues it while its GPU is busy. Without `--gpus` it takes the first free GPU.
 5. **Answer with the task link** it prints (`Started <run>: /app/…`), as a Markdown link — `[<run>](/app/…)` — that opens the run's task, with its curves and log, in the LlamaFactory tab.
@@ -116,7 +117,7 @@ RUN="<runsRoot>/<run>"
 *Local:*
 
 ```bash
-cd "$RUN" && CUDA_VISIBLE_DEVICES=0 setsid nohup sh -c \
+cd "$RUN" && CUDA_VISIBLE_DEVICES=0 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True setsid nohup sh -c \
   'llamafactory-cli train config.yaml > running_log.txt 2>&1; echo "llamafactory-cli exited with status $?" >> running_log.txt' \
   > /dev/null 2>&1 &
 ```
@@ -127,11 +128,12 @@ cd "$RUN" && CUDA_VISIBLE_DEVICES=0 setsid nohup sh -c \
 HF_CACHE="${HF_HOME:-$HOME/.cache/huggingface}"; mkdir -p "$HF_CACHE"
 docker run -d --rm --init --name "lf-<run>" --label "penguin.llamafactory.run=$RUN" --gpus device=0 --ipc=host \
   --user "$(id -u):$(id -g)" -e HOME=/tmp -e USER=lf -e LOGNAME=lf -e MPLCONFIGDIR=/tmp \
-  -e HF_HOME=/hf -v "$HF_CACHE:/hf" \
+  -e PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True -e HF_HOME=/hf -v "$HF_CACHE:/hf" \
   -v "<runsRoot>:<runsRoot>" -v "<dataset_dir>:<dataset_dir>:ro" -w "$RUN" \
   <image> sh -c 'llamafactory-cli train config.yaml > running_log.txt 2>&1; echo "llamafactory-cli exited with status $?" >> running_log.txt'
 ```
 
+- `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` (both ways) lets torch reuse freed GPU memory: a LoRA run of Qwen3.5-0.8B (rank 16, batch 2, cutoff 2048) peaks at about 15 GB with it and about 30 GB without.
 - `--user` keeps the outputs yours; `USER` and `LOGNAME` must be set with it, or torch fails with `getpwuid(): uid not found`. Make the cache folder before the first run, or Docker creates it owned by root.
 - Pass `-e HF_ENDPOINT=…`, `-e USE_MODELSCOPE_HUB=1` or `-e HF_TOKEN` when you use them. A download proxy on the host's loopback is reachable from the container only with `--network host` (then `-e HTTPS_PROXY=…`).
 - Leave out the dataset mount when the data is the image's own `/app/data`.
@@ -184,7 +186,7 @@ When `watch` reports `failed`, read the error line and the end of the log (`$LF 
 
 | In the log | Fix |
 | --- | --- |
-| `CUDA out of memory`, `torch.OutOfMemoryError` | lower `per_device_train_batch_size` and raise `gradient_accumulation_steps` to keep the effective batch; lower `cutoff_len`; LoRA instead of full; `quantization_bit: 4` (QLoRA); or a GPU with free memory |
+| `CUDA out of memory`, `torch.OutOfMemoryError` | a LoRA run: lower `lora_rank`, set `per_device_train_batch_size: 1` and raise `gradient_accumulation_steps` to keep the effective batch, lower `cutoff_len`, then `quantization_bit: 4` (QLoRA); a full fine-tune: the same batch and cutoff changes, or LoRA instead; either: a GPU with free memory |
 | `no kernel image is available for execution on the device` | the image's torch predates the GPU: the cu128 image (section 2) |
 | `Unsupported torch version` … `Conv3D` | torch 2.9 with Qwen3.5: an image with torch 2.10 (the cu128 image) |
 | `KeyError: 'getpwuid(): uid not found'` | add `-e USER=lf -e LOGNAME=lf` to `docker run` |

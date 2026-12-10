@@ -35,6 +35,20 @@ describe("starting a run", () => {
     expect(args).not.toContain("all_proxy");
   });
 
+  it("trains with torch's expandable CUDA segments, in Docker and with llamafactory-cli, unless the server sets its own allocator config", async () => {
+    const st = await new Studio().ready();
+    expect((await st.launch("docker-run", [0])).status).toBe(201);
+    expect(st.machine.dockerRuns()[0]).toContain("PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True");
+
+    const cli = await cliStudio();
+    expect((await cli.launch("cli-run", [0], CLI_YAML)).status).toBe(201);
+    expect(cli.machine.calls.find((c) => c.cmd === "sh")!.env?.PYTORCH_CUDA_ALLOC_CONF).toBe("expandable_segments:True");
+
+    const own = await new Studio({ env: { HF_HOME: path.join(tempDir(), "hf"), PYTORCH_CUDA_ALLOC_CONF: "max_split_size_mb:128" } }).ready();
+    expect((await own.launch("own-conf", [0])).status).toBe(201);
+    expect(own.machine.dockerRuns()[0]).toContain("PYTORCH_CUDA_ALLOC_CONF=max_split_size_mb:128");
+  });
+
   it("starts it detached in a container of the image that runs on these GPUs, with its config saved as written but output_dir forced", async () => {
     const dataDir = tempDir();
     const hfHome = path.join(dataDir, "hf-home");

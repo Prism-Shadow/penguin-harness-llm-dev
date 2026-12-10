@@ -14,6 +14,7 @@ import { AssistPanel, AssistSummary, useAssist } from "./assist-panel.js";
 import type { AssistResult } from "./assist-panel.js";
 import { ChecklistCard } from "./checklist-card.js";
 import type { DatasetCatalog } from "./dataset-field.js";
+import { failureText } from "./failure-text.js";
 import { usePoll } from "./hooks.js";
 import { openCard } from "./launch-state.js";
 import type { CardState, CardValues } from "./launch-state.js";
@@ -97,7 +98,7 @@ export function FailureView({
     if (r.draft === null) return null;
     const id = r.assist.id;
     const live = r.started === null;
-    const current = card !== null && card.key === id ? card : openCard(id, r.draft, freeGpu);
+    const current = card !== null && card.key === id ? card : openCard(id, r.draft, freeGpu, r.asked);
     return (
       <>
         <ChecklistCard
@@ -133,7 +134,7 @@ export function FailureView({
         tone="danger"
         variant="callout"
         glyph={ICONS.xCircle}
-        title={s.failure.kinds[kind]}
+        title={failureText(s, kind, run.finetuningType)}
         action={looked && !analysed ? { label: s.failure.askAi, onClick: () => void ask(), busy: asking } : undefined}
       >
         {line ? <code className="lf-error-line">{line}</code> : null}

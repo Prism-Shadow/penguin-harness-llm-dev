@@ -112,7 +112,7 @@ const ROUND_REFUSED: Record<RoundRefusal, { status: number; message: string }> =
   rsi_not_running: { status: 409, message: "The RSI is over or the user stopped it: start no more runs and finish nothing." },
   rsi_rounds_used: { status: 409, message: `The RSI has run its ${RSI_MAX_ROUNDS} rounds: finish it with rsi finish.` },
   rsi_round_running: { status: 409, message: "The last round is still queued or running: wait for it with watch, then read rsi status." },
-  bad_lr: { status: 400, message: "Give the learning rate as a number between 1e-7 and 1e-2, e.g. --lr 5e-5." },
+  bad_lr: { status: 400, message: "Give the learning rate as a number between 1e-7 and 1e-2, e.g. --lr 2e-4 for LoRA, --lr 2e-5 for a full fine-tune." },
   lr_tried: { status: 400, message: "That learning rate was already tried in this RSI (the baseline or a round): choose another." },
   bad_why: { status: 400, message: `Say why in --why: one or two plain sentences, at most ${RSI_TEXT_CAP} characters.` },
 };
@@ -121,7 +121,7 @@ const ASSIST_KINDS: readonly AssistKind[] = ["configure", "diagnose", "prepare",
 const assistKind = (v: unknown): AssistKind | null => (ASSIST_KINDS as readonly unknown[]).includes(v) ? (v as AssistKind) : null;
 
 /** The config lines an RSI's prompt shows: what bears on the learning rate. */
-const RSI_CONFIG_KEYS = ["finetuning_type", "lora_rank", "learning_rate", "lr_scheduler_type", "warmup_ratio", "warmup_steps", "num_train_epochs", "max_steps", "per_device_train_batch_size", "gradient_accumulation_steps", "eval_steps", "dataset", "eval_dataset", "val_size"];
+const RSI_CONFIG_KEYS = ["finetuning_type", "lora_rank", "lora_alpha", "lora_dropout", "lora_target", "learning_rate", "lr_scheduler_type", "warmup_ratio", "warmup_steps", "num_train_epochs", "max_steps", "per_device_train_batch_size", "gradient_accumulation_steps", "eval_steps", "dataset", "eval_dataset", "val_size"];
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const gpuList = (v: unknown): number[] =>
@@ -217,7 +217,7 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
    * Agent's own draft stays beside it as `suggested`, so the rows the user changed say so.
    */
   async function cardOf(a: AssistView, check: (yaml: string, name: string) => Problem[]): Promise<DraftCard> {
-    if (a.status !== "completed" || a.kind === "prepare" || a.kind === "rsi") return { draft: null, summary: null, why: {}, estimate: null, problems: [], suggested: null, started: null };
+    if (a.status !== "completed" || a.kind === "prepare" || a.kind === "rsi") return { draft: null, summary: null, why: {}, estimate: null, asked: [], problems: [], suggested: null, started: null };
     const got = assists.draft(a.id, check, a.started?.run);
     if (a.started === null) return { ...got, suggested: got.draft, started: null };
     const ran = await runDraft(a.started.run, a.started.run);

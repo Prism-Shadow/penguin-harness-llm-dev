@@ -392,6 +392,7 @@
   overflow-wrap: anywhere;
 }
 .lf-card-why,
+.lf-card-hint,
 .lf-card-error {
   margin: 0;
   font-size: 0.75rem;
@@ -399,6 +400,9 @@
 }
 .lf-card-why {
   color: var(--ui-fg-muted);
+}
+.lf-card-hint {
+  color: var(--ui-tone-attention-fg);
 }
 .lf-card-error {
   color: var(--ui-tone-danger-fg);

@@ -4,7 +4,7 @@
  * what the page finds wrong with a number before the handler is asked, and which card of a
  * conversation is the one the user can still edit.
  */
-import { readForm } from "./config-form.js";
+import { METHOD_RATE, readForm } from "./config-form.js";
 import type { Field, FormValues } from "./config-form.js";
 import type { LaunchDraft, Problem, WhyKey } from "./types.js";
 
@@ -45,7 +45,7 @@ function held(row: RowKey, f: FormValues, c: LaunchDraft): string {
     case "length":
       return f.budget === "epochs" ? `epochs ${num(f.epochs)}` : `steps ${num(f.maxSteps)}`;
     case "loraRank":
-      return num(f.loraRank);
+      return `${num(f.loraRank)} ${num(f.loraAlpha)}`;
     case "batch":
       return `${num(f.batch)} × ${num(f.accumulation)}`;
     case "gpu":
@@ -81,7 +81,7 @@ const KEYS: Partial<Record<RowKey, readonly string[]>> = {
   method: ["stage", "finetuning_type", "do_train"],
   learningRate: ["learning_rate"],
   length: ["num_train_epochs", "max_steps"],
-  loraRank: ["lora_rank"],
+  loraRank: ["lora_rank", "lora_alpha"],
   batch: ["per_device_train_batch_size", "gradient_accumulation_steps"],
 };
 
@@ -130,9 +130,25 @@ export function numberIssues(yaml: string): NumberIssue[] {
   if (!unset(f.learningRate) && !positive(f.learningRate)) out.push({ row: "learningRate", field: "learningRate", whole: false });
   if (f.budget === "epochs" ? !positive(f.epochs) : !whole(f.maxSteps)) out.push({ row: "length", field: f.budget === "epochs" ? "epochs" : "maxSteps", whole: f.budget !== "epochs" });
   if (f.method !== "full" && !whole(f.loraRank)) out.push({ row: "loraRank", field: "loraRank", whole: true });
+  if (f.method !== "full" && !unset(f.loraAlpha) && !positive(f.loraAlpha)) out.push({ row: "loraRank", field: "loraAlpha", whole: false });
   if (!unset(f.batch) && !whole(f.batch)) out.push({ row: "batch", field: "batch", whole: true });
   if (!unset(f.accumulation) && !whole(f.accumulation)) out.push({ row: "batch", field: "accumulation", whole: true });
   return out;
+}
+
+/**
+ * Whether the learning rate is far from what the method usually trains at — LoRA about 1e-4, a
+ * full fine-tune about 1e-5 — for a hint on its row: a rate the user or the request set stays
+ * when the method changes, and may then be a full fine-tune's rate on a LoRA run.
+ */
+export function rateHint(yaml: string): "lora_low" | "full_high" | null {
+  const f = readForm(yaml);
+  const rate = Number(f.learningRate);
+  if (f.learningRate.trim() === "" || !Number.isFinite(rate) || rate <= 0) return null;
+  const between = Math.sqrt(METHOD_RATE.lora * METHOD_RATE.full);
+  if (f.method === "full") return rate > between ? "full_high" : null;
+  if (f.method === "lora") return rate < between ? "lora_low" : null;
+  return null;
 }
 
 /** How a turn's card shows: the one to edit and confirm, a started run's, or an older one folded away. */

@@ -356,6 +356,11 @@ export interface DraftCard {
   why: DraftWhy;
   /** How long the run should take, in the Agent's words: 「约 3 分钟」, "about 3 min". */
   estimate: string | null;
+  /**
+   * The config keys the user's request set in so many words (`learning_rate`, `lora_alpha`, …), as
+   * the Agent says: the checklist keeps them when another row changes.
+   */
+  asked: string[];
   /** What the handler finds wrong with the draft now. */
   problems: Problem[];
   /**

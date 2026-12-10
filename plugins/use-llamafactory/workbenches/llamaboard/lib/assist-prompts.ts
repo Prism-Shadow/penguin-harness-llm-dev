@@ -64,8 +64,9 @@ const CONFIG_RULES = [
   "- `model_name_or_path`: a Hugging Face model id (for example `Qwen/Qwen3.5-0.8B`); LlamaFactory downloads it. Never a local path.",
   "- `template`: the model family's LlamaFactory template, the same one in every stage. Qwen3.5 → `qwen3_5` with `enable_thinking: false`; Qwen3 → `qwen3` with `enable_thinking: false`; Qwen2.5 → `qwen`; Llama 3.x → `llama3`; Gemma 3 → `gemma3`; GLM-4 → `glm4`; Mistral → `mistral`.",
   "- `dataset_dir`: exactly `<datasets>` (the user's datasets folder, named below) or `<builtin>` (LlamaFactory's demo data in its Docker image). Write no `output_dir`: the workbench sets it. No other value may be an absolute path, start with `~` or contain `..`.",
-  "- `stage`: `sft`, `dpo` or `pt`, with `do_train: true`. `finetuning_type`: `lora` (with `lora_rank`, `lora_alpha` = 2 × rank, `lora_target: all`) or `full`.",
-  "- Size it to the GPUs' free memory: LoRA of a 1B model fits easily on one 24–32 GB GPU; full fine-tuning needs roughly 16× the parameter count in GB. Lower `per_device_train_batch_size` and raise `gradient_accumulation_steps` to keep the effective batch when memory is short.",
+  "- `stage`: `sft`, `dpo` or `pt`, with `do_train: true`. `finetuning_type`: `lora` unless the user asks for a full fine-tune.",
+  "- LoRA: `lora_rank: 16`, `lora_alpha: 32` (2 × rank), `lora_dropout: 0.05`, `lora_target: all`, and `learning_rate` about `1.0e-4` (LoRA learns at about ten times a full fine-tune's rate). Full (`finetuning_type: full`, no `lora_*` keys): `learning_rate` about `1.0e-5`. Keep any of these the user asks for.",
+  "- Size it to the GPUs' free memory: LoRA (rank 16, bf16) of Qwen3.5-0.8B with batch 2 and cutoff 2048 peaks at about 15 GB on one GPU; full fine-tuning needs roughly 16× the parameter count in GB. When memory is short, lower `per_device_train_batch_size` (down to 1) and raise `gradient_accumulation_steps` to keep the effective batch, shorten `cutoff_len`, or lower the LoRA rank.",
   "- Keep `logging_steps: 1`, `plot_loss: true`, `report_to: none`, `bf16: true`. For an eval curve set `val_size` (for example 0.1) with `eval_strategy: steps` and `eval_steps`.",
   "- Do not set `trust_remote_code: true` unless the model cannot load without it.",
 ].join("\n");
@@ -116,8 +117,8 @@ function draftFiles(places: Places, id: string, lang: Lang): string {
   return [
     "When you are done, write two files:",
     `1. ${places.draftsDir}/${id}.yaml — the LlamaFactory config, following the rules above;`,
-    `2. ${places.draftsDir}/${id}.json — {"name": "<a new run name: letters, digits, '.', '_' and '-' only, saying what it is, and no folder in ${places.runsRoot} yet>", "gpus": [<GPU indexes to use>], "summary": "<see below>", "why": {"model": "…", "dataset": "…", "method": "…", "learning_rate": "…", "length": "…", "lora_rank": "…", "batch": "…", "gpu": "…", "name": "…"}, "estimate": "<how long the run should take, e.g. ${example}>"}.`,
-    `"why" holds one plain line per key, in ${LANGUAGE[lang]}, at most 120 characters each, saying why you chose that value for this user (leave out lora_rank for full fine-tuning). "estimate" is a rough time for the whole run, including the model download the first time, in at most 60 characters.`,
+    `2. ${places.draftsDir}/${id}.json — {"name": "<a new run name: letters, digits, '.', '_' and '-' only, saying what it is, and no folder in ${places.runsRoot} yet>", "gpus": [<GPU indexes to use>], "summary": "<see below>", "why": {"model": "…", "dataset": "…", "method": "…", "learning_rate": "…", "length": "…", "lora_rank": "…", "batch": "…", "gpu": "…", "name": "…"}, "estimate": "<how long the run should take, e.g. ${example}>", "asked": [<the config keys whose values the user's messages set in so many words, e.g. "learning_rate", "lora_alpha"; [] when none>]}.`,
+    `"why" holds one plain line per key, in ${LANGUAGE[lang]}, at most 120 characters each, saying why you chose that value for this user (leave out lora_rank for full fine-tuning). "estimate" is a rough time for the whole run, including the model download the first time, in at most 60 characters: the page labels it as your estimate. "asked" lets the checklist keep those values when the user changes another row (switching LoRA ↔ full otherwise moves the learning rate by ten).`,
     `The workbench shows both to the user as a checklist under your summary: each value with your why beside it, editable, and ${CONFIRM[lang]}.`,
   ].join("\n");
 }
@@ -315,6 +316,7 @@ export function rsiPrompt(o: {
     `Its config (${o.runDir}/config.yaml), the lines that bear on the learning rate:`,
     o.config,
     `Its trainer log is ${o.runDir}/trainer_log.jsonl if you need more than the lines above.`,
+    "For scale: LoRA (`finetuning_type: lora`) usually trains between about 5e-5 and 5e-4, around 1e-4; a full fine-tune between about 5e-6 and 5e-5, around 1e-5.",
     "",
     "Do this:",
     `1. Round 1. From the baseline's curves form one hypothesis about its learning rate — too low (the eval loss still falling at the end, slow progress), too high (unstable training loss, the eval loss turning up early: overfitting), or about right — and choose a new learning rate to test it. Start it: \`H rsi round ${o.id} --lr <value> --why "<the hypothesis and the value, one or two sentences in ${L}>"\`. It prints the run's name; it is refused if the user stopped the RSI.`,

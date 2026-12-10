@@ -217,22 +217,22 @@ describe("the helper in an RSI, against the workbench's own routes", () => {
     const { assist } = (await st.post("/assists", { kind: "rsi", run: "router-base-1", lang: "en" })).body;
     const env = sessionEnv(await studioServer(st));
 
-    const round = await run(["rsi", "round", assist.id, "--lr", "5e-5", "--why", "The eval loss was still falling at the end."], env);
+    const round = await run(["rsi", "round", assist.id, "--lr", "2e-4", "--why", "The eval loss was still falling at the end."], env);
     expect(round.code).toBe(0);
     expect(round.out).toContain("Started router-rsi-1");
-    expect(round.out).toContain("Round 1, learning_rate 0.00005, on GPU 0. Wait for it with: watch router-rsi-1 30");
+    expect(round.out).toContain("Round 1, learning_rate 0.0002, on GPU 0. Wait for it with: watch router-rsi-1 30");
 
     const status = await run(["rsi", "status", assist.id], env);
     expect(status.code).toBe(0);
     expect(status.out).toContain("Baseline: router-base-1 — learning_rate 0.0001, done");
     expect(status.out).toContain("eval loss (step: value): 10: 0.9000, 30: 0.8500");
-    expect(status.out).toContain("Round 1: router-rsi-1 — learning_rate 0.00005, running");
+    expect(status.out).toContain("Round 1: router-rsi-1 — learning_rate 0.0002, running");
     expect(status.out).toContain("why: The eval loss was still falling at the end.");
 
-    const early = await run(["rsi", "round", assist.id, "--lr", "2e-5", "--why", "next"], env);
+    const early = await run(["rsi", "round", assist.id, "--lr", "1.5e-4", "--why", "next"], env);
     expect(early.code).toBe(1);
     expect(early.err).toContain("Refused: The last round is still queued or running");
-    expect((await run(["rsi", "round", assist.id, "--lr", "2e-5"], env)).code).toBe(2);
+    expect((await run(["rsi", "round", assist.id, "--lr", "1.5e-4"], env)).code).toBe(2);
 
     const finish = await run(["rsi", "finish", assist.id, "--best", "router-base-1", "--summary", "The baseline stays best so far."], env);
     expect(finish.code).toBe(0);

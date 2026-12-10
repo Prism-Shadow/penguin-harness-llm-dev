@@ -49,6 +49,12 @@ export interface Strings {
     started: (run: string) => string;
     /** A row the user changed from the Agent's checklist, in place of the Agent's reason. */
     changed: (now: string, was: string) => string;
+    /** The rank row's value: the rank, and alpha when the config sets it. */
+    rankAlpha: (rank: string, alpha: string) => string;
+    /** Under the learning rate when it is far from what the method usually trains at (./checklist.ts rateHint). */
+    rateHint: Record<"lora_low" | "full_high", string>;
+    /** Under the estimated time: it is the AI's guess, not a measurement. */
+    estimateNote: string;
   };
   field: {
     dataset: string;
@@ -68,6 +74,8 @@ export interface Strings {
     steps: string;
     batch: string;
     accumulation: string;
+    loraRank: string;
+    loraAlpha: string;
     gpus: string;
     gpuMemory: (usedGb: string, totalGb: string) => string;
     gpuHeldBy: (run: string) => string;
@@ -123,6 +131,8 @@ export interface Strings {
   detail: { back: string; tabs: Record<DetailTab, string>; gone: string; gpus: (gpus: string) => string };
   failure: {
     kinds: Record<FailureKind, string>;
+    /** Out of memory on a LoRA run, where "use LoRA" is no advice. */
+    oomLora: string;
     askAi: string;
     noDraft: string;
     fixReady: string;
@@ -259,7 +269,7 @@ const en: Strings = {
       method: "Method",
       learningRate: "Learning rate",
       length: "Length",
-      loraRank: "LoRA rank",
+      loraRank: "LoRA rank · alpha",
       batch: "Batch × accumulation",
       gpu: "GPU",
       name: "Run name",
@@ -285,6 +295,12 @@ const en: Strings = {
     older: "An earlier checklist",
     started: (run) => `Started training ${run}`,
     changed: (now, was) => `You changed this to ${now} (AI suggested ${was})`,
+    rankAlpha: (rank, alpha) => (alpha === "" ? rank : `${rank} · alpha ${alpha}`),
+    rateHint: {
+      lora_low: "Low for LoRA, which usually trains at about 1e-4.",
+      full_high: "High for a full fine-tune, which usually trains at about 1e-5.",
+    },
+    estimateNote: "The AI's rough estimate, the first model download included. The task shows the real time.",
   },
   field: {
     dataset: "Dataset",
@@ -304,6 +320,8 @@ const en: Strings = {
     steps: "Max steps",
     batch: "Batch size per GPU",
     accumulation: "Gradient accumulation",
+    loraRank: "Rank",
+    loraAlpha: "Alpha",
     gpus: "GPUs",
     gpuMemory: (used, total) => `${used} / ${total} GB`,
     gpuHeldBy: (run) => `used by ${run}`,
@@ -431,6 +449,8 @@ const en: Strings = {
       killed: "The run was killed, often because the computer ran out of memory.",
       other: "LlamaFactory stopped with an error.",
     },
+    oomLora:
+      "The GPU ran out of memory. Lower the LoRA rank, set the batch size to 1 and raise the gradient accumulation to keep the effective batch, shorten the cutoff length, or pick a GPU with more free memory.",
     askAi: "Let AI look at it",
     noDraft: "The AI did not change the config.",
     fixReady: "The AI prepared a fixed config.",
@@ -605,7 +625,7 @@ const zh: Strings = {
       method: "方法",
       learningRate: "学习率",
       length: "训练长度",
-      loraRank: "LoRA 秩",
+      loraRank: "LoRA 秩 · alpha",
       batch: "批大小 × 梯度累积",
       gpu: "GPU",
       name: "训练名称",
@@ -630,6 +650,12 @@ const zh: Strings = {
     older: "较早的配置清单",
     started: (run) => `已开始训练 ${run}`,
     changed: (now, was) => `你改为 ${now}（AI 原建议 ${was}）`,
+    rankAlpha: (rank, alpha) => (alpha === "" ? rank : `${rank} · alpha ${alpha}`),
+    rateHint: {
+      lora_low: "对 LoRA 偏低，LoRA 通常用 1e-4 左右。",
+      full_high: "对全参微调偏高，全参微调通常用 1e-5 左右。",
+    },
+    estimateNote: "AI 的粗略估计，含首次下载模型；实际用时以任务页为准。",
   },
   field: {
     dataset: "数据集",
@@ -649,6 +675,8 @@ const zh: Strings = {
     steps: "最大步数",
     batch: "每卡批大小",
     accumulation: "梯度累积",
+    loraRank: "秩",
+    loraAlpha: "Alpha",
     gpus: "GPU",
     gpuMemory: (used, total) => `${used} / ${total} GB`,
     gpuHeldBy: (run) => `${run} 正在使用`,
@@ -776,6 +804,7 @@ const zh: Strings = {
       killed: "训练进程被终止，通常是机器内存不足。",
       other: "LlamaFactory 运行出错后停止。",
     },
+    oomLora: "GPU 显存不足。请调低 LoRA 秩、把批大小设为 1 并调高梯度累积以保持等效批大小、缩短截断长度，或换一块空闲显存更多的 GPU。",
     askAi: "让 AI 看看",
     noDraft: "AI 没有修改配置。",
     fixReady: "AI 已给出修正后的配置。",

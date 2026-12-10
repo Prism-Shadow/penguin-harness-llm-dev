@@ -103,6 +103,8 @@ export interface DraftResult {
   /** A plain line per checklist row on why the Agent chose its value. */
   why: DraftWhy;
   estimate: string | null;
+  /** The config keys the user's request set, as the Agent says. */
+  asked: string[];
   problems: Problem[];
 }
 
@@ -362,11 +364,11 @@ export class Assists {
    * the run this very checklist started, which took the name it was given.
    */
   draft(id: string, check: (yaml: string, name: string) => Problem[], own?: string): DraftResult {
-    if (!ID.test(id)) return { draft: null, summary: null, why: {}, estimate: null, problems: [] };
+    if (!ID.test(id)) return { draft: null, summary: null, why: {}, estimate: null, asked: [], problems: [] };
     const places = this.d.places();
     const dir = places.draftsDir;
     const m = readMeta(this.meta(id));
-    const said = { summary: m.summary, why: m.why, estimate: m.estimate };
+    const said = { summary: m.summary, why: m.why, estimate: m.estimate, asked: m.asked };
     const yamlFile = regularFile(dir, `${id}.yaml`);
     const got = yamlFile === null ? null : readText(yamlFile, DRAFT_CAP);
     if (got === null || got.truncated) return { draft: null, ...said, problems: [] };

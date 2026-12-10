@@ -27,6 +27,7 @@ describe("reading the form from the YAML", () => {
       stage: "sft",
       method: "lora",
       loraRank: "16",
+      loraAlpha: "32",
       learningRate: "1.0e-4",
       budget: "epochs",
       epochs: "3",
@@ -45,13 +46,34 @@ describe("reading the form from the YAML", () => {
 });
 
 describe("a form field written into the YAML", () => {
-  it("switches the method: full drops the LoRA keys, LoRA brings them back with alpha at twice the rank", () => {
+  it("switches the method: full drops the LoRA keys, LoRA brings them back with alpha at twice the rank and dropout 0.05", () => {
+    expect(keys(DEFAULT_YAML)).toMatchObject({ lora_rank: "16", lora_alpha: "32", lora_dropout: "0.05", lora_target: "all" });
     const full = applyField(DEFAULT_YAML, "method", "full");
     expect(keys(full)).toMatchObject({ finetuning_type: "full" });
-    expect(keys(full)).not.toHaveProperty("lora_rank");
-    expect(keys(full)).not.toHaveProperty("lora_target");
+    for (const key of ["lora_rank", "lora_alpha", "lora_dropout", "lora_target"]) expect(keys(full)).not.toHaveProperty(key);
     const lora = applyField(applyField(full, "method", "lora"), "loraRank", "8");
-    expect(keys(lora)).toMatchObject({ finetuning_type: "lora", lora_rank: "8", lora_alpha: "16", lora_target: "all" });
+    expect(keys(lora)).toMatchObject({ finetuning_type: "lora", lora_rank: "8", lora_alpha: "16", lora_dropout: "0.05", lora_target: "all" });
+  });
+
+  it("moves the learning rate with the method, LoRA's 1e-4 to a full fine-tune's 1e-5 and back, unless it is pinned", () => {
+    const full = applyField(DEFAULT_YAML, "method", "full");
+    expect(keys(full).learning_rate).toBe("1.0e-5");
+    expect(keys(applyField(full, "method", "lora")).learning_rate).toBe("1.0e-4");
+    // Another rate keeps its place relative to the method's usual one.
+    expect(keys(applyField(applyField(DEFAULT_YAML, "learningRate", "2.0e-4"), "method", "full")).learning_rate).toBe("2.0e-5");
+    // A rate the user or the request set stays as it is.
+    const pinned = applyField(applyField(DEFAULT_YAML, "learningRate", "3.0e-5"), "method", "full", { pinned: new Set(["learning_rate"]) });
+    expect(keys(pinned)).toMatchObject({ finetuning_type: "full", learning_rate: "3.0e-5" });
+    // Its output is a float YAML 1.1 reads, and a config the handler accepts.
+    expect(checkConfig(full, placement).problems).toEqual([]);
+  });
+
+  it("takes alpha along with a new LoRA rank only while alpha is twice the rank, and never a pinned alpha", () => {
+    expect(keys(applyField(DEFAULT_YAML, "loraRank", "8"))).toMatchObject({ lora_rank: "8", lora_alpha: "16" });
+    const own = applyField(DEFAULT_YAML, "loraAlpha", "64");
+    expect(keys(applyField(own, "loraRank", "8"))).toMatchObject({ lora_rank: "8", lora_alpha: "64" });
+    expect(keys(applyField(DEFAULT_YAML, "loraRank", "8", { pinned: new Set(["lora_alpha"]) }))).toMatchObject({ lora_rank: "8", lora_alpha: "32" });
+    expect(readForm(own).loraAlpha).toBe("64");
   });
 
   it("switches the length between epochs and steps, keeping one of them", () => {
@@ -81,7 +103,7 @@ describe("a form field written into the YAML", () => {
 
   it("keeps a key the user added by hand, and a line's comment", () => {
     const hand = setKey(DEFAULT_YAML, "neftune_noise_alpha", "5").replace("learning_rate: 1.0e-4", "learning_rate: 1.0e-4 # tuned");
-    const after = applyField(applyField(hand, "learningRate", "5.0e-5"), "method", "full");
+    const after = applyField(applyField(hand, "learningRate", "5.0e-5"), "method", "full", { pinned: new Set(["learning_rate"]) });
     expect(after).toContain("neftune_noise_alpha: 5");
     expect(after).toContain("learning_rate: 5.0e-5 # tuned");
   });
