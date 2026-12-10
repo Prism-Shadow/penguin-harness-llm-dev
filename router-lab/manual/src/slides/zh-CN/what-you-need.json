@@ -4,7 +4,7 @@
     "subhead": "一台带 NVIDIA 显卡的 Linux 机器、一个 AI 密钥和大约一小时。",
     "step-1-label": "机器",
     "step-1-title": "带 NVIDIA 显卡的 Linux",
-    "step-1": "至少 24 GB 显存（RTX 4090 等）\nDocker 和 NVIDIA Container Toolkit\n约 45 GB 空闲磁盘",
+    "step-1": "至少 24 GB 显存；16 GB 显卡把批大小改为 1 也能跑，用时约翻倍\nDocker 和 NVIDIA Container Toolkit\n约 45 GB 空闲磁盘",
     "step-1-note": "可以是这台电脑，也可以是一台能免密码 SSH 登录的远程服务器。",
     "step-2-label": "AI 密钥",
     "step-2-title": "大模型 API 密钥",
@@ -16,5 +16,5 @@
     "step-3-note": "具体下载什么，见下一页。",
     "footnote": "没有显卡？router-lab/scripts/reproduce_tables.sh 能在任何电脑上用仓库里的数据复算全部结果表。"
   },
-  "speaker_notes": "开始前确认三件事。一台带 NVIDIA 显卡的 Linux 机器。本手册训练的是 LoRA，也就是仓库里的 s-lora16 配方：在工作台里它的显存峰值是 16.7 GB，训练时约 14.6 GB，其余出现在验证阶段。所以请准备至少 24 GB 显存的显卡，这样还能留出调大截断长度或批大小的余地；16 GB 的显卡按原样跑不下这个配方。我们是在 32 GB 的 RTX 5090 上测试的。机器需要 Docker 和 NVIDIA Container Toolkit，以及约 45 GB 空闲磁盘，大头是 Docker 镜像。显卡机器可以就是你面前的电脑，也可以是一台通过 SSH 登录的服务器，桌面端在第 A4 步连接它，这要求这台电脑能免密码 SSH 登录它。一个大模型 API 密钥；我们用的是 DeepSeek，本手册里 Agent 的全部对话一共只花了几角钱。第一次大约需要一小时，大部分时间在下载，下载内容见下一页。"
+  "speaker_notes": "开始前确认三件事。一台带 NVIDIA 显卡的 Linux 机器。本手册训练的是 LoRA，也就是仓库里的 s-lora16 配方：在工作台里它训练时约占 14.6 GB 显存，峰值 16.7 GB 出现在第 45 步前后最长的几个批次。所以请准备至少 24 GB 显存的显卡（例如 RTX 4090），这样还能留出调大截断长度或批大小的余地。16 GB 的显卡也能跑：把批大小改为 1、梯度累积改为 16，等效批大小仍是 16，峰值降到约 9.7 GB，训练时间约为两倍。我们是在 32 GB 的 RTX 5090 上测试的。机器需要 Docker 和 NVIDIA Container Toolkit，以及约 45 GB 空闲磁盘，大头是 Docker 镜像。显卡机器可以就是你面前的电脑，也可以是一台通过 SSH 登录的服务器，桌面端在第 A4 步连接它，这要求这台电脑能免密码 SSH 登录它。一个大模型 API 密钥；我们用的是 DeepSeek，本手册里 Agent 的全部对话一共只花了几角钱。第一次大约需要一小时，大部分时间在下载，下载内容见下一页。"
 }

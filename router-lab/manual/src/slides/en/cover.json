@@ -3,7 +3,7 @@
   "copy": {
     "headline": "Train a small model that picks the right model",
     "positioning": "It reads each question and judges how hard it is: hard ones go to the strong, expensive hy4, easy ones to the cheap hy4-flash. You fine-tune Qwen3.5-0.8B with LlamaFactory, and an Agent does the data, the setup, the fixes and the evaluation when you ask in plain words.",
-    "footer-left": "Router Lab · Lab manual v1.3",
+    "footer-left": "Router Lab · Lab manual v1.3.1",
     "footer-center": "Two paths: desktop app or command line",
     "footer-right": "December 2026"
   },
