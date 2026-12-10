@@ -2,13 +2,11 @@
   "copy": {
     "do-label": "操作",
     "see-label": "你应该看到",
-    "check-label": "不一样？",
     "headline": "A1 · 下载并安装桌面端",
     "do": "打开 penguin.ooo/download\n选你这台电脑的安装包，安装",
-    "see": "macOS、Windows 和 Linux 的安装包，版本 0.2.21 或更新。",
-    "check": "Linux 的 AppImage：先允许它作为程序运行。"
+    "see": "macOS、Windows 和 Linux 的安装包，版本 0.2.22 或更新。"
   },
-  "speaker_notes": "第 A1 步。打开下载页，选你面前这台电脑的安装包。Linux 的 AppImage 适用于任何发行版：在文件管理器里勾选允许作为程序运行，或者用 chmod +x，然后双击；deb 包在 Ubuntu 或 Debian 上和其他软件一样安装。Mac 和 Windows 也可以：训练在带显卡的 Linux 机器上进行，它可以是你在第 A4 步连接的远程服务器。如果显卡就在这台 Linux 电脑上，跳过第 A4 步即可。",
+  "speaker_notes": "第 A1 步。打开下载页，选你面前这台电脑的安装包；页面会自动在 GitHub 和国内镜像之间选更快的下载源。Linux 的 AppImage 适用于任何发行版：在文件管理器里勾选允许作为程序运行，或者用 chmod +x，然后双击；deb 包在 Ubuntu 或 Debian 上和其他软件一样安装。Mac 和 Windows 也可以：训练在带显卡的 Linux 机器上进行，它可以是你在第 A4 步连接的远程服务器。如果显卡就在这台 Linux 电脑上，跳过第 A4 步即可。",
   "images": {
     "shot": "a-download-zh.png"
   }

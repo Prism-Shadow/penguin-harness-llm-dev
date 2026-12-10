@@ -5,7 +5,7 @@
     "subhead": "The six problems you are most likely to meet on path A, and what to do.",
     "footnote": "Still stuck? Click Let AI look at it on a failed run, or ask the LlamaFactory Lab Agent in a chat."
   },
-  "speaker_notes": "The most common problems on path A. Most of them are about the machine, not the app: the GPU driver, Docker and its NVIDIA toolkit, the SSH connection to a remote server, and network access to Hugging Face and GitHub. The workbench's machine check under the message box tells you which one is missing. A server that never connects is almost always ssh: try ssh with that user, host and port in a terminal on this computer; it must log in without asking for a password, so load a key that has a passphrase with ssh-add. A plugin fetched from a GitHub link fails when the server cannot reach GitHub, which is common in mainland China; attaching the downloaded file, as in step A6, avoids the download. For Hugging Face in mainland China, a mirror solves it: put HF_ENDPOINT=https://hf-mirror.com in ~/.env on the GPU server, where PenguinHarness starts; the workbench then shows the hub as mirror and passes it to every run. Pulling the Docker image on a fresh server in mainland China may also need a registry mirror; we did not test that.",
+  "speaker_notes": "The most common problems on path A, with the hints that used to sit on each step page. Most of them are about the machine, not the app: the GPU driver, Docker and its NVIDIA toolkit, the SSH connection to a remote server, and network access to Hugging Face and GitHub. The workbench's machine check under the message box tells you which one is missing. If the window stays blank for more than a minute at the first start, restart the app. A server that never connects is almost always ssh: try ssh with that user, host and port in a terminal on this computer; it must log in without asking for a password, so load a key that has a passphrase with ssh-add. A plugin fetched from a GitHub link fails when the server cannot reach GitHub; importing the downloaded file, as in step A6, avoids that. If Confirm stays off, a row of the checklist says what is wrong. If the GPU is busy, your run waits in the queue; free the GPU or pick another one and retrain. A run that stays at Starting is usually the model download: the workbench reads HF_ENDPOINT from ~/.env on the GPU server only when PenguinHarness starts there, so after editing the file, open Machines and click Restart server on my-gpu-server. use-llamafactory 0.4.0 no longer passes a socks all_proxy into the training container; on older versions that broke the run. Pulling the Docker image on a fresh server in mainland China may also need a registry mirror; we did not test that.",
   "images": {
     "logo": "prismshadow-violet.png"
   },
@@ -27,24 +27,24 @@
         "Try ssh in a terminal; add the key with ssh-add; check host, user and port"
       ],
       [
-        "The plugin download fails",
-        "The server cannot reach GitHub, common in mainland China",
-        "Download the .tgz yourself and attach it in the chat (step A6)"
-      ],
-      [
         "No GPU or no Docker under the message box",
         "Driver, Docker or the NVIDIA Container Toolkit is missing",
         "Check nvidia-smi and docker info; then click Let AI prepare it"
       ],
       [
+        "Run stays Starting; model download fails",
+        "Hugging Face is unreachable",
+        "Put HF_ENDPOINT=https://hf-mirror.com in the GPU server's ~/.env; Machines → Restart server"
+      ],
+      [
+        "Run fails on a server with a socks proxy",
+        "Before 0.4.0, all_proxy reached the container",
+        "Update use-llamafactory to 0.4.0 or newer"
+      ],
+      [
         "Run fails: the GPU ran out of memory",
         "Batch or cutoff too large, or another program uses the GPU",
         "Batch size 1 with accumulation 16, or LoRA; or pick a free GPU"
-      ],
-      [
-        "Run fails: model download",
-        "Hugging Face is unreachable",
-        "Put HF_ENDPOINT=https://hf-mirror.com in ~/.env on the GPU server"
       ]
     ]
   }

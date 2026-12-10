@@ -12,7 +12,7 @@
     "link-4-label": "LlamaFactory",
     "link-4": "github.com/hiyouga/LlamaFactory: the fine-tuning framework and its documentation"
   },
-  "speaker_notes": "That is the whole lab. Where next: the router-lab README has the full method, the fourteen-run sweep and the 50-question smoke numbers; its scripts redo everything without the Agent, from rebuilding the tables on any computer to retraining a recipe; the configs folder has LoRA and longer recipes to try one change at a time; and both tools have their own documentation. If something in this manual did not match what you saw, please open an issue in the repository. Thank you.",
+  "speaker_notes": "That is the whole lab. Where next: the router-lab README has the full method, the fourteen-run sweep, the 50-question smoke numbers and how the data was labelled, which is where to start for your own data; its scripts redo everything without the Agent, from rebuilding the tables on any computer to retraining a recipe; the configs folder has LoRA and longer recipes to try one change at a time; and both tools have their own documentation. The commands and messages of this manual are in router-lab/manual/README.md, ready to copy. If something in this manual did not match what you saw, please open an issue in the repository. Thank you.",
   "images": {
     "logo": "prismshadow-white.png",
     "mark-1": "penguinharness-mark.png",

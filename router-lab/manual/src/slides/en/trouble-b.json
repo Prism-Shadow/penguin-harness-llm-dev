@@ -5,7 +5,7 @@
     "subhead": "The six problems you are most likely to meet on path B, and what to do.",
     "footnote": "penguin --help and penguin <command> --help list every option."
   },
-  "speaker_notes": "And the common problems on path B. Two are worth remembering. The server, not your shell, makes the model calls, downloads plugins and starts the training, so network settings such as HF_ENDPOINT must be set where penguin server runs. And a run lives in Docker, not in your SSH session, so closing the terminal does not stop it; to stop one, ask the Agent, or run docker stop lf- followed by the run's name.",
+  "speaker_notes": "And the common problems on path B. Two are worth remembering. The server, not your shell, makes the model calls, downloads plugins and starts the training, so network settings such as HF_ENDPOINT must be set where penguin server runs, before it starts. And a run lives in Docker, not in your SSH session, so closing the terminal does not stop it; to stop one, ask the Agent, or run docker stop lf- followed by the run's name. If git is missing on a fresh server, install it with sudo apt install git.",
   "images": {
     "logo": "prismshadow-violet.png"
   },
@@ -22,14 +22,9 @@
         "Open a new terminal, or run the PATH line the installer printed"
       ],
       [
-        "Server error 503 on the first command",
-        "The server is still starting",
-        "Wait a few seconds and run it again"
-      ],
-      [
-        "plugin install: the download fails",
-        "The server cannot reach GitHub, common in mainland China",
-        "Download the .tgz elsewhere, copy it over, tar -xzf it, install ./package"
+        "Server error 503, or the port is in use",
+        "The server is still starting, or another one runs",
+        "Wait a few seconds; or start it with PORT=7365 penguin server"
       ],
       [
         "Docker: permission denied",
@@ -39,7 +34,12 @@
       [
         "Run fails: model download",
         "The server cannot reach Hugging Face",
-        "Start penguin server with HF_ENDPOINT=https://hf-mirror.com set"
+        "Stop the server; start it again with HF_ENDPOINT=https://hf-mirror.com set"
+      ],
+      [
+        "Evaluation: uv not found",
+        "04_evaluate.sh sets up its Python environment with uv",
+        "Install uv (pip install --user uv), or ask the Agent to"
       ],
       [
         "Evaluation picks the wrong GPU",

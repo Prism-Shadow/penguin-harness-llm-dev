@@ -3,15 +3,13 @@
   "copy": {
     "do-label": "DO THIS",
     "see-label": "YOU SHOULD SEE",
-    "check-label": "IF NOT",
-    "headline": "A15 · Change one thing, retrain, compare",
-    "do": "In a finished run, click Retrain; set learning rate 5e-5, confirm\nIn the new run's Curves, click Compare and add the first run",
-    "see": "Both runs on the same charts.",
-    "check": "Compare only runs trained on the same data."
+    "headline": "A15 · Let the Agent tune the learning rate (RSI)",
+    "do": "On router-base-1's task page, click RSI self-evolution, then Start\nWatch the two rounds, then compare the curves",
+    "see": "Hypothesis, result and next decision per round; the three runs on one chart."
   },
-  "speaker_notes": "Step A15. This is how you experiment: change one thing, retrain, compare. Retrain opens New run on a turn of its own with the old run's checklist under a new name, router-base-2, so only your change differs; confirm it as in step A10. On the same charts you see that the higher learning rate drops the training loss faster but ends with a higher validation loss than router-base-1, 0.170 against 0.168, and it is less steady: its training loss spikes once, near step 57. To compare the evaluations too, ask the Agent in the chat of step A14: Evaluate router-base-2 the same way and put its table beside router-base-1's.",
+  "speaker_notes": "Step A15, where the Agent improves the model on its own: RSI, recursive self-improvement. You give the goal, not the values. The Agent reads router-base-1's curves and validation loss, states a hypothesis, for example that 1e-5 is cautious, and starts round 1 with one new learning rate, router-rsi-1. When that run ends, it reads the new curves against the baseline and decides round 2 from what it saw: higher again, or between the two. Only the learning rate changes, and it stops after two rounds; the panel shows each round's hypothesis, result and decision as it goes, and Stop ends it at any time. This is the one place where the Agent starts runs without asking: the button is your consent for these two. In our run the baseline's best validation loss was 0.1664. Round 1 tried 3e-5 and got 0.1706, worse; the Agent took that as an overshoot and tried the midpoint, 2e-5, which got 0.1693. Its summary: the original 1e-5 is the right rate here, and more epochs would be the next thing to try. It took 13 minutes and cost CNY 0.07. Run it again and the Agent may take another path: in our Chinese-UI run it went down to 5e-6 in round 2 and beat the baseline, 0.1609. Lower validation loss does not guarantee a better router; to know, evaluate the best round as in step A14.",
   "images": {
     "logo": "prismshadow-violet.png",
-    "shot": "a-compare-en.png"
+    "shot": "a-rsi-en.png"
   }
 }

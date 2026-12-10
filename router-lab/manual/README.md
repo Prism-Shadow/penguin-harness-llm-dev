@@ -1,4 +1,4 @@
-# Router Lab: a lab manual (v1.2)
+# Router Lab: a lab manual (v1.3)
 
 A step-by-step slide deck, in English and Chinese, for training Router Lab's router yourself: a
 small model that judges how hard a question is and picks the model to answer it. You fine-tune
@@ -25,9 +25,60 @@ in `src/deck.json` (chapters and order) and `src/slides/en/*.json`, with the Chi
 `src/slides/zh-CN/`; the pictures in `assets/`; the slide designs in `src/layouts/`. The four
 page images in `docs/` come from `make preview`; copy them again after a visible change.
 
+## Copy and paste
+
+The commands and messages of the manual, without prompts or line breaks, so they paste cleanly.
+Change the GPU index if GPU 0 is busy.
+
+Path A, step A8 (the workbench's message box):
+
+```text
+Put router_train.json and router_val.json from router-lab/data/llamafactory in the GitHub repo Prism-Shadow/penguin-harness-llm-dev into my datasets, then set up a full fine-tune of Qwen3.5-0.8B on router_train: learning rate 1e-5, 3 epochs, batch size 2, gradient accumulation 8, cutoff length 2048, validate on router_val, save every 25 steps, GPU 0 only, run name router-base-1.
+```
+
+For a LoRA run on a smaller GPU, replace "a full fine-tune" with "a LoRA fine-tune (rank 16)" and the
+learning rate with 1e-4 (the repository's s-lora16 recipe).
+
+Path A, step A14 (a new chat with LlamaFactory Lab, in an empty folder):
+
+```text
+Clone https://github.com/Prism-Shadow/penguin-harness-llm-dev here. Then evaluate my workbench run router-base-1 with router-lab/scripts/04_evaluate.sh and router-lab/configs/train/base-1.yaml on GPU 0 only, and compare the result with base-1 in router-lab/results/main.json.
+```
+
+Path B, steps B1 and B2 (on the GPU server):
+
+```sh
+curl -fsSL https://penguin.ooo/install.sh | sh
+penguin -v
+penguin config model add --provider deepseek --model-id deepseek-flash --api-key YOUR_KEY --set-default
+```
+
+Then run `penguin server` in a second SSH window or a tmux pane and leave it running. Back in the
+first window, steps B3 and B4:
+
+```sh
+penguin plugin install https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.4.0/penguinharness-use-llamafactory-0.4.0.tgz
+penguin agent create --agent-id lf --name LlamaFactory --plugins use-llamafactory
+git clone https://github.com/Prism-Shadow/penguin-harness-llm-dev
+cd penguin-harness-llm-dev
+penguin chat --agent-id lf --workspace .
+```
+
+Path B, step B5 (the first message in `penguin chat`):
+
+```text
+Use your use-llamafactory Skill to train the router in router-lab/ of this repository: a full fine-tune of Qwen/Qwen3.5-0.8B on router_train, evaluated on router_val (both in router-lab/data/llamafactory, next to their dataset_info.json). It is a quick smoke test, so keep it tiny: 30 steps, eval and save every 15 steps, a loss every step, everything else as in router-lab/configs/train/base-1.yaml. Use GPU 0 only. Name the run base-1-smoke, follow it until it ends, then tell me the final train loss, the eval losses and where the run's folder is.
+```
+
+Path B, step B6 (the same chat; `penguin chat --resume <id>` picks it up again):
+
+```text
+Now evaluate this run on router-lab's 50-question smoke set: TEST_SET=router_test_50 GPU=0 router-lab/scripts/04_evaluate.sh router-lab/configs/train/base-1.yaml <the run's folder>. It prints one JSON line with the rerun beside the committed base-1 numbers for the same 50 questions; show the two side by side in a short table. GPU 0 only.
+```
+
 ## 中文
 
-一份中英双语的分步实验幻灯片（1.2 版），带你亲手训练 Router Lab 里那个「判断题目难不难、自动选模型的
+一份中英双语的分步实验幻灯片（1.3 版），带你亲手训练 Router Lab 里那个「判断题目难不难、自动选模型的
 小模型」：用 LlamaFactory 微调 Qwen3.5-0.8B，再评估它能省下多少费用。手册包含两条完整路径：
 PenguinHarness 桌面端及其 LlamaFactory 工作台（路径 A），显卡可以在你的电脑上，也可以在通过「机器」
 连接的远程服务器上；或通过 SSH 只用命令行（路径 B），最后在 50 道测试题上快速评估。每页只讲一步；
@@ -41,3 +92,18 @@ PPTX 和 PDF，`make preview` 把 PDF 的每一页转成 PNG。生成 PDF 需要
 `src/theme/fonts.json` 中列出的字体（Inter、Noto Sans CJK SC 和 JetBrains Mono）。文字在
 `src/deck.json` 和 `src/slides/` 下，图片在 `assets/` 下，版式在 `src/layouts/` 下。`docs/` 中的
 四张页面图来自 `make preview`，页面有可见改动时需重新复制。
+
+### 复制粘贴
+
+手册里的命令和要输入的话都在上面的「Copy and paste」一节，去掉了提示符和换行，可以直接粘贴。
+路径 A 第 A8 步也可以用中文：
+
+```text
+把 GitHub 上 Prism-Shadow/penguin-harness-llm-dev 仓库 router-lab/data/llamafactory 里的 router_train.json 和 router_val.json 放进我的数据集，然后用 router_train 全参数微调 Qwen3.5-0.8B：学习率 1e-5，3 个 epoch，批大小 2，梯度累积 8，截断长度 2048，用 router_val 验证，每 25 步保存一次，只用 GPU 0，训练名称 router-base-1。
+```
+
+路径 A 第 A14 步：
+
+```text
+把 https://github.com/Prism-Shadow/penguin-harness-llm-dev 克隆到这里，再用 router-lab/scripts/04_evaluate.sh 和 router-lab/configs/train/base-1.yaml 评估我在工作台训练的 router-base-1，只用 GPU 0，并和 router-lab/results/main.json 里的 base-1 对比。请用中文回答。
+```

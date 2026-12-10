@@ -3,13 +3,11 @@
   "copy": {
     "do-label": "DO THIS",
     "see-label": "YOU SHOULD SEE",
-    "check-label": "IF NOT",
     "headline": "A1 · Download and install the desktop app",
-    "do": "Open penguin.ooo/download\nTake the build for your computer and install it",
-    "see": "Builds for macOS, Windows and Linux, version 0.2.21 or newer.",
-    "check": "Linux AppImage: allow it to run as a program first."
+    "do": "Open penguin.ooo/download\nPick the package for this computer and install it",
+    "see": "Packages for macOS, Windows and Linux, version 0.2.22 or newer."
   },
-  "speaker_notes": "Step A1. Open the download page and take the build for the computer in front of you. On Linux the AppImage runs on any distribution: mark it executable, in the file manager or with chmod +x, then double-click it; the .deb installs like any other package on Ubuntu or Debian. Mac and Windows work too: the training runs on a Linux machine with a GPU, which can be a remote server you connect in step A4. If the GPU is in this Linux computer itself, you will skip step A4.",
+  "speaker_notes": "Step A1. Open the download page and pick the package for the computer in front of you; the page picks the faster of GitHub and a mirror in mainland China for you. The Linux AppImage runs on any distribution: allow it to run as a program in the file manager, or chmod +x it, then double-click; the deb installs like any other package on Ubuntu or Debian. Mac and Windows work too: the training runs on a Linux machine with a GPU, which can be the remote server you connect in step A4. If the GPU is in this Linux computer, skip step A4.",
   "images": {
     "logo": "prismshadow-violet.png",
     "shot": "a-download-en.png"

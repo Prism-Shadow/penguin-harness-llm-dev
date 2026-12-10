@@ -2,15 +2,11 @@
   "copy": {
     "do-label": "操作",
     "see-label": "你应该看到",
-    "check-label": "不一样？",
-    "prompt-label": "输入这段话",
-    "headline": "A6 · 让这个 Agent 安装 LlamaFactory 插件",
-    "do": "从 Releases 下载插件的 .tgz\n给 LlamaFactory Lab 新建对话\n用 + 附加文件，发送这段话",
-    "prompt": "这是 LlamaFactory 插件包（use-llamafactory）。请把它装进这台机器的插件库，再装到你自己身上。",
-    "see": "Agent 回复：插件已进服务器的插件库，也装到了 lf_lab 身上。",
-    "check": "不要用插件页的导入插件 → 链接：那样会装到这台电脑上。"
+    "headline": "A6 · 把 LlamaFactory 插件装到这台服务器",
+    "do": "插件 → 右上角「···」→ 显示 my-gpu-server 的插件\n导入插件 → 文件，选 Releases 下载的 .tgz\nLlamaFactory → 安装，安装到选 LlamaFactory Lab",
+    "see": "「LlamaFactory 可以用了」，已添加给 LlamaFactory Lab。"
   },
-  "speaker_notes": "第 A6 步。插件提供 LlamaFactory 工作台和 use-llamafactory 这个 Skill，它必须装在显卡服务器上，也就是真正训练的地方。可行的办法是把文件交给住在那台服务器上的 Agent。先在你自己的电脑上，从 github.com/Prism-Shadow/penguin-harness-llm-dev 的 Releases 页面下载 penguinharness-use-llamafactory-0.3.0.tgz。给 LlamaFactory Lab 新建对话，点输入框里的 +，选回形针那一项附加文件，或者直接把文件拖进来；「上传图片」只能传图片。然后发送这段话。Agent 会在服务器上解压插件包，装进服务器的插件库，再装到自己身上：在一个新 Agent 上，这用了 71 步、1 分 23 秒，花费约 4 美分的 DeepSeek 费用，中途没有请求批准。LlamaFactory 页签马上就有；Skill 要从下一次对话起才会列出。不要改成粘贴 GitHub 链接：那样服务器要自己下载文件，我们测试时很慢，在国内网络下可能失败。也不要在查看服务器时用插件页的「导入插件 → 链接」：目前它会装到这台电脑上，而不是服务器上。命令行还有另一种办法：在显卡服务器上用 tar -xzf 解压 .tgz，运行 penguin plugin install ./package（已有其他版本时加 --overwrite），再创建 Agent，在插件里选 use-llamafactory；直接传 .tgz 路径会被拒绝。",
+  "speaker_notes": "第 A6 步。插件提供 LlamaFactory 工作台和 use-llamafactory 这个 Skill，它必须装在显卡服务器上，也就是真正训练的地方。先在你自己的电脑上，从 github.com/Prism-Shadow/penguin-harness-llm-dev 的 Releases 页面下载 penguinharness-use-llamafactory-0.4.0.tgz。在插件页右上角打开「···」菜单，在「显示插件来自」里选 my-gpu-server：这时导入的插件会进这台服务器的插件库。点导入插件，选「文件」页签，选中下载的文件：文件从你的电脑传过去，服务器不需要访问 GitHub，国内网络也没问题。然后在列表里找到 LlamaFactory，点安装，点「安装到」旁边的「更改」，选 LlamaFactory Lab，再点安装：我们这次几秒就好了，不花 AI 费用。「打开」会直接进入下一步的工作台。服务器能访问 GitHub 时，「链接」页签贴 Release 链接也可以。在服务器的命令行里，同样的事是 penguin plugin install ./penguinharness-use-llamafactory-0.4.0.tgz，再运行 penguin agent plugin add use-llamafactory --agent-id lf_lab。",
   "images": {
     "shot": "a-machine-plugin-zh.png"
   }

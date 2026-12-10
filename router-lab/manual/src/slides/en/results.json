@@ -2,16 +2,16 @@
   "layout": "results",
   "copy": {
     "headline": "Reading the results",
-    "subhead": "The 300 test questions, read once at the threshold chosen on validation.",
+    "subhead": "The 300 test questions, routed once at the threshold set on validation.",
     "number-1": "72.0%",
     "label-1": "accuracy with the small model picking; always hy4 gets 72.3%",
     "number-2": "CNY 11.80",
     "label-2": "for the 300 questions: 20.1% less than always hy4",
     "number-3": "68.7%",
     "label-3": "of the questions still go to hy4",
-    "footnote": "Oracle: hy4 exactly when hy4-flash's first try is wrong. Ceiling: the true labels used as scores. Source: router-lab/results/main.json."
+    "footnote": "Oracle: hy4 exactly when hy4-flash's first try is wrong. Ceiling: the true labels used as scores. Source: router-lab/results/main.json and sweep.json."
   },
-  "speaker_notes": "How to read the results. On the 200 validation questions, base-1's threshold came out at 0.127: the cheapest that kept validation accuracy within a point of always using hy4. Applied once to the 300 test questions, it sends 68.7 percent of them to hy4 and the rest to hy4-flash. Accuracy is 72.0 percent against 72.3 for always hy4, and the bill is CNY 11.80 instead of 14.76, 20.1 percent less. Always using the cheap model costs almost nothing but loses 11.7 points. The oracle and the ceiling are not real routers; they show how much room is left: a small model that ranked difficulty perfectly would save more than half. AUC, 0.699 for base-1, measures how well the scores rank hard above easy questions.",
+  "speaker_notes": "How to read the results. On the 200 validation questions, base-1's threshold came out at 0.127: the cheapest that kept validation accuracy within a point of always using hy4. Applied once to the 300 test questions, it sends 68.7 percent of them to hy4 and the rest to hy4-flash. Accuracy is 72.0 percent against 72.3 for always hy4, and the bill is CNY 11.80 instead of 14.76, 20.1 percent less. Always using the cheap model costs almost nothing but loses 11.7 points. The LoRA row is the repository's s-lora16 recipe, LoRA rank 16, learning rate 1e-4, 3 epochs: it needs less GPU memory and lands 1.7 points below always hy4, saving 17.4 percent. The best of the fourteen-run sweep, chosen on validation AUC, is also a LoRA run. The oracle and the ceiling are not real routers; they show how much room is left: a small model that ranked difficulty perfectly would save more than half. AUC, 0.699 for base-1, measures how well the scores rank hard above easy questions.",
   "images": {
     "logo": "prismshadow-violet.png"
   },
@@ -39,11 +39,18 @@
         "–"
       ],
       [
-        "Small model base-1 (this manual's recipe)",
+        "Small model base-1, full fine-tune (this manual)",
         "72.0%",
         "−0.3 pt",
         "11.80",
         "20.1%"
+      ],
+      [
+        "Small model s-lora16, LoRA (less GPU memory)",
+        "70.7%",
+        "−1.7 pt",
+        "12.20",
+        "17.4%"
       ],
       [
         "Small model, best of 14 runs on validation",

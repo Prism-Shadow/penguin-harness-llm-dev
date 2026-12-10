@@ -3,13 +3,11 @@
   "copy": {
     "do-label": "DO THIS",
     "see-label": "YOU SHOULD SEE",
-    "check-label": "IF NOT",
     "headline": "A7 · Open the LlamaFactory workbench",
-    "do": "In the LlamaFactory Lab chat, open the Right sidebar\nApp Center → LlamaFactory\nThe my-gpu-server tile",
-    "see": "A LlamaFactory tab beside the chat: a message box, and under it the server's GPUs and image.",
-    "check": "That line says something is missing? Click Let AI prepare it: about 15 minutes."
+    "do": "App Center → Remote machine apps\nLlamaFactory, marked my-gpu-server",
+    "see": "The workbench: a message box, and under it the server's GPUs and image."
   },
-  "speaker_notes": "Step A7. Open the workbench from the remote Agent's conversation: the Right sidebar button in the chat header opens a side panel, and in its App Center the LlamaFactory tile marked my-gpu-server opens the workbench as a tab beside the chat. A tile marked with the server's name runs on the server; the full-page App Center has the same tile. If the GPU is in this computer, open App Center in the main menu and click LlamaFactory. The workbench checks the machine each time it opens: the GPUs, Docker, and a LlamaFactory image that runs on them; the line under the message box lists them, here the server's two RTX 5090 cards. When something is missing, no checklist can be confirmed, the line says what is missing, and Let AI prepare it has the Agent pull or build the image; on RTX 50 series cards the official image is too old, so it builds one for CUDA 12.8 from the Dockerfile the plugin ships. Click it once and leave the app open; it can take about 15 minutes. On a network in mainland China, pulling the image may need a Docker registry mirror on the server; we did not test that.",
+  "speaker_notes": "Step A7. Apps on other machines wait in the App Center's Remote machine apps folder, which loads when you open it; the LlamaFactory tile marked my-gpu-server runs on the server. Open in step A6 leads to the same place, and inside a chat with LlamaFactory Lab the Right sidebar has an App Center too. If the GPU is in this computer, LlamaFactory is on the App Center's first page. The workbench checks the machine each time it opens: the GPUs, Docker, and a LlamaFactory image that runs on them; the line under the message box lists them, here the server's two RTX 5090 cards. When something is missing, no checklist can be confirmed, the line says what is missing, and Let AI prepare it has the Agent pull or build the image; on RTX 50 series cards the official image is too old, so it builds one for CUDA 12.8 from the Dockerfile the plugin ships. Click it once and leave the app open; it can take about 15 minutes. On a network in mainland China, pulling the image may need a Docker registry mirror on the server; we did not test that.",
   "images": {
     "logo": "prismshadow-violet.png",
     "shot": "a-workbench-empty-en.png"

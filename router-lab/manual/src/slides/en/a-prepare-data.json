@@ -3,15 +3,13 @@
   "copy": {
     "do-label": "DO THIS",
     "see-label": "YOU SHOULD SEE",
-    "check-label": "IF NOT",
     "prompt-label": "TYPE THIS",
     "headline": "A8 · Say what you want",
     "do": "Type the message below into the box\nClick Send",
     "prompt": "Put router_train.json and router_val.json from router-lab/data/llamafactory in the GitHub repo Prism-Shadow/penguin-harness-llm-dev into my datasets, then set up a full fine-tune of Qwen3.5-0.8B on router_train: learning rate 1e-5, 3 epochs, batch size 2, gradient accumulation 8, cutoff length 2048, validate on router_val, save every 25 steps, GPU 0 only, run name router-base-1.",
-    "see": "Its steps as it works, then a short summary and the run checklist.",
-    "check": "It asks you something? Answer in the box; nothing starts yet."
+    "see": "Its steps as it works, then a short summary and the run checklist."
   },
-  "speaker_notes": "Step A8, the heart of path A. Instead of uploading files and filling forms, describe what you want in the conversation. The Agent downloads the two files from the public repository into the workbench's datasets folder, registers them, reads the machine and writes the run; you see each step as it works, then a few plain lines on what it did, and under them the run checklist of the next step. The settings are those of router-lab's base-1 recipe. The Agent never starts training itself: nothing starts until you confirm the checklist. Send continues the same conversation, for example to change one value; New conversation starts over. Uploading a file yourself still works, at the foot of My datasets in the checklist's Dataset row, but you do not need it. The screenshot is this request, sent word for word: the Agent downloads the two files and checks their rows before it writes the run. A request like this costs under one US cent, about CNY 0.07, in DeepSeek tokens.",
+  "speaker_notes": "Step A8, the heart of path A. Instead of uploading files and filling forms, describe what you want in the conversation. The Agent downloads the two files from the public repository into the workbench's datasets folder, registers them, reads the machine and writes the run; you see each step as it works, then a few plain lines on what it did, and under them the run checklist of the next step. It takes about a minute: the checks it runs first are part of the job, not a sign that something is wrong. The settings are those of router-lab's base-1 recipe, a full fine-tune, which updates every weight of the small model and gave the best result in the repository. Training a LoRA instead, a small add-on to the weights, needs less GPU memory: ask for LoRA rank 16, learning rate 1e-4, 3 epochs, which is the repository's s-lora16 recipe; it reached 70.7 percent, 1.7 points below always hy4, saving 17.4 percent. The Agent never starts training itself: nothing starts until you confirm the checklist. Send continues the same conversation, for example to change one value; New conversation starts over. The screenshot is this request, sent word for word. It cost CNY 0.09 in DeepSeek tokens.",
   "images": {
     "logo": "prismshadow-violet.png",
     "shot": "a-agent-working-en.png"

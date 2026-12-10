@@ -1,0 +1,24 @@
+{
+  "layout": "steps-3",
+  "copy": {
+    "headline": "What you learned, and what to do next",
+    "subhead": "You fine-tuned, fixed, tuned and evaluated a model by talking to an Agent.",
+    "step-1-label": "1 · WHAT YOU DID",
+    "step-1-title": "The whole loop",
+    "step-1": "Described, checked and confirmed a run\nRead the curves; had a failure fixed\nLet the Agent tune; evaluated it",
+    "step-1-note": "The goals on page {{page:objectives}}.",
+    "step-2-label": "2 · YOUR OWN DATA",
+    "step-2-title": "Route your own questions",
+    "step-2": "Answer each question 3 times with the cheap model\nLabel: the share it got wrong\nSplit, train and evaluate the same way",
+    "step-2-note": "router-lab/README.md shows how the data was made.",
+    "step-3-label": "3 · CLEAN UP",
+    "step-3-title": "Free the disk",
+    "step-3": "Delete runs you do not need in Tasks\nThe Docker image takes 26.5 to 38 GB",
+    "step-3-note": "Removing the plugin keeps your runs and data.",
+    "footnote": "Questions or fixes for this manual: open an issue in the repository, page {{page:next}}."
+  },
+  "speaker_notes": "A recap before the reference pages. You started a fine-tune by describing it, checked the checklist and confirmed it; you watched the curves, let the AI explain a failed run and give back a fixed checklist; you let the Agent try two learning rates on its own; and you evaluated the small model on 300 questions it had never seen, reading accuracy, cost and savings. To take this to your own data, the recipe is the same: collect your questions, answer each one three times with the cheap model, label each question with the share of wrong answers, split them into training, validation and test sets, and train and evaluate exactly as here; router-lab's README describes how its data was made. When you are done, free the disk: delete the runs you no longer need from Tasks, and remove the LlamaFactory Docker image if you will not train again. Uninstalling the plugin keeps your runs and datasets unless you tick the box that deletes them.",
+  "images": {
+    "logo": "prismshadow-violet.png"
+  }
+}

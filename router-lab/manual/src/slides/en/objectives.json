@@ -1,0 +1,24 @@
+{
+  "layout": "steps-3",
+  "copy": {
+    "headline": "What you will be able to do",
+    "subhead": "Three things, all by talking to an Agent. About an hour the first time; the Agent's tokens cost under CNY 1.",
+    "step-1-label": "1 · TRAIN",
+    "step-1-title": "Start a fine-tune in one message",
+    "step-1": "Say what you want; the Agent places the data and writes the run\nCheck its checklist; nothing trains until you confirm",
+    "step-1-note": "Steps A8–A11 (pages {{page:a-prepare-data}}–{{page:a-open-task}}) and B5.",
+    "step-2-label": "2 · FIX AND TUNE",
+    "step-2-title": "Let the Agent fix and tune",
+    "step-2": "Read the training curves\nA failed run: the AI reads the log and returns a fixed checklist\nThe Agent tries two learning rates on its own (RSI)",
+    "step-2-note": "Steps A12, A13 and A15.",
+    "step-3-label": "3 · EVALUATE",
+    "step-3-title": "Know what it saves",
+    "step-3": "Evaluate on 300 questions it never saw\nRead accuracy, cost, savings and AUC",
+    "step-3-note": "Step A14, B6, and the results from page {{page:results}}.",
+    "footnote": "Both paths teach the same thing. Path A adds the curves and the RSI step; path B ends with a quick evaluation on 50 questions."
+  },
+  "speaker_notes": "What you will be able to do at the end, so you know what to look for on the way. First, start a fine-tune by describing it: the Agent finds and registers the data, writes the configuration and answers with a checklist; you check it, and nothing trains until you press Confirm. Second, keep a run healthy: read the loss curves, let the AI explain a failed run and hand back a fixed checklist, and let the Agent tune the learning rate over two rounds by itself, each round deciding from the last one's curves; the reporter of issue 8 asked for this to show RSI, recursive self-improvement, the theme of the workshop. Third, judge the result: evaluate on 300 questions the model never saw and read whether it saves money without losing accuracy. The recap page at the end ticks these off again.",
+  "images": {
+    "logo": "prismshadow-violet.png"
+  }
+}

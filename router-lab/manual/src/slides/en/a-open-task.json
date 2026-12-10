@@ -3,13 +3,11 @@
   "copy": {
     "do-label": "DO THIS",
     "see-label": "YOU SHOULD SEE",
-    "check-label": "IF NOT",
     "headline": "A11 · Open the task from the link",
     "do": "Click Started training router-base-1\nTasks, beside New run, lists every run",
-    "see": "Running, then Done in about 10 minutes; the loss falls from about 1.3 to under 0.2.",
-    "check": "Waiting for GPU 0: another run holds it; yours starts when it is free."
+    "see": "Running, then Done in about 6 minutes; the loss falls from about 1.3 to under 0.2."
   },
-  "speaker_notes": "Step A11. The link opens the run's task page in the workbench: its status, progress and latest loss, with its configuration, results and log in the tabs below. The link is the task's address in the app, so you can also copy it and open it later. Tasks lists every run, whether you started it here or the Agent started it from a chat, and queues runs on the same GPU instead of letting them fight over memory. The curves fill in while it runs: the screenshot is our router-base-1 two minutes in, at step 23 of 150. It finished after about 10 minutes on one RTX 5090 (8 minutes 49 seconds of training), its training loss down from 1.3 to 0.13 and its best validation loss 0.168; a second identical run took about 8. A run keeps going if you close the app; it lives in a Docker container.",
+  "speaker_notes": "Step A11. The link opens the run's task page in the workbench: its status, progress and latest loss, with its configuration, results and log in the tabs below. The link is the task's address in the app, so you can also copy it and open it later. Tasks lists every run, whether you started it here or the Agent started it from a chat, and queues runs on the same GPU instead of letting them fight over memory. The first run of a new machine first downloads the model, 1.7 GB, while the status says what it is doing. The curves fill in while it runs: the screenshot is our router-base-1 at step 143 of 150, 14 seconds before the end. It finished after 6 minutes on one RTX 5090 (5 minutes 8 seconds of training; the model was already downloaded), its training loss down to 0.13 and its best validation loss 0.1664. A run keeps going if you close the app; it lives in a Docker container.",
   "images": {
     "logo": "prismshadow-violet.png",
     "shot": "a-task-en.png"
