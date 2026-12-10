@@ -9,7 +9,6 @@ import os
 import re
 import shutil
 import struct
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -18,6 +17,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 from lxml import etree as ET
 
 from localization import apply_translation, localize
+from office_pdf import export_pdf
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
@@ -362,19 +362,13 @@ def render(out_dir, pptx_only, office, language="en"):
                 raise SystemExit(
                     "Install LibreOffice or pass --office /path/to/soffice."
                 )
-            subprocess.run(
-                [
-                    binary,
-                    "-env:UserInstallation=" + (tmp / "profile").resolve().as_uri(),
-                    "--headless",
-                    "--convert-to",
-                    "pdf",
-                    "--outdir",
-                    str(tmp / "pdf"),
-                    str(ppt),
-                ],
-                check=True,
-                env=office_environment(tmp),
+            (tmp / "pdf").mkdir()
+            export_pdf(
+                binary,
+                ppt,
+                tmp / "pdf" / (stem + ".pdf"),
+                tmp / "profile",
+                office_environment(tmp),
             )
             reader = PdfReader(BytesIO((tmp / "pdf" / (stem + ".pdf")).read_bytes()))
             if len(reader.pages) != total:

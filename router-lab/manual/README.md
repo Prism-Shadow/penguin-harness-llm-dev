@@ -20,7 +20,10 @@ make preview   # every PDF page as a PNG under dist/
 ```
 
 The PDF needs LibreOffice (`soffice` on `PATH`, or `make build OFFICE=/path/to/soffice`) and the
-fonts named in `src/theme/fonts.json`: Inter, Noto Sans CJK SC and JetBrains Mono. The words live
+fonts named in `src/theme/fonts.json`: Inter, Noto Sans CJK SC and JetBrains Mono. It also needs
+LibreOffice's Python (`python3-uno` on Debian and Ubuntu; bundled on macOS and Windows), which
+turns off LibreOffice's automatic gap between Latin text and full-width punctuation in the
+Chinese PDF. The words live
 in `src/deck.json` (chapters and order) and `src/slides/en/*.json`, with the Chinese text in
 `src/slides/zh-CN/`; the pictures in `assets/`; the slide designs in `src/layouts/`. The four
 page images in `docs/` come from `make preview`; copy them again after a visible change.
@@ -89,7 +92,9 @@ PenguinHarness 桌面端及其 LlamaFactory 工作台（路径 A），显卡可�
 
 构建方法见上面的命令：`make test` 检查源文件，`make build` 在 `dist/` 下生成两种语言的
 PPTX 和 PDF，`make preview` 把 PDF 的每一页转成 PNG。生成 PDF 需要 LibreOffice，以及
-`src/theme/fonts.json` 中列出的字体（Inter、Noto Sans CJK SC 和 JetBrains Mono）。文字在
+`src/theme/fonts.json` 中列出的字体（Inter、Noto Sans CJK SC 和 JetBrains Mono）；还需要
+LibreOffice 的 Python（Debian 和 Ubuntu 上是 `python3-uno`，macOS 和 Windows 版自带），用来
+关掉 LibreOffice 在西文和全角标点之间自动加的空隙。文字在
 `src/deck.json` 和 `src/slides/` 下，图片在 `assets/` 下，版式在 `src/layouts/` 下。`docs/` 中的
 四张页面图来自 `make preview`，页面有可见改动时需重新复制。
 
