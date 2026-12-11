@@ -74,6 +74,15 @@ describe("Ascend NPU local runner", () => {
     expect((await st.launch("busy-npu", [1], yaml)).body.run.status).toBe("queued");
   });
 
+  it("accepts only the physical alias of the sole visible NPU", async () => {
+    const st = await new Studio({ machine: new AscendMachine(), env: { ASCEND_RT_VISIBLE_DEVICES: "0" } }).ready();
+    fs.writeFileSync(path.join(st.datasetsDir, "mine.json"), JSON.stringify([{ instruction: "q", input: "", output: "a" }]));
+    const yaml = FORM_YAML.replace("dataset_dir: <builtin>", "dataset_dir: <datasets>").replace("dataset: alpaca_en_demo", "dataset: mine");
+    expect((await st.launch("bad-index", [9], yaml)).status).toBe(400);
+    expect((await st.launch("physical-alias", [3], yaml)).status).toBe(201);
+    expect(st.machine.calls.find((c) => c.cmd === "sh")?.env?.ASCEND_RT_VISIBLE_DEVICES).toBe("0");
+  });
+
   it("does not fall back to a CUDA image on an NPU machine without the CLI", async () => {
     const st = await new Studio({ machine: new AscendMachine(null) }).ready();
     expect((await st.get("/env")).body).toMatchObject({ ready: false, missing: "no_runner", runner: null });

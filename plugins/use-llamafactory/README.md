@@ -105,10 +105,11 @@ selects logical device IDs, not physical card IDs; an existing
 `ASCEND_RT_VISIBLE_DEVICES`, without NVIDIA CUDA allocator settings.
 
 NVIDIA detection and Docker launches are unchanged. Ascend Docker launches are
-not supported by this change. Device detection does not validate the underlying
+not supported by this change. A single visible NPU also accepts its actual physical
+card ID as an alias; arbitrary or ambiguous IDs are rejected. Device detection does not validate the underlying
 driver or guarantee that PyTorch can initialize it; test the vendor runtime
-separately. Router-lab's standalone evaluation script is outside this plugin
-and still requires its own NPU adaptation.
+separately. Router-lab's standalone B6 evaluation also has a local Ascend route, using the
+same logical device selection and a runtime probe.
 
 ## The work folder
 

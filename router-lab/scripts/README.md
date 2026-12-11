@@ -192,3 +192,14 @@ uv run --project router-lab pytest
 
 The tests use local HTTP fakes for the providers, the router model and the upstream, and a fake row
 loader for the Hub; no test calls a real service.
+
+
+### Ascend NPU (B6 evaluation)
+
+On a machine with no NVIDIA GPU and a mapped Ascend NPU, `04_evaluate.sh`
+uses the local LlamaFactory Python environment instead of Docker. Set
+`GPU` to the visible logical NPU ID (e.g. `GPU=0` on a single-card container).
+A working CANN/PyTorch/torch_npu stack and `llamafactory-cli` on PATH are
+required. The command checks an actual NPU tensor operation before scoring
+and does not silently fall back to CPU. The NVIDIA Docker route remains
+unchanged. The standalone training and serving scripts still use Docker.

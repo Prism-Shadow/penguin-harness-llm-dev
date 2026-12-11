@@ -185,6 +185,7 @@ export interface Problem {
 export interface GpuInfo {
   index: number;
   backend?: "npu";
+  physicalIndex?: number;
   name: string;
   memoryUsedMiB: number;
   memoryTotalMiB: number;

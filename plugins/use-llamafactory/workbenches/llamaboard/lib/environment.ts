@@ -103,7 +103,7 @@ export class Environment {
       const run = holders.get(g.index) ?? null;
       return {
         index: g.index,
-        ...(g.backend ? { backend: g.backend } : {}),
+        ...(g.backend ? { backend: g.backend, physicalIndex: g.physicalIndex } : {}),
         name: g.name,
         memoryUsedMiB: g.memoryUsedMiB,
         memoryTotalMiB: g.memoryTotalMiB,

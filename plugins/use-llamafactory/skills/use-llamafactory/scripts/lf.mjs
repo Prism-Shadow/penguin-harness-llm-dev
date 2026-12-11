@@ -235,7 +235,7 @@ async function launch(file, args) {
     const run = json.run;
     const where = json.link ? `: ${json.link}` : " (open it in the LlamaFactory tab's task list)";
     console.log(`Started ${run.name}${where}`);
-    console.log(`${run.status} on GPU ${gpus.join(", ")}`);
+    console.log(`${run.status} on GPU ${(run.launch?.gpus ?? gpus).join(", ")}`);
     return 0;
   }
   console.error(`Not started: ${json?.error?.message ?? `HTTP ${status}`}`);

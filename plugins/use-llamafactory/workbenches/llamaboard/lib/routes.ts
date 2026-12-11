@@ -142,11 +142,16 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
   }
 
   /** Checks a launch the way POST /runs does; the problems, and the text to save when there are none. */
-  async function checkLaunch(name: string, yaml: string, gpus: number[], forLaunch: boolean): Promise<{ problems: Problem[]; saved: string | null; builtin: boolean; values: Map<string, Scalar> }> {
+  async function checkLaunch(name: string, yaml: string, gpus: number[], forLaunch: boolean): Promise<{ problems: Problem[]; saved: string | null; builtin: boolean; values: Map<string, Scalar>; gpus: number[] }> {
     const { runsRoot, datasetsDir } = places();
     const runs = studio.runs();
     const datasets = studio.datasets();
     const env = await environment.report(runner.holders());
+    // Only accept a physical-card alias when there is exactly one visible NPU and
+    // the requested number names that card. Never remap an arbitrary invalid index.
+    if (env.gpus.length === 1 && env.gpus[0]?.backend === "npu" && gpus.length === 1 && gpus[0] === env.gpus[0].physicalIndex) {
+      gpus = [env.gpus[0].index];
+    }
     // While the images are still being checked the demo data is not refused: a launch waits for
     // the check anyway (not_ready), and the form would otherwise flag a dataset that is fine.
     const builtin = env.builtinDatasets || env.missing === "checking_image";
@@ -162,12 +167,12 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
     if (forLaunch && !env.ready) problems.push({ code: "not_ready", value: env.missing ?? undefined });
     const checked = checkConfig(yaml, { runsRoot, run: RUN_NAME.test(name) ? name : "run", datasetsDir, builtin, userDatasets: datasets.names() });
     problems.push(...checked.problems);
-    return { problems, saved: problems.length === 0 ? checked.saved : null, builtin, values: checked.values };
+    return { problems, saved: problems.length === 0 ? checked.saved : null, builtin, values: checked.values, gpus };
   }
 
   /** Checks, writes and starts a run: the one way a run starts, for POST /runs and a confirmed checklist. */
   async function startRun(name: string, yaml: string, gpus: number[]): Promise<Response> {
-    const { problems, saved, values } = await checkLaunch(name, yaml, gpus, true);
+    const { problems, saved, values, gpus: selectedGpus } = await checkLaunch(name, yaml, gpus, true);
     if (problems.length > 0 || saved === null) return fail(400, "config_refused", "The run was not started: see problems.", { problems });
     const usedDatasets = ["dataset", "eval_dataset"].flatMap((key) => {
       const v = values.get(key);
@@ -175,7 +180,7 @@ export function createApi(studio: Studio): { handle(req: Request): Promise<Respo
     });
     studio.datasets().ensureRegistered(usedDatasets);
     try {
-      await runner.launch(name, saved, gpus);
+      await runner.launch(name, saved, selectedGpus);
     } catch (error) {
       if (error instanceof RunExists) return fail(409, "run_exists", `A run named ${name} already exists.`, { problems: [{ code: "run_exists", value: name }] });
       throw error;

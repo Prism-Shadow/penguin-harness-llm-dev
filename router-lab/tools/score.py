@@ -132,6 +132,10 @@ class Scorer:
 
     def __init__(self, config: dict[str, Any]) -> None:
         import torch
+        if os.environ.get("ROUTER_LAB_BACKEND") == "npu":
+            import torch_npu  # noqa: F401 — registers torch.npu
+            if not torch.npu.is_available():
+                raise RuntimeError("Ascend NPU runtime unavailable")
         from llamafactory.data import get_template_and_fix_tokenizer
         from llamafactory.hparams import get_infer_args
         from llamafactory.model import load_model, load_tokenizer
@@ -156,7 +160,10 @@ class Scorer:
         self.template = get_template_and_fix_tokenizer(self.tokenizer, data_args)
         self.model = load_model(self.tokenizer, model_args, finetuning_args, is_trainable=False)
         self.model.eval()
-        if next(self.model.parameters()).device.type == "cpu" and torch.cuda.is_available():
+        if os.environ.get("ROUTER_LAB_BACKEND") == "npu":
+            if next(self.model.parameters()).device.type != "npu":
+                self.model.to("npu")
+        elif next(self.model.parameters()).device.type == "cpu" and torch.cuda.is_available():
             self.model.to("cuda")
         self.device = next(self.model.parameters()).device
         self.end_id = self.tokenizer.convert_tokens_to_ids(self.template.stop_words[0]) if self.template.stop_words else self.tokenizer.eos_token_id
@@ -348,7 +355,10 @@ def select(config: dict[str, Any]) -> None:
             record["checkpoints"].append({"step": step, "val_auc": value, "eval_loss": losses.get(step)})
             print(f"checkpoint {step}: validation AUC {value}, validation loss {losses.get(step)}", flush=True)
             del scorer
-            torch.cuda.empty_cache()
+            if os.environ.get("ROUTER_LAB_BACKEND") == "npu":
+                torch.npu.empty_cache()
+            else:
+                torch.cuda.empty_cache()
         kept = choose(record["checkpoints"])
         if kept is not None:
             source = dict(candidates)[kept["step"]]

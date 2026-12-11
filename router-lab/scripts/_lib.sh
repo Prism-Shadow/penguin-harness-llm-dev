@@ -36,3 +36,19 @@ in_image() { # <run dir> <job dir> <command> [extra docker args...]
     -v "$HF_HOME:/hf" -v "$run:/work/run" -v "$job:/work/job" "$@" \
     --entrypoint /bin/sh "$IMAGE" -c "$cmd"
 }
+
+# NVIDIA has priority on mixed hosts, as in the workbench.
+use_npu() {
+  local nvidia
+  command -v npu-smi >/dev/null || return 1
+  nvidia="$(nvidia-smi --query-gpu=index --format=csv,noheader 2>/dev/null || true)"
+  ! grep -Eq '^[[:space:]]*[0-9]+[[:space:]]*$' <<< "$nvidia"
+}
+
+in_npu_evaluate() { # <run dir> <job dir> <output dir> <config name>
+  local cli python
+  cli="$(command -v llamafactory-cli)" || { echo "Ascend evaluation requires local llamafactory-cli" >&2; return 1; }
+  python="$(dirname "$cli")/python3"
+  [ -x "$python" ] || python="$(command -v python3)"
+  HF_HOME="$HF_HOME" "$python" "$PROJECT/tools/npu_eval.py" "$1" "$2" "$3" "$4" "$GPU"
+}

@@ -19,8 +19,12 @@ WORK="${3:-$(work_dir "$NAME")}"
 if [ ! -d "$WORK/run" ]; then rl repro prepare --project "$PROJECT" --config "$CFG" --work "$WORK" --test-set "$TEST_SET" >/dev/null; fi
 # The checkpoints are mounted over this directory; made here, it is ours, not root's (Docker would make it).
 mkdir -p "$WORK/run/checkpoints/$NAME"
-in_image "$WORK/run" "$WORK/job" \
-  "python /work/job/score.py select --config /work/job/select.json && python /work/job/score.py predict --config /work/job/score.json" \
-  -v "$OUT:/work/run/checkpoints/$NAME"
+if use_npu; then
+  in_npu_evaluate "$WORK/run" "$WORK/job" "$OUT" "$NAME"
+else
+  in_image "$WORK/run" "$WORK/job" \
+    "python /work/job/score.py select --config /work/job/select.json && python /work/job/score.py predict --config /work/job/score.json" \
+    -v "$OUT:/work/run/checkpoints/$NAME"
+fi
 rl repro collect --project "$PROJECT" --config "$CFG" --work "$WORK" --test-set "$TEST_SET" >/dev/null
 rl repro report --project "$PROJECT" --config "$CFG" --work "$WORK" --checkpoint "$OUT" --test-set "$TEST_SET" | tail -n 1

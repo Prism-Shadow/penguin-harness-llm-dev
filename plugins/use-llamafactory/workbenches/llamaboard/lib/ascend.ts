@@ -53,7 +53,7 @@ export function parseAscendDevices(info: string, mapping: string, visible?: stri
     const mem = /(\d+)\s*\/\s*(\d+)\s*$/.exec(fields.at(-1) ?? "");
     if (index === undefined || (allowed !== null && !allowed.has(index)) || !mem || Number(mem[2]) === 0) continue;
     devices.set(key, {
-      index, uuid: "ascend-" + key, name: "Ascend " + name, backend: "npu",
+      index, physicalIndex: Number(card), uuid: "ascend-" + key, name: "Ascend " + name, backend: "npu",
       computeCapability: null, memoryUsedMiB: Number(mem[1]), memoryTotalMiB: Number(mem[2]), processes: 0,
     });
   }

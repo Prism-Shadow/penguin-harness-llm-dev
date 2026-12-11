@@ -13,6 +13,7 @@ export const RUN_LABEL = "penguin.llamafactory.run";
 export interface Gpu {
   index: number;
   backend?: "npu";
+  physicalIndex?: number;
   uuid: string;
   name: string;
   computeCapability: string | null;
