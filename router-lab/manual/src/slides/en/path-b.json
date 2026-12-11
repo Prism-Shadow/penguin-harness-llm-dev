@@ -8,6 +8,6 @@
   },
   "speaker_notes": "Path B, the command line. Every command on the next pages ran for real on a Linux server with two RTX 5090 cards, over SSH, in December 2026, with PenguinHarness 0.2.22 and use-llamafactory 0.4.0; the install on B3 was run again with 0.5.0, the current release, which only adds Ascend NPU support, so on NVIDIA GPUs the other steps are the same. The output is shown as the terminal printed it, shortened where marked with an ellipsis; the key is masked, and the install and data folders are shown as their defaults. Each line above says how long its part took us. The path ends with an evaluation on 50 of the 300 test questions to keep it short; the Agent's two turns cost CNY 0.23 in DeepSeek tokens, and training and evaluation make no paid calls.",
   "images": {
-    "logo": "prismshadow-white.png"
+    "logo": "penguinharness-logo-on-dark.png"
   }
 }

@@ -19,6 +19,6 @@
   },
   "speaker_notes": "What you will be able to do at the end, so you know what to look for on the way. First, start a fine-tune by describing it: the Agent finds and registers the data, writes the configuration and answers with a checklist; you check it, and nothing trains until you press Confirm. Second, keep a run healthy: read the loss curves, let the AI explain a failed run and hand back a fixed checklist, and let the Agent tune the learning rate over two rounds by itself, each round deciding from the last one's curves; the reporter of issue 8 asked for this to show RSI, recursive self-improvement, the theme of the workshop. Third, judge the result: evaluate on 300 questions the model never saw and read whether it saves money without losing accuracy. The recap page at the end ticks these off again.",
   "images": {
-    "logo": "prismshadow-violet.png"
+    "logo": "penguinharness-logo-on-light.png"
   }
 }

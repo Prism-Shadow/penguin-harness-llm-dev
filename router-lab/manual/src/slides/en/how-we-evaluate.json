@@ -19,6 +19,6 @@
   },
   "speaker_notes": "What is evaluated, and how the threshold is chosen. The data is ready in the repository: every question was answered three times by hy4-flash, and its label is the share of wrong answers, 0, 0.33, 0.67 or 1; labelling cost CNY 81.56 once and you do not repeat it. Training on the 800 training questions teaches the small model to give that score. On the 200 validation questions the evaluation tries every distinct score as the threshold and keeps the cheapest one whose accuracy is at most 1 point below always using hy4; it also keeps the checkpoint with the best validation AUC. Only then are the 300 test questions routed, once, at that threshold, giving five numbers: accuracy, cost, savings against always hy4, the share sent to hy4, and AUC. Evaluating does run a model: your fine-tuned small model scores the validation and test questions on the GPU. What it does not call again are hy4 and hy4-flash: their answers to every question were recorded when the data was made, so the evaluation replays them, and it costs nothing. For s-lora16 the threshold came out at 0.192.",
   "images": {
-    "logo": "prismshadow-violet.png"
+    "logo": "penguinharness-logo-on-light.png"
   }
 }

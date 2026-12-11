@@ -11,6 +11,6 @@
   },
   "speaker_notes": "Step B2. One command stores the model and its key in the project's configuration; the list shows only the last four characters of the key. The server is the part that does the work: it runs the Agent and starts the training containers. Keep it running in a second window or a tmux pane, so it survives when your SSH session drops. It answered within a second. Network settings such as HF_ENDPOINT are read when the server starts, so set them before this command.",
   "images": {
-    "logo": "prismshadow-violet.png"
+    "logo": "penguinharness-logo-on-light.png"
   }
 }

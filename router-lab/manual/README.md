@@ -1,4 +1,4 @@
-# Router Lab: a lab manual (v1.3.2)
+# Router Lab: a lab manual (v1.3.3)
 
 A step-by-step slide deck, in English and Chinese, for training Router Lab's router yourself: a
 small model that judges how hard a question is and picks the model to answer it. You fine-tune
@@ -25,7 +25,11 @@ LibreOffice's Python (`python3-uno` on Debian and Ubuntu; bundled on macOS and W
 turns off LibreOffice's automatic gap between Latin text and full-width punctuation in the
 Chinese PDF. The words live
 in `src/deck.json` (chapters and order) and `src/slides/en/*.json`, with the Chinese text in
-`src/slides/zh-CN/`; the pictures in `assets/`; the slide designs in `src/layouts/`. The four
+`src/slides/zh-CN/`; the pictures in `assets/`; the slide designs in `src/layouts/`. The
+PenguinHarness logo comes from the PenguinHarness media kit (`media-kit/logo/` in
+Prism-Shadow/penguin-harness): `assets/penguinharness-logo-on-{light,dark}.svg` are its files, the
+PNGs beside them its 2400-pixel PNGs with the colour under transparent pixels filled in, so the
+PDF's JPEG compression leaves no dark rim. Light is for white pages, dark for dark ones. The four
 page images in `docs/` come from `make preview`; copy them again after a visible change.
 
 ## Copy and paste
@@ -81,7 +85,7 @@ Now evaluate this run on router-lab's 50-question smoke set: TEST_SET=router_tes
 
 ## 中文
 
-一份中英双语的分步实验幻灯片（1.3.2 版），带你亲手训练 Router Lab 里那个「判断题目难不难、自动选模型的
+一份中英双语的分步实验幻灯片（1.3.3 版），带你亲手训练 Router Lab 里那个「判断题目难不难、自动选模型的
 小模型」：用 LlamaFactory 微调 Qwen3.5-0.8B，再评估它能省下多少费用。手册包含两条完整路径：
 PenguinHarness 桌面端及其 LlamaFactory 工作台（路径 A），显卡可以在你的电脑上，也可以在通过「机器」
 连接的远程服务器上；或通过 SSH 只用命令行（路径 B），最后在 50 道测试题上快速评估。每页只讲一步；
@@ -95,7 +99,10 @@ PPTX 和 PDF，`make preview` 把 PDF 的每一页转成 PNG。生成 PDF 需要
 `src/theme/fonts.json` 中列出的字体（Inter、Noto Sans CJK SC 和 JetBrains Mono）；还需要
 LibreOffice 的 Python（Debian 和 Ubuntu 上是 `python3-uno`，macOS 和 Windows 版自带），用来
 关掉 LibreOffice 在西文和全角标点之间自动加的空隙。文字在
-`src/deck.json` 和 `src/slides/` 下，图片在 `assets/` 下，版式在 `src/layouts/` 下。`docs/` 中的
+`src/deck.json` 和 `src/slides/` 下，图片在 `assets/` 下，版式在 `src/layouts/` 下。PenguinHarness
+标志取自 PenguinHarness 媒体素材包（Prism-Shadow/penguin-harness 的 `media-kit/logo/`）：
+`assets/penguinharness-logo-on-{light,dark}.svg` 即素材包原文件，同名 PNG 是其 2400 像素 PNG，
+只把透明像素下的颜色补齐，免得 PDF 的 JPEG 压缩在边缘留下暗边。light 用于白色页面，dark 用于深色页面。`docs/` 中的
 四张页面图来自 `make preview`，页面有可见改动时需重新复制。
 
 ### 复制粘贴

@@ -9,7 +9,7 @@
   },
   "speaker_notes": "Step A6. The plugin adds the LlamaFactory workbench and the use-llamafactory Skill, and it has to be on the GPU server, where the training runs. First, on your own computer, download penguinharness-use-llamafactory-0.5.0.tgz from the Releases page of github.com/Prism-Shadow/penguin-harness-llm-dev. On the Plugins page, open the ··· menu at the top right and choose to show plugins from my-gpu-server: what you import now goes into that server's plugin library. Import plugin, File tab, pick the file: it is sent from this computer, so the server needs no access to GitHub, which helps on networks in mainland China. Then find LlamaFactory in the list, click Install, click Change beside Install to and pick LlamaFactory Lab, and Install: in our run it was ready in seconds, with no AI cost. Open takes you straight to the workbench of the next step. The Link tab works too, with the Release link, if the server can reach GitHub. On the server's command line the same is penguin plugin install ./penguinharness-use-llamafactory-0.5.0.tgz, then penguin agent plugin add use-llamafactory --agent-id lf_lab. The screenshot was taken on 0.4.0; with 0.5.0 the dialog is the same and shows v0.5.0.",
   "images": {
-    "logo": "prismshadow-violet.png",
+    "logo": "penguinharness-logo-on-light.png",
     "shot": "a-machine-plugin-en.png"
   }
 }

@@ -11,6 +11,6 @@
   },
   "speaker_notes": "Step B5, the heart of path B: you describe the run in plain words and the Agent does the work with its LlamaFactory Skill. It first spends about a minute reading the recipe, checking the machine and the data; several check commands in a row are normal. Then it writes the configuration, starts LlamaFactory in Docker on the GPU you name and follows the run to the end. To keep the check short we asked for 30 steps and GPU 1, since GPU 0 was busy: two minutes from launch to done on one RTX 5090, 32 tool calls, 3 minutes and CNY 0.18 for the turn. For the real result, ask for router-lab's s-lora16 recipe unchanged: 150 steps, about 4 to 6 minutes of training on one RTX 5090 once the model is downloaded. You may write in Chinese; add a line asking for answers in Chinese, or the Agent may reply in English. The run keeps training if the chat or SSH closes: penguin session ls lists your conversations and penguin chat --resume picks one up again.",
   "images": {
-    "logo": "prismshadow-violet.png"
+    "logo": "penguinharness-logo-on-light.png"
   }
 }

@@ -19,6 +19,6 @@
   },
   "speaker_notes": "A recap before the reference pages. You started a fine-tune by describing it, checked the checklist and confirmed it; you watched the curves, let the AI explain a failed run and give back a fixed checklist; you let the Agent try two learning rates on its own; and you evaluated the small model on 300 questions it had never seen, reading accuracy, cost and savings. To take this to your own data, the recipe is the same: collect your questions, answer each one three times with the cheap model, label each question with the share of wrong answers, split them into training, validation and test sets, and train and evaluate exactly as here; router-lab's README describes how its data was made. When you are done, free the disk: delete the runs you no longer need from Tasks, and remove the LlamaFactory Docker image if you will not train again. Uninstalling the plugin keeps your runs and datasets unless you tick the box that deletes them.",
   "images": {
-    "logo": "prismshadow-violet.png"
+    "logo": "penguinharness-logo-on-light.png"
   }
 }

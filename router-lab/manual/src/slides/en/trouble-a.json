@@ -7,7 +7,7 @@
   },
   "speaker_notes": "The most common problems on path A, with the hints that used to sit on each step page. Most of them are about the machine, not the app: the GPU driver, Docker and its NVIDIA toolkit, the SSH connection to a remote server, and network access to Hugging Face and GitHub. The workbench's machine check under the message box tells you which one is missing. If the window stays blank for more than a minute at the first start, restart the app. A server that never connects is almost always ssh: try ssh with that user, host and port in a terminal on this computer; it must log in without asking for a password, so load a key that has a passphrase with ssh-add. A plugin fetched from a GitHub link fails when the server cannot reach GitHub; importing the downloaded file, as in step A6, avoids that. If Confirm stays off, a row of the checklist says what is wrong. If the GPU is busy, your run waits in the queue; free the GPU or pick another one and retrain. A run that stays at Starting is usually the model download: the workbench reads HF_ENDPOINT from ~/.env on the GPU server only when PenguinHarness starts there, so after editing the file, open Machines and click Restart server on my-gpu-server. A run that runs out of GPU memory on a 16 GB card fits at batch size 1 with gradient accumulation 16: it peaks at about 9.7 GB and takes about twice as long. use-llamafactory 0.4.0 no longer passes a socks all_proxy into the training container; on older versions that broke the run. Pulling the Docker image on a fresh server in mainland China may also need a registry mirror; we did not test that.",
   "images": {
-    "logo": "prismshadow-violet.png"
+    "logo": "penguinharness-logo-on-light.png"
   },
   "tables": {
     "table": [

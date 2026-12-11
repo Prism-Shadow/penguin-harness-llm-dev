@@ -8,6 +8,6 @@
   },
   "speaker_notes": "Path A, the desktop app: fifteen short steps, one per page, and one optional step; each line above says how long its part took us, downloads aside. You click only what you must: installing the app, the first start, the AI key, connecting the GPU server, adding the plugin, and confirming the run checklist the Agent prepares. Placing the datasets, configuring the run, preparing the environment, evaluating and tuning are requests to the Agent, and each page shows the words to type. The screenshots come from PenguinHarness 0.2.22 with use-llamafactory 0.4.0; on 0.5.0, the current release, they look the same apart from the version number, and the desktop app shows the same screens as the Web App in a browser.",
   "images": {
-    "logo": "prismshadow-white.png"
+    "logo": "penguinharness-logo-on-dark.png"
   }
 }

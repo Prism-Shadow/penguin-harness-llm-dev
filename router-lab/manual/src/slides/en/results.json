@@ -13,7 +13,7 @@
   },
   "speaker_notes": "How to read the results. On the 200 validation questions, s-lora16's threshold came out at 0.192: the cheapest that kept validation accuracy within a point of always using hy4. Applied once to the 300 test questions, it sends 70.7 percent of them to hy4 and the rest to hy4-flash. Accuracy is 70.7 percent against 72.3 for always hy4, and the bill is CNY 12.20 instead of 14.76, 17.4 percent less. Always using the cheap model costs almost nothing but loses 11.7 points. s-lora16 is the recipe this manual trains: LoRA rank 16, learning rate 1e-4, 3 epochs. The full fine-tune base-1, the same recipe with every weight trained, is shown for comparison: on this test set it answers four more questions correctly and saves 20.1 percent. The best of the fourteen-run sweep, chosen on validation AUC, is also a LoRA run. The oracle and the ceiling are not real routers; they show how much room is left: a small model that ranked difficulty perfectly would save more than half. AUC, 0.711 for s-lora16, measures how well the scores rank hard above easy questions.",
   "images": {
-    "logo": "prismshadow-violet.png"
+    "logo": "penguinharness-logo-on-light.png"
   },
   "tables": {
     "table": [

@@ -9,7 +9,7 @@
   },
   "speaker_notes": "An optional step, and a good habit. Everything the workbench keeps, its runs, datasets and the AI's drafts, lives in one work folder on the machine it runs on: with a remote Agent, on the GPU server. A LoRA run writes about 1 GB with its checkpoints, and a full fine-tune about 3 GB, so you may want a larger disk. Click the gear, type a folder, and the workbench checks it as you type, on the machine itself: an absolute path with no links, created if it does not exist yet; a folder outside your home folder needs the tick. Changing folders moves nothing: earlier runs stay in their folder, the settings list the folders used before, and switching back shows those runs again. You can change it only while no run is queued or running and the AI is not working.",
   "images": {
-    "logo": "prismshadow-violet.png",
+    "logo": "penguinharness-logo-on-light.png",
     "shot": "a-work-folder-en.png"
   }
 }

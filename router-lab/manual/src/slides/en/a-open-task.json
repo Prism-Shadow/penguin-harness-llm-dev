@@ -9,7 +9,7 @@
   },
   "speaker_notes": "Step A11. The link opens the run's task page in the workbench: its status, progress and latest loss, with its configuration, results and log in the tabs below. The link is the task's address in the app, so you can also copy it and open it later. Tasks lists every run, whether you started it here or the Agent started it from a chat, and queues runs on the same GPU instead of letting them fight over memory. The first run of a new machine first downloads the model, 1.7 GB, while the status says what it is doing. The curves fill in while it runs: the screenshot is our router-lora-1 at step 22 of 150, with about six and a half minutes to go. It finished after 7 minutes on one RTX 5090 (6 minutes of training; the model was already downloaded), its training loss down to 0.12 and its best validation loss 0.1647. On the workbench of use-llamafactory 0.4.0 the recipe trains at about 14.6 GB of GPU memory and peaks at 16.7 GB on its longest batches, around step 45, not during validation. On a 16 GB card, set batch size 1 and gradient accumulation 16 in the checklist: the effective batch stays 16, the peak drops to about 9.7 GB, and training takes about twice as long, 10 and a half minutes instead of about 5 and a half in our test. A run keeps going if you close the app; it lives in a Docker container.",
   "images": {
-    "logo": "prismshadow-violet.png",
+    "logo": "penguinharness-logo-on-light.png",
     "shot": "a-task-en.png"
   }
 }

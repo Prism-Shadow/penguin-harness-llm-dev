@@ -9,7 +9,7 @@
   },
   "speaker_notes": "Step A2. The first start takes a few seconds while the app sets up its local data folder and server. There is nothing to register: the desktop app opens signed in. It first asks you to connect a model provider, because no chat model has a key yet. TokenDance and Penguin Go are wallets that cover many models; this manual uses a DeepSeek key, so click Add an API key, which opens the Models page for the next step. Later skips it for now. If the window stays blank for more than a minute, quit the app and start it again. This screenshot is the real desktop app on Linux; the later ones come from the same version in a browser, which shows the same screens.",
   "images": {
-    "logo": "prismshadow-violet.png",
+    "logo": "penguinharness-logo-on-light.png",
     "shot": "a-first-start-en.png"
   }
 }
