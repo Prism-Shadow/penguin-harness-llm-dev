@@ -7,7 +7,7 @@
     "do": "Agents → Create manually\nLocation my-gpu-server\nName LlamaFactory Lab, id lf_lab; Create",
     "see": "The new Agent, located on my-gpu-server."
   },
-  "speaker_notes": "Step A5. An Agent is an AI assistant with its own tools and instructions; make one for this lab. Location decides where it works and keeps its files: pick the GPU server, or this computer if the GPU is here. If the server is not in the list yet, wait until step A4 shows Running. The id cannot change after creation and takes lowercase letters, digits and underscores; the name can change later. Leave Plugins empty: the server's plugin library does not have use-llamafactory yet; the next step adds it.",
+  "speaker_notes": "Step A5. An Agent is an AI assistant with its own tools and instructions; make one for this lab. Location decides where it works and keeps its files: pick the GPU server, or this computer if the GPU is here. If the server is not in the list yet, wait until step A4 shows Running. The id cannot change after creation and takes lowercase letters, digits and underscores; the name can change later. Leave Plugins empty: the server's plugin library does not have use-llamafactory yet, and in the next step the Agent installs it on itself. The server's own default Agent could do the same, as the one-paste prompt in the repository's README does; a separate Agent keeps this lab's plugin, chats and runs apart.",
   "images": {
     "logo": "penguinharness-logo-on-light.png",
     "shot": "a-machine-agent-en.png"
