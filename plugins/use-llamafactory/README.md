@@ -251,8 +251,9 @@ through Machines has its own Node and no `node` on PATH; the Skill tells the Age
 does not reach GitHub, attach the file rather than pasting a link, and put `HF_ENDPOINT` (a Hugging
 Face mirror) in the server's `~/.env` so runs download the model from it.
 
-The computer needs NVIDIA GPUs and either `llamafactory-cli` or Docker with the NVIDIA runtime;
-the environment line on the launch page says what is missing.
+For NVIDIA GPUs, install either `llamafactory-cli` or Docker with the NVIDIA runtime.
+For Ascend, use the local CLI setup described above. The environment line on the launch page
+shows which runner is available.
 
 ## Develop
 

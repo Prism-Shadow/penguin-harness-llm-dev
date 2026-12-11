@@ -37,15 +37,16 @@ export function parseAscendDevices(info, mapping, visible) {
       continue;
     }
     const board = /^(\d+)\s+(.+)$/.exec(fields[0] ?? "");
-    if (board) {
+    // An A3 chip row can start with "Chip Phy-ID"; its next cell is the PCI bus address.
+    if (board && !fields[1]?.includes(":")) {
       card = board[1];
       name = board[2];
       healthy = fields[1] === "OK";
       continue;
     }
-    const chip = fields[0];
-    if (card === null || !healthy || !/^\d+$/.test(chip ?? "")) continue;
-    const key = card + ":" + chip;
+    const chip = /^(\d+)(?:\s+\d+)?$/.exec(fields[0] ?? "");
+    if (card === null || !healthy || !chip) continue;
+    const key = card + ":" + chip[1];
     const index = ids.get(key);
     // HBM is the last field on A2/A3. Do not confuse host memory with HBM.
     const mem = /(\d+)\s*\/\s*(\d+)\s*$/.exec(fields.at(-1) ?? "");

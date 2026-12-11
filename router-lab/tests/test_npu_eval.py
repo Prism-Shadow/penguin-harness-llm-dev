@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -13,6 +14,62 @@ npu = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(npu)
 
 MAPPING = "NPU ID    Chip ID    Chip Logic ID    Chip Name\n5    0    0    Ascend 910B3\n5    1    -    Mcu"
+SCRIPTS = Path(npu.__file__).resolve().parents[1] / "scripts"
+
+
+def executable(path: Path, script: str):
+    path.write_text(script)
+    path.chmod(0o755)
+
+
+@pytest.mark.parametrize(("nvidia", "mapping", "mask", "expected"), [
+    ("0", MAPPING, "0", False),             # NVIDIA takes priority
+    ("", "failure", "0", False),            # tool installed, driver unavailable
+    ("", "No devices", "0", False),
+    ("", MAPPING, "1", False),             # only chip is masked out
+    ("", MAPPING, "0", True),
+])
+def test_choose_b6_backend(tmp_path, nvidia, mapping, mask, expected):
+    executable(tmp_path / "nvidia-smi", '#!/bin/sh\necho "$NVIDIA"\n')
+    executable(tmp_path / "npu-smi", '#!/bin/sh\necho "$MAPPING"\n[ "$MAPPING" != failure ]\n')
+    env = dict(os.environ, PATH=f"{tmp_path}:{os.defpath}", NVIDIA=nvidia, MAPPING=mapping, ASCEND_RT_VISIBLE_DEVICES=mask)
+    result = subprocess.run(["bash", "-c", 'source "$1"; use_npu', "test", SCRIPTS / "_lib.sh"], env=env)
+    assert (result.returncode == 0) == expected
+
+
+def test_concurrent_b6_uses_cli_interpreter_and_serializes_shared_work(tmp_path):
+    # The symlink is on PATH, the entry point and its interpreter are in separate directories.
+    shim = tmp_path / "bin"
+    shim.mkdir()
+    executable(shim / "nvidia-smi", "#!/bin/sh\nexit 1\n")
+    executable(shim / "npu-smi", f"#!/bin/sh\ncat <<'EOF'\n{MAPPING}\nEOF\n")
+    venv = tmp_path / "venv"
+    venv.mkdir()
+    python = venv / "python"
+    executable(python, '#!/bin/sh\necho "$CASE score" >> "$LOG"\nsleep 0.2\n')
+    entry = tmp_path / "entry"
+    executable(entry, f"#!{python}\n")
+    (shim / "llamafactory-cli").symlink_to(entry)
+    executable(shim / "uv", '''#!/bin/sh
+while [ "$1" != repro ]; do shift; done
+echo "$CASE $2" >> "$LOG"
+if [ "$2" = prepare ]; then mkdir -p "$WORK/run"; fi
+''')
+    work, log = tmp_path / "shared work", tmp_path / "events"
+    env = dict(os.environ, PATH=f"{shim}:{os.defpath}", WORK=str(work), LOG=str(log), ASCEND_RT_VISIBLE_DEVICES="0")
+    processes = []
+    for case in ("a", "b"):
+        output = tmp_path / case
+        output.mkdir()
+        processes.append(subprocess.Popen(["bash", SCRIPTS / "04_evaluate.sh", tmp_path / "recipe.yaml", output, work],
+                                          env=dict(env, CASE=case)))
+    for process in processes:
+        assert process.wait(timeout=15) == 0
+    events = log.read_text().splitlines()
+    first = events[0].split()[0]
+    second = "b" if first == "a" else "a"
+    assert events == ([f"{first} {step}" for step in ("prepare", "score", "collect", "report")]
+                      + [f"{second} {step}" for step in ("score", "collect", "report")])
 
 
 def test_select_logical_or_single_physical_alias():
@@ -48,9 +105,9 @@ def test_prepare_local_paths_and_use_npu_without_touching_docker_configs(tmp_pat
         assert kwargs["env"]["ROUTER_LAB_BACKEND"] == "npu"
         assert "CUDA_VISIBLE_DEVICES" not in kwargs["env"]
         assert "PYTORCH_CUDA_ALLOC_CONF" not in kwargs["env"]
-    assert calls[1][0][-3:] == ["select", "--config", str(job / ".npu_select.json")]
+    assert calls[1][0][-3:] == ["select", "--config", "/dev/stdin"]
     assert json.loads((job / "score.json").read_text()) == cfg
-    translated = json.loads((job / ".npu_score.json").read_text())
+    translated = json.loads(calls[2][1]["input"])
     assert translated["model"]["adapter_name_or_path"] == str(output)
     assert translated["predict"][0]["out"] == str(job / "val/scores.jsonl")
     assert translated["unrelated"] == "/work/runner"

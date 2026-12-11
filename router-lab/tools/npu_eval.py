@@ -10,21 +10,28 @@ import sys
 from pathlib import Path
 
 
-def select_device(mapping: str, requested: str, visible: str | None) -> str:
+def visible_devices(mapping: str, visible: str | None) -> list[tuple[str, str]]:
     lines = mapping.replace("Chip Logic-ID", "Chip Logic ID").splitlines()
     header = next((i for i, line in enumerate(lines) if "NPU ID" in line and "Chip Logic ID" in line), None)
     if header is None:
-        raise ValueError("npu-smi did not report logical device IDs")
+        return []
     columns = re.split(r"\s{2,}", lines[header].strip())
-    card_col, logic_col = columns.index("NPU ID"), columns.index("Chip Logic ID")
+    if not {"NPU ID", "Chip ID", "Chip Logic ID"}.issubset(columns):
+        return []
+    card_col, chip_col, logic_col = (columns.index(col) for col in ("NPU ID", "Chip ID", "Chip Logic ID"))
     devices = []
     for line in lines[header + 1:]:
         fields = line.split()
-        if len(fields) > max(card_col, logic_col) and fields[card_col].isdigit() and fields[logic_col].isdigit():
+        if len(fields) > max(card_col, chip_col, logic_col) and all(fields[i].isdigit() for i in (card_col, chip_col, logic_col)):
             devices.append((fields[card_col], fields[logic_col]))
     if visible is not None:
         allowed = {v.strip() for v in visible.split(",")}
         devices = [(card, logical) for card, logical in devices if logical in allowed]
+    return devices
+
+
+def select_device(mapping: str, requested: str, visible: str | None) -> str:
+    devices = visible_devices(mapping, visible)
     if any(logical == requested for _, logical in devices):
         return requested
     if len(devices) == 1 and devices[0][0] == requested:
@@ -64,10 +71,12 @@ def run(run_dir: Path, job: Path, output: Path, name: str, requested: str) -> No
         ("/work/job", str(job.resolve())),
     ]
     for action, config in (("select", "select.json"), ("predict", "score.json")):
-        local = job / (".npu_" + config)
-        local.write_text(json.dumps(translate(json.loads((job / config).read_text()), mounts), indent=2) + "\n")
-        subprocess.run([sys.executable, str(Path(__file__).with_name("score.py")), action, "--config", str(local)], env=env, check=True)
+        local = translate(json.loads((job / config).read_text()), mounts)
+        subprocess.run([sys.executable, str(Path(__file__).with_name("score.py")), action, "--config", "/dev/stdin"],
+                       input=json.dumps(local), text=True, env=env, check=True)
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--detect"]:
+        sys.exit(0 if visible_devices(sys.stdin.read(), os.environ.get("ASCEND_RT_VISIBLE_DEVICES")) else 1)
     run(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4], sys.argv[5])

@@ -16,10 +16,19 @@ CFG="$(readlink -f "${1:?usage: 04_evaluate.sh <config.yaml> <output_dir> [work 
 OUT="$(cd "${2:?output_dir}" && pwd)"
 NAME="$(basename "$CFG" .yaml)"
 WORK="${3:-$(work_dir "$NAME")}"
+backend=docker
+if use_npu; then
+  backend=npu
+  # prepare can recreate WORK. Hold a sibling lock through collect and report as well.
+  lock="$(readlink -m "$WORK").lock"
+  mkdir -p "$(dirname "$lock")"
+  exec 9>"$lock"
+  flock -x 9
+fi
 if [ ! -d "$WORK/run" ]; then rl repro prepare --project "$PROJECT" --config "$CFG" --work "$WORK" --test-set "$TEST_SET" >/dev/null; fi
 # The checkpoints are mounted over this directory; made here, it is ours, not root's (Docker would make it).
 mkdir -p "$WORK/run/checkpoints/$NAME"
-if use_npu; then
+if [ "$backend" = npu ]; then
   in_npu_evaluate "$WORK/run" "$WORK/job" "$OUT" "$NAME"
 else
   in_image "$WORK/run" "$WORK/job" \

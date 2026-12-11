@@ -45,6 +45,25 @@ describe("Ascend NPU local runner", () => {
     expect(parseAscendDevices(info.replace("3 910B3 | OK", "3 910B3 | Fault"), mapping).map((g) => g.index)).toEqual([1]);
   });
 
+  it("reads A3 Chip and Phy-ID in one cell, including two dies on the same board", () => {
+    const a3 = [
+      "| NPU Name | Health | Power(W) Temp(C) Hugepages-Usage(page) |",
+      "| Chip Phy-ID | Bus-Id | AICore(%) Memory-Usage(MB) HBM-Usage(MB) |",
+      "| 0 910C | OK | 157.3 32 0 / 0 |",
+      "| 0 0 | 0000:9D:00.0 | 0 0 / 0 3130 / 65536 |",
+      "| 0 910C | OK | - 32 0 / 0 |",
+      "| 1 0 | 0000:9D:00.0 | 0 0 / 0 5050 / 65536 |",
+    ].join("\n");
+    const ids = "NPU ID    Chip ID    Chip Logic ID\n0         0          4\n0         1          7";
+    for (const parse of [parseAscendDevices, parseSkillDevices]) {
+      expect(parse(a3, ids)).toMatchObject([
+        { index: 4, physicalIndex: 0, memoryUsedMiB: 3130 },
+        { index: 7, physicalIndex: 0, memoryUsedMiB: 5050 },
+      ]);
+      expect(parse(a3, ids, "7").map((g) => g.index)).toEqual([7]);
+    }
+  });
+
   it("reports the same logical NPU IDs through the standalone Skill helper", () => {
     const bin = tempDir();
     const executable = (name: string, body: string) => fs.writeFileSync(path.join(bin, name), "#!/bin/sh\n" + body, { mode: 0o755 });

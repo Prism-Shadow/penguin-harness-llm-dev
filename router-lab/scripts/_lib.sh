@@ -42,13 +42,25 @@ use_npu() {
   local nvidia
   command -v npu-smi >/dev/null || return 1
   nvidia="$(nvidia-smi --query-gpu=index --format=csv,noheader 2>/dev/null || true)"
-  ! grep -Eq '^[[:space:]]*[0-9]+[[:space:]]*$' <<< "$nvidia"
+  if grep -Eq '^[[:space:]]*[0-9]+[[:space:]]*$' <<< "$nvidia"; then return 1; fi
+  npu-smi info -m 2>/dev/null | python3 "$PROJECT/tools/npu_eval.py" --detect
 }
 
 in_npu_evaluate() { # <run dir> <job dir> <output dir> <config name>
-  local cli python
+  local cli python interpreter arg
   cli="$(command -v llamafactory-cli)" || { echo "Ascend evaluation requires local llamafactory-cli" >&2; return 1; }
-  python="$(dirname "$cli")/python3"
-  [ -x "$python" ] || python="$(command -v python3)"
+  cli="$(readlink -f "$cli")"
+  read -r interpreter arg _ < "$cli"
+  interpreter="${interpreter#\#!}"
+  # pip entry points name their interpreter; shell launchers typically live in the venv's bin.
+  if [[ "$interpreter" = /* && "${interpreter##*/}" =~ ^python[0-9.]*$ ]]; then
+    python="$interpreter"
+  elif [[ "${interpreter##*/}" = env && "$arg" =~ ^python[0-9.]*$ ]]; then
+    python="$(command -v "$arg")"
+  else
+    python="$(dirname "$cli")/python"
+    [ -x "$python" ] || python="$(dirname "$cli")/python3"
+  fi
+  [ -x "$python" ] || { echo "Cannot find the Python interpreter for $cli" >&2; return 1; }
   HF_HOME="$HF_HOME" "$python" "$PROJECT/tools/npu_eval.py" "$1" "$2" "$3" "$4" "$GPU"
 }
