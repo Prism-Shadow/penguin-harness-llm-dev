@@ -9,7 +9,7 @@
   },
   "speaker_notes": "Step A13. Loss measures how far the model's answers are from the labels; lower is better. Training loss falls fast in the first twenty steps as the model learns the answer format, then flattens. Validation loss is measured on the 200 questions the model does not train on, so it tells you whether it generalises; if it rises at the end, the model starts memorising, which is why the evaluation keeps the checkpoint that does best on validation. Drag Smoothing to calm noisy lines; learning rate and gradient norm are further down.",
   "images": {
-    "logo": "prismshadow-violet.png",
+    "logo": "penguinharness-logo-on-light.png",
     "shot": "a-curves-en.png"
   }
 }

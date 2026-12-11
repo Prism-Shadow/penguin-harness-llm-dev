@@ -11,6 +11,6 @@
   },
   "speaker_notes": "Step B1. One line installs PenguinHarness: it picks the fastest download source, checks the files and puts the penguin command in your home folder. It needs no administrator rights and no Node.js; ours took 25 seconds. If the shell cannot find penguin afterwards, open a new terminal: your ~/.local/bin folder is not on the PATH yet, and the installer prints the line that adds it.",
   "images": {
-    "logo": "prismshadow-violet.png"
+    "logo": "penguinharness-logo-on-light.png"
   }
 }

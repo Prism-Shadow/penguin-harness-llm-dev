@@ -11,6 +11,6 @@
   },
   "speaker_notes": "Step B4. The Agent works inside a folder you choose, its workspace, so first get the repository onto the server. The data folder holds the training file (800 rows), the validation file (200), the test file (300), the 50-question smoke set router_test_50 that step B6 evaluates on, and dataset_info.json, which tells LlamaFactory how to read them. One row: an instruction, the question as input, and the score as the expected output.",
   "images": {
-    "logo": "prismshadow-violet.png"
+    "logo": "penguinharness-logo-on-light.png"
   }
 }

@@ -9,7 +9,7 @@
   },
   "speaker_notes": "Step A5. An Agent is an AI assistant with its own tools and instructions; make one for this lab. Location decides where it works and keeps its files: pick the GPU server, or this computer if the GPU is here. If the server is not in the list yet, wait until step A4 shows Running. The id cannot change after creation and takes lowercase letters, digits and underscores; the name can change later. Leave Plugins empty: the server's plugin library does not have use-llamafactory yet; the next step adds it.",
   "images": {
-    "logo": "prismshadow-violet.png",
+    "logo": "penguinharness-logo-on-light.png",
     "shot": "a-machine-agent-en.png"
   }
 }

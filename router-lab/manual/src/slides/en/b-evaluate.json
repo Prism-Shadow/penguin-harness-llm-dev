@@ -11,6 +11,6 @@
   },
   "speaker_notes": "Step B6, the end of path B. Resume the conversation and ask for the evaluation on the 50-question smoke set; TEST_SET=router_test_50 is the switch, and without it the script evaluates all 300 test questions. The Agent first checks the script and its Python environment; the first run also installs the dependencies. The script keeps the checkpoint with the best validation AUC as the run's model and removes the others, sets the threshold on the 200 validation questions, then routes the 50 once. In our run the turn took 9 tool calls, about 2 minutes and CNY 0.06. The script kept step 30, and the router reached 74.0% accuracy, 2 points above always hy4, while saving 11.0%; the committed s-lora16 on the same 50 questions has 72.0% and 22.1%. Your small model runs to score the questions; hy4 and hy4-flash are not called, because their answers were recorded. The only paid calls in path B are the Agent's own. After 30 steps the small model ranks the questions only a little better than chance (its test AUC was 0.64, against 0.75 for the full run), so it sends most questions to hy4: accuracy goes up and the savings halve. That is expected; the point is that the whole pipeline works. One question is 2 points here and fifty questions vary more than 300, so read the numbers as a smoke test; a full s-lora16 run evaluated on the 300 reaches the numbers on page {{page:your-run}}.",
   "images": {
-    "logo": "prismshadow-violet.png"
+    "logo": "penguinharness-logo-on-light.png"
   }
 }

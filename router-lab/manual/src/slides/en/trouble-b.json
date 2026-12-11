@@ -7,7 +7,7 @@
   },
   "speaker_notes": "And the common problems on path B. Two are worth remembering. The server, not your shell, makes the model calls, downloads plugins and starts the training, so network settings such as HF_ENDPOINT must be set where penguin server runs, before it starts. And a run lives in Docker, not in your SSH session, so closing the terminal does not stop it; to stop one, ask the Agent, or run docker stop lf- followed by the run's name. If git is missing on a fresh server, install it with sudo apt install git.",
   "images": {
-    "logo": "prismshadow-violet.png"
+    "logo": "penguinharness-logo-on-light.png"
   },
   "tables": {
     "table": [

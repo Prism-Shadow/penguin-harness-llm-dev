@@ -9,7 +9,7 @@
   },
   "speaker_notes": "Step A15, where the Agent improves the model on its own: RSI, recursive self-improvement. You give the goal, not the values. The Agent reads router-lora-1's curves and validation loss, states a hypothesis, for example that 1e-4 is a little high, and starts round 1 with one new learning rate, router-lora-rsi-1. When that run ends, it reads the new curves against the baseline and decides round 2 from what it saw: the other way, or further the same way. Only the learning rate changes, and it stops after two rounds; the panel shows each round's hypothesis, result and decision as it goes, and Stop ends it at any time. This is the one place where the Agent starts runs without asking: the button is your consent for these two. In our run the baseline's best validation loss was 0.1647. Round 1 halved the rate to 5e-5 and got 0.1684, worse at every checkpoint; the Agent concluded the rate was not too high and doubled it to 2e-4 for round 2, which got 0.1687. Its summary: both directions from 1e-4 hurt, so the baseline is the best run and its learning rate was already about right. It took 14 minutes and cost CNY 0.08. Run it again and the Agent may take another path: in our Chinese-UI run it went up to 2e-4 first, then to 1.5e-4, and neither beat the baseline either. Lower validation loss does not guarantee a better router; to know, evaluate the best round as in step A14.",
   "images": {
-    "logo": "prismshadow-violet.png",
+    "logo": "penguinharness-logo-on-light.png",
     "shot": "a-rsi-en.png"
   }
 }

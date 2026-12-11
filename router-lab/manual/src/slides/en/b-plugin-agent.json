@@ -11,6 +11,6 @@
   },
   "speaker_notes": "Step B3. Download penguinharness-use-llamafactory-0.5.0.tgz from the repository's Releases page and copy it to the server, or fetch it there; penguin plugin install puts it in the server's plugin library in about a second. The Release link itself works too, penguin plugin install followed by the link, when the server can reach GitHub. Take the newest release: the commands stay the same. Then create the Agent with the plugin. An Agent that already exists gets it with penguin agent plugin add use-llamafactory --agent-id lf. The Agent id lf is what you will chat with.",
   "images": {
-    "logo": "prismshadow-violet.png"
+    "logo": "penguinharness-logo-on-light.png"
   }
 }

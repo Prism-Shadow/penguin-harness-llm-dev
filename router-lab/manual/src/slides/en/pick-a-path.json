@@ -15,6 +15,6 @@
   },
   "speaker_notes": "Now choose. Take path A if you like buttons and curves: everything happens in the desktop app and its LlamaFactory workbench. The GPU can be in the computer you sit at, or in a server you reach over SSH: the app connects that server under Machines, and the Agent and the training then run there. This is the usual setup with a Mac or Windows laptop. Take path B if you only have SSH and no desktop: you install the penguin command line on the server and ask the Agent to do the work in a terminal chat; it ends with a quick evaluation on 50 test questions to keep it short and cheap.",
   "images": {
-    "logo": "prismshadow-violet.png"
+    "logo": "penguinharness-logo-on-light.png"
   }
 }

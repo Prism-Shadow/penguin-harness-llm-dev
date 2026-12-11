@@ -9,7 +9,7 @@
   },
   "speaker_notes": "Step A1. Open the download page and pick the package for the computer in front of you; the page picks the faster of GitHub and a mirror in mainland China for you. The Linux AppImage runs on any distribution: allow it to run as a program in the file manager, or chmod +x it, then double-click; the deb installs like any other package on Ubuntu or Debian. Mac and Windows work too: the training runs on a Linux machine with a GPU, which can be the remote server you connect in step A4. If the GPU is in this Linux computer, skip step A4.",
   "images": {
-    "logo": "prismshadow-violet.png",
+    "logo": "penguinharness-logo-on-light.png",
     "shot": "a-download-en.png"
   }
 }

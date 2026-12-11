@@ -19,6 +19,6 @@
   },
   "speaker_notes": "Before you start, check three things. A Linux machine with an NVIDIA GPU. This manual trains a LoRA, the repository's s-lora16 recipe: in the workbench it trains at about 14.6 GB of GPU memory and peaks at 16.7 GB on its longest batches, around step 45. So plan on a card with at least 24 GB, such as an RTX 4090, which also leaves room for a longer cutoff or a larger batch. A 16 GB card can still run it at batch size 1 with gradient accumulation 16: the effective batch stays 16, the peak drops to about 9.7 GB, and training takes about twice as long. We tested on 32 GB RTX 5090 cards. It needs Docker with the NVIDIA Container Toolkit and about 45 GB of free disk, most of it for the Docker image. The GPU machine can be the computer in front of you or a server you reach over SSH; the desktop app connects to it in step A4, which needs this computer to log in by SSH without a password prompt. An API key for a chat model; we used DeepSeek, and the Agent's turns in this manual cost a few jiao in total. And about an hour the first time, most of it downloads, listed on the next page.",
   "images": {
-    "logo": "prismshadow-violet.png"
+    "logo": "penguinharness-logo-on-light.png"
   }
 }
