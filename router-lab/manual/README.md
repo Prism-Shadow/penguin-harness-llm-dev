@@ -26,10 +26,10 @@ turns off LibreOffice's automatic gap between Latin text and full-width punctuat
 Chinese PDF. The words live
 in `src/deck.json` (chapters and order) and `src/slides/en/*.json`, with the Chinese text in
 `src/slides/zh-CN/`; the pictures in `assets/`; the slide designs in `src/layouts/`. The
-PenguinHarness logo comes from the PenguinHarness media kit (`media-kit/logo/` in
-Prism-Shadow/penguin-harness): `assets/penguinharness-logo-on-{light,dark}.svg` are its files, the
-PNGs beside them its 2400-pixel PNGs with the colour under transparent pixels filled in, so the
-PDF's JPEG compression leaves no dark rim. Light is for white pages, dark for dark ones. The four
+PenguinHarness logo comes from the PenguinHarness logo kit (`assets/logo/` in
+Prism-Shadow/penguin-harness): `assets/penguinharness-logo-on-{light,dark}.svg` are its SVG files
+and the PNGs beside them its 2400-pixel PNGs, unchanged. Light is for white pages, dark for dark
+ones. The four
 page images in `docs/` come from `make preview`; copy them again after a visible change.
 
 ## Copy and paste
@@ -100,9 +100,9 @@ PPTX 和 PDF，`make preview` 把 PDF 的每一页转成 PNG。生成 PDF 需要
 LibreOffice 的 Python（Debian 和 Ubuntu 上是 `python3-uno`，macOS 和 Windows 版自带），用来
 关掉 LibreOffice 在西文和全角标点之间自动加的空隙。文字在
 `src/deck.json` 和 `src/slides/` 下，图片在 `assets/` 下，版式在 `src/layouts/` 下。PenguinHarness
-标志取自 PenguinHarness 媒体素材包（Prism-Shadow/penguin-harness 的 `media-kit/logo/`）：
-`assets/penguinharness-logo-on-{light,dark}.svg` 即素材包原文件，同名 PNG 是其 2400 像素 PNG，
-只把透明像素下的颜色补齐，免得 PDF 的 JPEG 压缩在边缘留下暗边。light 用于白色页面，dark 用于深色页面。`docs/` 中的
+标志取自 PenguinHarness 标志素材包（Prism-Shadow/penguin-harness 的 `assets/logo/`）：
+`assets/penguinharness-logo-on-{light,dark}.svg` 即素材包的 SVG，同名 PNG 是其 2400 像素 PNG，均未改动。
+light 用于白色页面，dark 用于深色页面。`docs/` 中的
 四张页面图来自 `make preview`，页面有可见改动时需重新复制。
 
 ### 复制粘贴
