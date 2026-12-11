@@ -240,16 +240,22 @@ penguin plugin install "$PWD"
 
 Then install it on an Agent from the **Plugins** page and open its **LlamaFactory** tab.
 
-**On a GPU server connected through Machines**, install it with the Agent that runs there: download
-the `.tgz` on your own computer, open a new chat with that Agent, attach the file (the composer's
-**+** → attach a file) and ask it to install the plugin into the machine's plugin library and on
-itself. The Plugins page's **Import plugin** installs on the computer you are on, even while it shows
-a machine. From a terminal on the server, `tar -xzf penguinharness-use-llamafactory-0.5.0.tgz &&
-penguin plugin install ./package` puts it in that machine's library (a bare `.tgz` path is refused),
-and an Agent created there afterwards can pick it under Plugins. A server PenguinHarness installed
-through Machines has its own Node and no `node` on PATH; the Skill tells the Agent to use that one. Behind a network that
-does not reach GitHub, attach the file rather than pasting a link, and put `HF_ENDPOINT` (a Hugging
-Face mirror) in the server's `~/.env` so runs download the model from it.
+**On a GPU server connected through Machines**, the plugin goes into that machine's plugin library.
+Download the `.tgz` on your own computer. On the **Plugins** page, open **···** → **Show plugins
+from** (「显示插件来自」) and pick the machine, then **Import plugin** (「导入插件」) → **File**
+(「文件」) and choose the `.tgz`. The dialog's heading names the destination, **Plugin library on
+`<machine>`** (「`<machine>` 的插件库」): the file goes through the machine's connection, and the
+machine unpacks and keeps the package, so the server needs no access to GitHub. With **All
+machines** or this server picked, Import plugin installs into the library of the server you are
+on instead. Then click **Install** on the plugin's card and set **Install to** to an Agent on that
+machine. Two other ways reach the same library: open a new chat with the Agent that runs there,
+attach the file (the composer's **+** → attach a file) and ask it to install the plugin into the
+machine's plugin library and on itself; or, from a terminal on the server, run
+`penguin plugin install ./penguinharness-use-llamafactory-0.5.0.tgz`, then `penguin agent plugin
+add use-llamafactory --agent-id <id>`. A server PenguinHarness installed through Machines has its
+own Node and no `node` on PATH; the Skill tells the Agent to use that one. Behind a network that
+does not reach GitHub, send the file rather than a link, and put `HF_ENDPOINT` (a Hugging Face
+mirror) in the server's `~/.env` so runs download the model from it.
 
 For NVIDIA GPUs, install either `llamafactory-cli` or Docker with the NVIDIA runtime.
 For Ascend, use the local CLI setup described above. The environment line on the launch page

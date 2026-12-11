@@ -2,14 +2,14 @@
   "layout": "terminal",
   "copy": {
     "window": "you@my-gpu-server: ~",
-    "terminal": "$ penguin plugin install ./penguinharness-use-llamafactory-0.4.0.tgz\nUploading @penguinharness/use-llamafactory 0.4.0 (81 files)…\nInstalled @penguinharness/use-llamafactory 0.4.0.\nIt is in the plugin library: install it on an agent with\n  penguin agent plugin add @penguinharness/use-llamafactory --agent-id <id>,\n  or from the Plugins page (Install on Agent).\n\n$ penguin agent create --agent-id lf --name LlamaFactory \\\n    --plugins use-llamafactory\nAgent lf created in project default_project.\n\n$ ls ~/.penguin/data/projects/default_project/agents/lf/agent_state/skills\nuse-llamafactory",
+    "terminal": "$ penguin plugin install ./penguinharness-use-llamafactory-0.5.0.tgz\nUploading @penguinharness/use-llamafactory 0.5.0 (84 files)…\nInstalled @penguinharness/use-llamafactory 0.5.0.\nIt is in the plugin library: install it on an agent with\n  penguin agent plugin add @penguinharness/use-llamafactory --agent-id <id>,\n  or from the Plugins page (Install on Agent).\n\n$ penguin agent create --agent-id lf --name LlamaFactory \\\n    --plugins use-llamafactory\nAgent lf created in project default_project.\n\n$ ls ~/.penguin/data/projects/default_project/agents/lf/agent_state/skills\nuse-llamafactory",
     "do-label": "DO THIS",
     "see-label": "YOU SHOULD SEE",
     "headline": "B3 · Add the plugin and create the Agent",
     "do": "Install the .tgz from the Releases page\nCreate the Agent lf with the plugin",
-    "see": "Installed … 0.4.0, then Agent lf created; it has the use-llamafactory Skill."
+    "see": "Installed … 0.5.0, then Agent lf created; it has the use-llamafactory Skill."
   },
-  "speaker_notes": "Step B3. Download penguinharness-use-llamafactory-0.4.0.tgz from the repository's Releases page and copy it to the server, or fetch it there; penguin plugin install puts it in the server's plugin library in about a second. The Release link itself works too, penguin plugin install followed by the link, when the server can reach GitHub. Take the newest release: the commands stay the same. Then create the Agent with the plugin. An Agent that already exists gets it with penguin agent plugin add use-llamafactory --agent-id lf. The Agent id lf is what you will chat with.",
+  "speaker_notes": "Step B3. Download penguinharness-use-llamafactory-0.5.0.tgz from the repository's Releases page and copy it to the server, or fetch it there; penguin plugin install puts it in the server's plugin library in about a second. The Release link itself works too, penguin plugin install followed by the link, when the server can reach GitHub. Take the newest release: the commands stay the same. Then create the Agent with the plugin. An Agent that already exists gets it with penguin agent plugin add use-llamafactory --agent-id lf. The Agent id lf is what you will chat with.",
   "images": {
     "logo": "prismshadow-violet.png"
   }

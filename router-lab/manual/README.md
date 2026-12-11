@@ -1,4 +1,4 @@
-# Router Lab: a lab manual (v1.3.1)
+# Router Lab: a lab manual (v1.3.2)
 
 A step-by-step slide deck, in English and Chinese, for training Router Lab's router yourself: a
 small model that judges how hard a question is and picks the model to answer it. You fine-tune
@@ -81,7 +81,7 @@ Now evaluate this run on router-lab's 50-question smoke set: TEST_SET=router_tes
 
 ## 中文
 
-一份中英双语的分步实验幻灯片（1.3.1 版），带你亲手训练 Router Lab 里那个「判断题目难不难、自动选模型的
+一份中英双语的分步实验幻灯片（1.3.2 版），带你亲手训练 Router Lab 里那个「判断题目难不难、自动选模型的
 小模型」：用 LlamaFactory 微调 Qwen3.5-0.8B，再评估它能省下多少费用。手册包含两条完整路径：
 PenguinHarness 桌面端及其 LlamaFactory 工作台（路径 A），显卡可以在你的电脑上，也可以在通过「机器」
 连接的远程服务器上；或通过 SSH 只用命令行（路径 B），最后在 50 道测试题上快速评估。每页只讲一步；

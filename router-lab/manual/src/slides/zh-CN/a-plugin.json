@@ -6,7 +6,7 @@
     "do": "插件 → 右上角「···」→ 显示 my-gpu-server 的插件\n导入插件 → 文件，选 Releases 下载的 .tgz\nLlamaFactory → 安装，安装到选 LlamaFactory Lab",
     "see": "「LlamaFactory 可以用了」，已添加给 LlamaFactory Lab。"
   },
-  "speaker_notes": "第 A6 步。插件提供 LlamaFactory 工作台和 use-llamafactory 这个 Skill，它必须装在显卡服务器上，也就是真正训练的地方。先在你自己的电脑上，从 github.com/Prism-Shadow/penguin-harness-llm-dev 的 Releases 页面下载 penguinharness-use-llamafactory-0.4.0.tgz。在插件页右上角打开「···」菜单，在「显示插件来自」里选 my-gpu-server：这时导入的插件会进这台服务器的插件库。点导入插件，选「文件」页签，选中下载的文件：文件从你的电脑传过去，服务器不需要访问 GitHub，国内网络也没问题。然后在列表里找到 LlamaFactory，点安装，点「安装到」旁边的「更改」，选 LlamaFactory Lab，再点安装：我们这次几秒就好了，不花 AI 费用。「打开」会直接进入下一步的工作台。服务器能访问 GitHub 时，「链接」页签贴 Release 链接也可以。在服务器的命令行里，同样的事是 penguin plugin install ./penguinharness-use-llamafactory-0.4.0.tgz，再运行 penguin agent plugin add use-llamafactory --agent-id lf_lab。",
+  "speaker_notes": "第 A6 步。插件提供 LlamaFactory 工作台和 use-llamafactory 这个 Skill，它必须装在显卡服务器上，也就是真正训练的地方。先在你自己的电脑上，从 github.com/Prism-Shadow/penguin-harness-llm-dev 的 Releases 页面下载 penguinharness-use-llamafactory-0.5.0.tgz。在插件页右上角打开「···」菜单，在「显示插件来自」里选 my-gpu-server：这时导入的插件会进这台服务器的插件库。点导入插件，选「文件」页签，选中下载的文件：文件从你的电脑传过去，服务器不需要访问 GitHub，国内网络也没问题。然后在列表里找到 LlamaFactory，点安装，点「安装到」旁边的「更改」，选 LlamaFactory Lab，再点安装：我们这次几秒就好了，不花 AI 费用。「打开」会直接进入下一步的工作台。服务器能访问 GitHub 时，「链接」页签贴 Release 链接也可以。在服务器的命令行里，同样的事是 penguin plugin install ./penguinharness-use-llamafactory-0.5.0.tgz，再运行 penguin agent plugin add use-llamafactory --agent-id lf_lab。截图摄于 0.4.0；用 0.5.0 时对话框完全相同，只是显示 v0.5.0。",
   "images": {
     "shot": "a-machine-plugin-zh.png"
   }
