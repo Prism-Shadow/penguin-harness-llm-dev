@@ -156,8 +156,11 @@ class Scorer:
         self.template = get_template_and_fix_tokenizer(self.tokenizer, data_args)
         self.model = load_model(self.tokenizer, model_args, finetuning_args, is_trainable=False)
         self.model.eval()
-        if next(self.model.parameters()).device.type == "cpu" and torch.cuda.is_available():
-            self.model.to("cuda")
+        if next(self.model.parameters()).device.type == "cpu":
+            if torch.cuda.is_available():
+                self.model.to("cuda")
+            elif hasattr(torch, "npu") and torch.npu.is_available():
+                self.model.to("npu")
         self.device = next(self.model.parameters()).device
         self.end_id = self.tokenizer.convert_tokens_to_ids(self.template.stop_words[0]) if self.template.stop_words else self.tokenizer.eos_token_id
         self.lock = threading.Lock()
@@ -348,7 +351,10 @@ def select(config: dict[str, Any]) -> None:
             record["checkpoints"].append({"step": step, "val_auc": value, "eval_loss": losses.get(step)})
             print(f"checkpoint {step}: validation AUC {value}, validation loss {losses.get(step)}", flush=True)
             del scorer
-            torch.cuda.empty_cache()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            elif hasattr(torch, "npu") and torch.npu.is_available():
+                torch.npu.empty_cache()
         kept = choose(record["checkpoints"])
         if kept is not None:
             source = dict(candidates)[kept["step"]]

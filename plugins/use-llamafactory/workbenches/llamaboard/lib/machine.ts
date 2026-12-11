@@ -113,7 +113,7 @@ export class Machine {
       r = await this.exec.run("nvidia-smi", ["--query-gpu=index,uuid,name,memory.used,memory.total", "--format=csv,noheader,nounits"]);
       hasCap = false;
     }
-    if (r.code !== 0) return null;
+    if (r.code !== 0) return this.readNpus();
     const gpus: Gpu[] = [];
     for (const row of r.stdout.split("\n")) {
       if (row.trim() === "") continue;
@@ -143,6 +143,50 @@ export class Machine {
       }
     }
     return gpus;
+  }
+
+  private async readNpus(): Promise<Gpu[] | null> {
+    const r = await this.exec.run("npu-smi", ["info"]);
+    if (r.code !== 0) return null;
+    const gpus: Gpu[] = [];
+    for (const line of r.stdout.split("\n")) {
+      if (!line.trim().startsWith("|")) continue;
+      const cells = line.split("|").slice(1, -1).map((c) => c.trim());
+      if (cells.length === 3) {
+        const c0 = cells[0] ?? "";
+        if (/^(?:NPU|Chip)\b/i.test(c0)) continue;
+        const dev = /^(\d+)\s+(\S.*)$/.exec(c0);
+        if (dev && !/^\d+$/.test(dev[2]!)) {
+          const raw = dev[2]!.trim();
+          gpus.push({
+            index: gpus.length,
+            uuid: `NPU-${dev[1]!}`,
+            name: /^ascend\b/i.test(raw) ? raw : `Ascend ${raw}`,
+            computeCapability: null,
+            memoryUsedMiB: 0,
+            memoryTotalMiB: 0,
+            processes: 0,
+          });
+        } else if (/^\d+$/.test(c0) && gpus.length > 0) {
+          const last = gpus[gpus.length - 1]!;
+          if (last.memoryTotalMiB === 0) {
+            const pairs = [...(cells[2] ?? "").matchAll(/(\d+)\s*\/\s*(\d+)/g)];
+            const mem = [...pairs].reverse().find((m) => num(m[2]) > 0) ?? pairs[pairs.length - 1];
+            if (mem) {
+              last.memoryUsedMiB = num(mem[1]);
+              last.memoryTotalMiB = num(mem[2]);
+            }
+          }
+        }
+      } else if (cells.length === 4) {
+        const proc = /^(\d+)\s+\d+$/.exec(cells[0] ?? "");
+        if (proc && /^\d+$/.test(cells[1] ?? "")) {
+          const gpu = gpus.find((g) => g.uuid === `NPU-${proc[1]!}`);
+          if (gpu) gpu.processes++;
+        }
+      }
+    }
+    return gpus.length > 0 ? gpus : null;
   }
 
   private async readDockerVersion(): Promise<string | null> {

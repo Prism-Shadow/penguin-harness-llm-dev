@@ -229,7 +229,14 @@ async function launch(file, args) {
     const free = env.gpus.find((g) => g.run === null && !g.external) ?? env.gpus[0];
     gpus = free === undefined ? [] : [free.index];
   }
-  const { status, json } = await request("POST", "/runs", { name: opts.name, yaml, gpus });
+  let { status, json } = await request("POST", "/runs", { name: opts.name, yaml, gpus });
+  if (status === 400 && gpus.length === 1 && json?.problems?.some((p) => p.code === "unknown_gpu")) {
+    const env = await getOk("/env");
+    if (env.gpus.length === 1 && /^Ascend\b/i.test(env.gpus[0].name)) {
+      gpus = [env.gpus[0].index];
+      ({ status, json } = await request("POST", "/runs", { name: opts.name, yaml, gpus }));
+    }
+  }
   if (status === 201) {
     const run = json.run;
     const where = json.link ? `: ${json.link}` : " (open it in the LlamaFactory tab's task list)";
@@ -334,6 +341,25 @@ function check() {
       const [index, name, cap, used, total] = row.split(",").map((x) => x.trim());
       return { index: Number(index), name, computeCapability: cap, memoryUsedMiB: Number(used), memoryTotalMiB: Number(total) };
     });
+  if (gpus.length === 0) {
+    for (const line of (sh("npu-smi", ["info"]) ?? "").split("\n")) {
+      if (!line.trim().startsWith("|")) continue;
+      const cells = line.split("|").slice(1, -1).map((c) => c.trim());
+      if (cells.length !== 3 || /^(?:NPU|Chip)\b/i.test(cells[0] ?? "")) continue;
+      const dev = /^(\d+)\s+(\S.*)$/.exec(cells[0] ?? "");
+      if (dev && !/^\d+$/.test(dev[2])) {
+        const raw = dev[2].trim();
+        gpus.push({ index: gpus.length, name: /^ascend\b/i.test(raw) ? raw : `Ascend ${raw}`, computeCapability: null, memoryUsedMiB: 0, memoryTotalMiB: 0 });
+      } else if (/^\d+$/.test(cells[0] ?? "") && gpus.length > 0 && gpus[gpus.length - 1].memoryTotalMiB === 0) {
+        const pairs = [...(cells[2] ?? "").matchAll(/(\d+)\s*\/\s*(\d+)/g)];
+        const mem = [...pairs].reverse().find((m) => Number(m[2]) > 0) ?? pairs[pairs.length - 1];
+        if (mem) {
+          gpus[gpus.length - 1].memoryUsedMiB = Number(mem[1]);
+          gpus[gpus.length - 1].memoryTotalMiB = Number(mem[2]);
+        }
+      }
+    }
+  }
   const blackwell = gpus.some((g) => Number.parseFloat(g.computeCapability) >= 12);
   console.log(
     JSON.stringify(

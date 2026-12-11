@@ -12,6 +12,7 @@
  * environment, so no value ever appears in an argv, a log or a response.
  */
 import { createHash } from "node:crypto";
+import fs from "node:fs";
 
 /** The one shell line either runner runs, in the run's folder. */
 export const RUN_SCRIPT =
@@ -93,6 +94,7 @@ export function dockerRunArgs(o: DockerRun, label: string): string[] {
 /** The environment of a CLI run: the server's, with the run's GPUs and an unbuffered log. */
 export function cliEnv(env: NodeJS.ProcessEnv, gpus: readonly number[], hfHome: string | null): NodeJS.ProcessEnv {
   const out: NodeJS.ProcessEnv = { ...env, CUDA_VISIBLE_DEVICES: gpus.join(","), PYTHONUNBUFFERED: "1", DISABLE_VERSION_CHECK: "1", PYTORCH_CUDA_ALLOC_CONF: allocConf(env) };
+  if (out.ASCEND_RT_VISIBLE_DEVICES === undefined && gpus.length > 0 && gpus.every((g) => fs.existsSync(`/dev/davinci${g}`))) out.ASCEND_RT_VISIBLE_DEVICES = gpus.join(",");
   if (hfHome !== null) out.HF_HOME = hfHome;
   return out;
 }

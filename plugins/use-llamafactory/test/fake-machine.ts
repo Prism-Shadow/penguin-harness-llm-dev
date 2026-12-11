@@ -49,6 +49,7 @@ export class FakeMachine implements Exec {
   images: FakeImage[];
   docker: boolean;
   cli: string | null;
+  npuSmi: string | null;
   /** Make the next `docker run -d` fail with this stderr. */
   failNextRun: string | null = null;
   readonly calls: { cmd: string; args: string[]; env?: NodeJS.ProcessEnv }[] = [];
@@ -57,7 +58,7 @@ export class FakeMachine implements Exec {
   readonly signals: { pid: number; signal: string }[] = [];
   private nextPid = 4000;
 
-  constructor(o: { gpus?: FakeGpu[]; images?: FakeImage[]; docker?: boolean; cli?: string | null } = {}) {
+  constructor(o: { gpus?: FakeGpu[]; images?: FakeImage[]; docker?: boolean; cli?: string | null; npuSmi?: string | null } = {}) {
     this.gpus = o.gpus ?? [
       { index: 0, name: "NVIDIA GeForce RTX 5090", computeCapability: "12.0" },
       { index: 1, name: "NVIDIA GeForce RTX 5090", computeCapability: "12.0" },
@@ -68,6 +69,7 @@ export class FakeMachine implements Exec {
     ];
     this.docker = o.docker ?? true;
     this.cli = o.cli ?? null;
+    this.npuSmi = o.npuSmi ?? null;
   }
 
   /** The `docker run -d` calls, each as its argv. */
@@ -114,6 +116,7 @@ export class FakeMachine implements Exec {
         return ok(rows.join("\n"));
       }
     }
+    if (cmd === "npu-smi" && this.npuSmi !== null) return ok(this.npuSmi);
     if (cmd === "docker") {
       if (!this.docker) return { code: 127, stdout: "", stderr: "" };
       switch (a[0]) {

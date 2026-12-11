@@ -86,4 +86,25 @@ describe("the environment check", () => {
     const ms = await new Studio({ env: { USE_MODELSCOPE_HUB: "1" } }).ready();
     expect((await ms.get("/env")).body.hub.kind).toBe("modelscope");
   });
+
+  it("falls back to npu-smi on Ascend NPUs when nvidia-smi is absent", async () => {
+    const npuSmi = [
+      "+---------------------------+---------------+----------------------------------------------------+",
+      "| NPU   Name                | Health        | Power(W)    Temp(C)           Hugepages-Usage(page)|",
+      "| Chip                      | Bus-Id        | AICore(%)   Memory-Usage(MB)  HBM-Usage(MB)        |",
+      "+===========================+===============+====================================================+",
+      "| 5     910B3               | OK            | 95.3        48                0    / 0             |",
+      "| 0                         | 0000:02:00.0  | 0           0    / 0          3460 / 65536         |",
+      "+===========================+===============+====================================================+",
+      "| No running processes found in NPU 5                                                            |",
+      "+===========================+===============+====================================================+",
+    ].join("\n");
+    const st = await new Studio({ machine: new FakeMachine({ gpus: [], npuSmi, cli: "/usr/local/bin/llamafactory-cli", docker: false }) }).ready();
+    const env = (await st.get("/env")).body;
+    expect(env).toMatchObject({
+      ready: true,
+      runner: "cli",
+      gpus: [{ index: 0, name: "Ascend 910B3", memoryUsedMiB: 3460, memoryTotalMiB: 65536, computeCapability: null, run: null, external: false }],
+    });
+  });
 });
