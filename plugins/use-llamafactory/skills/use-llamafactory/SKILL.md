@@ -1,7 +1,7 @@
 ---
 name: use-llamafactory
 description: Fine-tune, evaluate, export and serve language models with LlamaFactory (llamafactory-cli) yourself — write the YAML, launch the run in the background on a GPU or Ascend NPU through the local CLI, or an NVIDIA GPU through Docker (RTX 50xx / Blackwell included), follow it, and read its failures — beside the LlamaFactory workbench, where the user starts runs too and follows every run with its curves. Use whenever the user asks to fine-tune, SFT, LoRA, QLoRA, DPO or otherwise train a model with LlamaFactory, to predict or evaluate with a trained model, to merge a LoRA adapter, to serve a model, or to see training curves.
-version: 2026.12.10.1
+version: 2026.12.11.1
 ---
 
 # LlamaFactory

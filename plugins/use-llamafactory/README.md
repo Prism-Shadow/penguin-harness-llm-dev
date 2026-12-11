@@ -231,7 +231,7 @@ Agent with every tool allowed. What keeps that contained:
 
 ```bash
 # from the GitHub Release asset
-penguin plugin install https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.4.0/penguinharness-use-llamafactory-0.4.0.tgz
+penguin plugin install https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.5.0/penguinharness-use-llamafactory-0.5.0.tgz
 
 # or from this checkout
 cd plugins/use-llamafactory && npm ci && npm run build
@@ -244,7 +244,7 @@ Then install it on an Agent from the **Plugins** page and open its **LlamaFactor
 the `.tgz` on your own computer, open a new chat with that Agent, attach the file (the composer's
 **+** → attach a file) and ask it to install the plugin into the machine's plugin library and on
 itself. The Plugins page's **Import plugin** installs on the computer you are on, even while it shows
-a machine. From a terminal on the server, `tar -xzf penguinharness-use-llamafactory-0.4.0.tgz &&
+a machine. From a terminal on the server, `tar -xzf penguinharness-use-llamafactory-0.5.0.tgz &&
 penguin plugin install ./package` puts it in that machine's library (a bare `.tgz` path is refused),
 and an Agent created there afterwards can pick it under Plugins. A server PenguinHarness installed
 through Machines has its own Node and no `node` on PATH; the Skill tells the Agent to use that one. Behind a network that
