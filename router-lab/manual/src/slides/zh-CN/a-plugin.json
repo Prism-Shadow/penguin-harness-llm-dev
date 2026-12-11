@@ -2,12 +2,14 @@
   "copy": {
     "do-label": "操作",
     "see-label": "你应该看到",
-    "headline": "A6 · 把 LlamaFactory 插件装到这台服务器",
-    "do": "插件 → 右上角「···」→ 显示 my-gpu-server 的插件\n导入插件 → 文件，选 Releases 下载的 .tgz\nLlamaFactory → 安装，安装到选 LlamaFactory Lab",
-    "see": "「LlamaFactory 可以用了」，已添加给 LlamaFactory Lab。"
+    "prompt-label": "输入这段话",
+    "headline": "A6 · 让 Agent 给自己装插件",
+    "do": "给 LlamaFactory Lab 新建对话\n发送右边这段话\n如果询问是否允许它运行 penguin 命令，点允许",
+    "prompt": "请先给当前 Agent 安装 use-llamafactory 0.5.0 插件：\n运行 penguin plugin install @penguinharness/use-llamafactory@0.5.0\n（插件市场不可用时，下载\nhttps://github.com/Prism-Shadow/penguin-harness-llm-dev/\nreleases/download/use-llamafactory-v0.5.0/\npenguinharness-use-llamafactory-0.5.0.tgz 后安装该文件），\n再运行 penguin agent plugin add use-llamafactory\n--agent-id \"$PENGUIN_AGENT_ID\"。\n装好后告诉我，并读取这个 Skill 的 SKILL.md。",
+    "see": "它说 use-llamafactory 0.5.0 已安装并添加给自己，再概括这个 Skill。"
   },
-  "speaker_notes": "第 A6 步。插件提供 LlamaFactory 工作台和 use-llamafactory 这个 Skill，它必须装在显卡服务器上，也就是真正训练的地方。先在你自己的电脑上，从 github.com/Prism-Shadow/penguin-harness-llm-dev 的 Releases 页面下载 penguinharness-use-llamafactory-0.5.0.tgz。在插件页右上角打开「···」菜单，在「显示插件来自」里选 my-gpu-server：这时导入的插件会进这台服务器的插件库。点导入插件，选「文件」页签，选中下载的文件：文件从你的电脑传过去，服务器不需要访问 GitHub，国内网络也没问题。然后在列表里找到 LlamaFactory，点安装，点「安装到」旁边的「更改」，选 LlamaFactory Lab，再点安装：我们这次几秒就好了，不花 AI 费用。「打开」会直接进入下一步的工作台。服务器能访问 GitHub 时，「链接」页签贴 Release 链接也可以。在服务器的命令行里，同样的事是 penguin plugin install ./penguinharness-use-llamafactory-0.5.0.tgz，再运行 penguin agent plugin add use-llamafactory --agent-id lf_lab。截图摄于 0.4.0；用 0.5.0 时对话框完全相同，只是显示 v0.5.0。",
-  "images": {
-    "shot": "a-machine-plugin-zh.png"
+  "speaker_notes": "第 A6 步。插件提供 LlamaFactory 工作台和 use-llamafactory 这个 Skill，它必须装在显卡服务器上，也就是真正训练的地方。这一步不用手动安装：让 Agent 给自己装，发的话和仓库 README 里一句话启动的提示词相同。给 LlamaFactory Lab 新建对话，发送这段话。Agent 位于 my-gpu-server，它运行的命令也都在服务器上：penguin plugin install 从插件市场把插件装进服务器的插件库，插件市场不可用时改用 Release 里的安装包；penguin agent plugin add 再把它添加给这个 Agent；变量 PENGUIN_AGENT_ID 就是 Agent 自己的 id，这里是 lf_lab。如果对话在运行命令前询问，点允许即可。一分钟之内，它会说插件已安装并添加好；同样这段话在命令行的第 B4 步用了 20 秒、0.03 元。工作台立即可用，其他东西都不会重启。这个 Skill 要从下一次对话起才出现在 Agent 的 Skill 列表里；在这次对话中，Agent 会直接读取它的 SKILL.md，所以这段话里专门请它读。两种方式都要从 GitHub 下载。服务器访问不了 GitHub 时（国内网络可能如此），改为手动安装：先在这台电脑上从 github.com/Prism-Shadow/penguin-harness-llm-dev 的 Releases 页面下载 penguinharness-use-llamafactory-0.5.0.tgz，然后在插件页右上角打开「···」菜单，在「显示插件来自」里选 my-gpu-server，点导入插件，选「文件」页签，选中下载的文件；再在列表里找到 LlamaFactory，点安装，在「安装到」里选 LlamaFactory Lab。",
+  "font_points": {
+    "prompt": 14
   }
 }

@@ -1,15 +1,19 @@
 {
-  "layout": "step-big",
+  "layout": "step-prompt",
   "copy": {
     "do-label": "DO THIS",
     "see-label": "YOU SHOULD SEE",
-    "headline": "A6 · Add the LlamaFactory plugin to the server",
-    "do": "Plugins → ··· → show plugins from my-gpu-server\nImport plugin → File: the .tgz from Releases\nLlamaFactory → Install, to LlamaFactory Lab",
-    "see": "LlamaFactory is ready: added to LlamaFactory Lab."
+    "prompt-label": "TYPE THIS",
+    "headline": "A6 · Ask the Agent to install its plugin",
+    "do": "Start a new chat with LlamaFactory Lab\nSend the message on the right\nAllow its penguin commands if asked",
+    "prompt": "First install the use-llamafactory 0.5.0 plugin on the current Agent:\nrun penguin plugin install @penguinharness/use-llamafactory@0.5.0\n(if the plugin market is unavailable, download\nhttps://github.com/Prism-Shadow/penguin-harness-llm-dev/\nreleases/download/use-llamafactory-v0.5.0/\npenguinharness-use-llamafactory-0.5.0.tgz and install that file),\nthen run penguin agent plugin add use-llamafactory\n--agent-id \"$PENGUIN_AGENT_ID\".\nTell me when it is installed, and read the Skill's SKILL.md.",
+    "see": "It reports use-llamafactory 0.5.0 installed and added to itself, then sums up the Skill."
   },
-  "speaker_notes": "Step A6. The plugin adds the LlamaFactory workbench and the use-llamafactory Skill, and it has to be on the GPU server, where the training runs. First, on your own computer, download penguinharness-use-llamafactory-0.5.0.tgz from the Releases page of github.com/Prism-Shadow/penguin-harness-llm-dev. On the Plugins page, open the ··· menu at the top right and choose to show plugins from my-gpu-server: what you import now goes into that server's plugin library. Import plugin, File tab, pick the file: it is sent from this computer, so the server needs no access to GitHub, which helps on networks in mainland China. Then find LlamaFactory in the list, click Install, click Change beside Install to and pick LlamaFactory Lab, and Install: in our run it was ready in seconds, with no AI cost. Open takes you straight to the workbench of the next step. The Link tab works too, with the Release link, if the server can reach GitHub. On the server's command line the same is penguin plugin install ./penguinharness-use-llamafactory-0.5.0.tgz, then penguin agent plugin add use-llamafactory --agent-id lf_lab. The screenshot was taken on 0.4.0; with 0.5.0 the dialog is the same and shows v0.5.0.",
+  "speaker_notes": "Step A6. The plugin adds the LlamaFactory workbench and the use-llamafactory Skill, and it has to be on the GPU server, where the training runs. You do not install it by hand: the Agent installs it on itself, with the same message as the one-paste prompt in the repository's README. Open a new chat with LlamaFactory Lab and send the message. Because the Agent lives on my-gpu-server, its commands run there: penguin plugin install puts the plugin into the server's plugin library, from the plugin market or, if the market is unavailable, from the release file, and penguin agent plugin add adds it to the Agent; the variable PENGUIN_AGENT_ID holds the Agent's own id, here lf_lab. If the chat asks before running a command, allow it. Within a minute it reports the plugin installed and added; the same message on the command line, in step B4, took 20 seconds and CNY 0.03. The workbench is ready at once, and nothing else restarts. The Skill joins the Agent's Skill list from its next conversation; in this one, the Agent reads its SKILL.md, which is why the message asks for it. Both routes download from GitHub. If the server cannot reach GitHub, which can happen on networks in mainland China, install it by hand instead: download penguinharness-use-llamafactory-0.5.0.tgz from the Releases page of github.com/Prism-Shadow/penguin-harness-llm-dev on this computer, then on the Plugins page open the ··· menu, show plugins from my-gpu-server, Import plugin, File tab, pick the file; then find LlamaFactory, click Install, and under Install to pick LlamaFactory Lab.",
   "images": {
-    "logo": "penguinharness-logo-on-light.png",
-    "shot": "a-machine-plugin-en.png"
+    "logo": "penguinharness-logo-on-light.png"
+  },
+  "font_points": {
+    "prompt": 14
   }
 }
