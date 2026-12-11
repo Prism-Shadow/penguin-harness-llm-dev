@@ -5,5 +5,5 @@
     "subhead": "只有安装、填密钥、连服务器、装插件和确认清单需要你动手，其余交给 Agent。",
     "contents": "安装桌面端，填 AI 密钥 · 约 10 分钟：第 {{page:a-download}} 到 {{page:a-model-key}} 页\n连接显卡服务器、建 Agent、装插件 · 约 10 分钟：第 {{page:a-machine}} 到 {{page:a-plugin}} 页\n说出需求、核对清单、确认、打开任务 · 训练约 10 分钟：第 {{page:a-open-workbench}} 到 {{page:a-open-task}} 页\n修复失败、看曲线、评估、让 Agent 调参 · 约 30 分钟：第 {{page:a-failure}} 到 {{page:a-retrain-compare}} 页"
   },
-  "speaker_notes": "路径 A，桌面端：一共十五个小步骤，每页一步，另有一个可选步骤；上面每一行都写了这一段我们实际花的时间，不含下载。需要你亲手点的只有：安装软件、第一次启动、填 AI 密钥、连接显卡服务器、装插件，以及确认 Agent 准备好的训练配置清单。放数据集、配置训练、准备环境、评估和调参都交给 Agent，每页都写明要输入的话。截图来自 PenguinHarness 0.2.22 和 use-llamafactory 0.4.0；桌面端的界面和在浏览器里打开的 Web App 完全相同。"
+  "speaker_notes": "路径 A，桌面端：一共十五个小步骤，每页一步，另有一个可选步骤；上面每一行都写了这一段我们实际花的时间，不含下载。需要你亲手点的只有：安装软件、第一次启动、填 AI 密钥、连接显卡服务器、装插件，以及确认 Agent 准备好的训练配置清单。放数据集、配置训练、准备环境、评估和调参都交给 Agent，每页都写明要输入的话。截图来自 PenguinHarness 0.2.22 和 use-llamafactory 0.4.0；用当前版本 0.5.0 时界面相同，只有版本号不同。桌面端的界面和在浏览器里打开的 Web App 完全相同。"
 }

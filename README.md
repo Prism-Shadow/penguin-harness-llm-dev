@@ -16,9 +16,9 @@ GPU 指定一张空闲卡，IMAGE 指定兼容的 LlamaFactory 镜像，TEST_SET
 用 router-lab/results/main.json 中的 s-lora16 对照本次路由结果，注明题数、所选检查点和阈值。将报告保存为同目录的 report.md，返回报告路径。
 ```
 
-**首次运行**需要 Linux、NVIDIA GPU、Docker 与 NVIDIA Container Toolkit、`uv` 和兼容的 LlamaFactory 镜像。手册使用 PenguinHarness 0.2.22 与 use-llamafactory 0.4.0。默认配方推荐至少 24 GB 显存，磁盘预留 45 GB。[GPU 环境与镜像](router-lab/README.md#reproduce)
+**首次运行**需要 Linux、NVIDIA GPU、Docker 与 NVIDIA Container Toolkit、`uv` 和兼容的 LlamaFactory 镜像。手册基于 PenguinHarness 0.2.22 与 use-llamafactory 0.5.0（截图摄于 0.4.0；0.5.0 只新增昇腾 NPU 支持，NVIDIA GPU 上的步骤不变）。默认配方推荐至少 24 GB 显存，磁盘预留 45 GB。[GPU 环境与镜像](router-lab/README.md#reproduce)
 
-桌面端安装插件时，把[实验用的 0.4.0 安装包](https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.4.0/penguinharness-use-llamafactory-0.4.0.tgz)上传给显卡机器上的 Agent，在同一条消息中写「请安装这个插件，并添加给当前 Agent。」
+桌面端安装插件时，把[实验用的 0.5.0 安装包](https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.5.0/penguinharness-use-llamafactory-0.5.0.tgz)上传给显卡机器上的 Agent，在同一条消息中写「请安装这个插件，并添加给当前 Agent。」
 
 ## 按手册分步运行
 
