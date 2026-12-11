@@ -2,7 +2,7 @@
   "copy": {
     "headline": "训练一个自动选模型的小模型",
     "positioning": "它先读题、判断难不难：难题交给强而贵的 hy4，简单题交给便宜的 hy4-flash。你用 LlamaFactory 微调 Qwen3.5-0.8B，准备数据、配置、排错和评估都用一句话交给 Agent。",
-    "footer-left": "Router Lab · 实验手册 v1.3.1",
+    "footer-left": "Router Lab · 实验手册 v1.3.2",
     "footer-center": "两条路径：桌面端或命令行",
     "footer-right": "2026 年 12 月"
   },
