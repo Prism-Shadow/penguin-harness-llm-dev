@@ -5,7 +5,7 @@
  * and `llamafactory-cli` on PATH.
  */
 import type { Exec } from "./exec.js";
-import { parseAscendDevices } from "../../../skills/use-llamafactory/scripts/ascend.mjs";
+import { parseAscendDevices } from "./ascend.js";
 
 /** The Docker label every container of a run carries: the run's folder, absolute. */
 export const RUN_LABEL = "penguin.llamafactory.run";

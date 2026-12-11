@@ -3,7 +3,8 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseAscendDevices } from "../skills/use-llamafactory/scripts/ascend.mjs";
+import { parseAscendDevices as parseSkillDevices } from "../skills/use-llamafactory/scripts/ascend.mjs";
+import { parseAscendDevices } from "../workbenches/llamaboard/lib/ascend.js";
 import { FakeMachine } from "./fake-machine.js";
 import { FORM_YAML, Studio, tempDir } from "./helpers.js";
 
@@ -33,6 +34,7 @@ class AscendMachine extends FakeMachine {
 
 describe("Ascend NPU local runner", () => {
   it("maps card/chip IDs to runtime IDs, reports HBM and busy processes, respects the mask", () => {
+    expect(parseAscendDevices(info, mapping)).toEqual(parseSkillDevices(info, mapping));
     expect(parseAscendDevices(info, mapping)).toMatchObject([
       { index: 0, name: "Ascend 910B3", backend: "npu", memoryUsedMiB: 3239, memoryTotalMiB: 65536, processes: 0 },
       { index: 1, backend: "npu", processes: 1 },
