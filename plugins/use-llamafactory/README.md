@@ -94,6 +94,22 @@ the chat, and a Skill that lets the Agent drive LlamaFactory itself.
 | ![Retrain: the run's checklist under a new name](docs/screenshots/retrain-en.png) | ![A command waiting for your approval, answered in place](docs/screenshots/approval-zh.png) |
 | ![RSI self-evolution: baseline → round 1 → round 2, the best run and the AI's summary](docs/screenshots/rsi-zh.png) | ![Compare the 3 curves](docs/screenshots/rsi-compare-en.png) |
 
+## Ascend NPU (local CLI)
+
+On an Ascend A2/A3 environment, install a matching CANN, PyTorch, torch_npu and
+LlamaFactory stack, and put `llamafactory-cli` and `npu-smi` on the PenguinHarness
+server's PATH. When NVIDIA devices are absent, the workbench uses `npu-smi info`
+and `npu-smi info -m` to list healthy, mapped NPUs. The existing `--gpus` flag
+selects logical device IDs, not physical card IDs; an existing
+`ASCEND_RT_VISIBLE_DEVICES` mask is respected. NPU runs use the local CLI with
+`ASCEND_RT_VISIBLE_DEVICES`, without NVIDIA CUDA allocator settings.
+
+NVIDIA detection and Docker launches are unchanged. Ascend Docker launches are
+not supported by this change. Device detection does not validate the underlying
+driver or guarantee that PyTorch can initialize it; test the vendor runtime
+separately. Router-lab's standalone evaluation script is outside this plugin
+and still requires its own NPU adaptation.
+
 ## The work folder
 
 Everything the workbench keeps is in one folder on its computer:

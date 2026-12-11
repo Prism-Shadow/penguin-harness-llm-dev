@@ -91,8 +91,13 @@ export function dockerRunArgs(o: DockerRun, label: string): string[] {
 }
 
 /** The environment of a CLI run: the server's, with the run's GPUs and an unbuffered log. */
-export function cliEnv(env: NodeJS.ProcessEnv, gpus: readonly number[], hfHome: string | null): NodeJS.ProcessEnv {
+export function cliEnv(env: NodeJS.ProcessEnv, gpus: readonly number[], hfHome: string | null, backend?: "npu"): NodeJS.ProcessEnv {
   const out: NodeJS.ProcessEnv = { ...env, CUDA_VISIBLE_DEVICES: gpus.join(","), PYTHONUNBUFFERED: "1", DISABLE_VERSION_CHECK: "1", PYTORCH_CUDA_ALLOC_CONF: allocConf(env) };
+  if (backend === "npu") {
+    delete out.CUDA_VISIBLE_DEVICES;
+    delete out.PYTORCH_CUDA_ALLOC_CONF;
+    out.ASCEND_RT_VISIBLE_DEVICES = gpus.join(",");
+  }
   if (hfHome !== null) out.HF_HOME = hfHome;
   return out;
 }

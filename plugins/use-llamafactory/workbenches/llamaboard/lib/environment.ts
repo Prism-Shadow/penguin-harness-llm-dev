@@ -22,7 +22,7 @@ const TORCH_PROBE = "import torch; print(torch.__version__, torch.version.cuda)"
 const RETRY_FAILED_PROBE_MS = 60 * 60 * 1000;
 const HUB_TTL_MS = 60_000;
 
-export type RunnerChoice = { ok: true; runner: "cli"; image: null } | { ok: true; runner: "docker"; image: DockerImage } | { ok: false; missing: EnvMissing };
+export type RunnerChoice = { ok: true; runner: "cli"; image: null; backend?: "npu" } | { ok: true; runner: "docker"; image: DockerImage } | { ok: false; missing: EnvMissing };
 
 /** Whether `cuda` ("12.8", "13.0") is at least major.minor. */
 export function cudaAtLeast(cuda: string, major: number, minor: number): boolean {
@@ -66,6 +66,9 @@ export class Environment {
   async choose(): Promise<RunnerChoice> {
     const gpus = await this.d.machine.gpus();
     if (gpus === null || gpus.length === 0) return { ok: false, missing: "no_gpu" };
+    if (gpus.some((g) => g.backend === "npu")) {
+      return this.d.machine.cli() !== null ? { ok: true, runner: "cli", image: null, backend: "npu" } : { ok: false, missing: "no_runner" };
+    }
     if (this.d.machine.cli() !== null) return { ok: true, runner: "cli", image: null };
     if ((await this.d.machine.docker()) === null) return { ok: false, missing: "no_runner" };
     const images = await this.d.machine.images();
@@ -100,6 +103,7 @@ export class Environment {
       const run = holders.get(g.index) ?? null;
       return {
         index: g.index,
+        ...(g.backend ? { backend: g.backend } : {}),
         name: g.name,
         memoryUsedMiB: g.memoryUsedMiB,
         memoryTotalMiB: g.memoryTotalMiB,
@@ -119,7 +123,7 @@ export class Environment {
       image: chosen === null ? null : { name: chosen.ref, torch: chosenProbe?.torch ?? null, cuda: chosenProbe?.cuda ?? null },
       images: images.map((image) => {
         const probe = probes[image.id];
-        return { name: image.ref, usable: probe === undefined ? null : imageUsable(probe, cu128) };
+        return { name: image.ref, usable: gpus?.some((g) => g.backend === "npu") ? false : probe === undefined ? null : imageUsable(probe, cu128) };
       }),
       needsCu128: cu128,
       gpus: gpuInfo,

@@ -1,6 +1,6 @@
 ---
 name: use-llamafactory
-description: Fine-tune, evaluate, export and serve language models with LlamaFactory (llamafactory-cli) yourself — write the YAML, launch the run in the background on a GPU through the local CLI or Docker (RTX 50xx / Blackwell included), follow it, and read its failures — beside the LlamaFactory workbench, where the user starts runs too and follows every run with its curves. Use whenever the user asks to fine-tune, SFT, LoRA, QLoRA, DPO or otherwise train a model with LlamaFactory, to predict or evaluate with a trained model, to merge a LoRA adapter, to serve a model, or to see training curves.
+description: Fine-tune, evaluate, export and serve language models with LlamaFactory (llamafactory-cli) yourself — write the YAML, launch the run in the background on a GPU or Ascend NPU through the local CLI, or an NVIDIA GPU through Docker (RTX 50xx / Blackwell included), follow it, and read its failures — beside the LlamaFactory workbench, where the user starts runs too and follows every run with its curves. Use whenever the user asks to fine-tune, SFT, LoRA, QLoRA, DPO or otherwise train a model with LlamaFactory, to predict or evaluate with a trained model, to merge a LoRA adapter, to serve a model, or to see training curves.
 version: 2026.12.10.1
 ---
 
@@ -42,16 +42,19 @@ Run `$LF check`. It prints whether `llamafactory-cli` is on PATH, the Docker ser
 
 | What `check` shows | How to run LlamaFactory |
 | --- | --- |
+| Devices with `backend: "npu"` | Local CLI only, with matching CANN, PyTorch and torch_npu; use the logical device indexes printed by `check` |
 | `llamafactoryCli` is set | the local CLI (section 6, *Local*) |
 | Docker, GPUs below compute capability 12 | Docker with the official image `hiyouga/llamafactory:latest` |
 | Docker, any GPU at compute capability 12.x (`needsCu128Image: true`: RTX 50xx, Blackwell) | Docker with an image built from this Skill's `reference/docker/Dockerfile` (torch for CUDA 12.8) |
-| no GPU | stop and tell the user: training on CPU is not practical |
+| no GPU or NPU | stop and tell the user: training on CPU is not practical |
 
 The official image cannot run on compute capability 12.x: its torch is built for CUDA 12.4 and stops at sm_90. Before building, see whether a local image already works there — `check` marks an image `runsOnComputeCapability12: true` when its torch is built for CUDA 12.8 or newer. Use such an image (for Qwen3.5, not one with torch 2.9). Otherwise build one (a few minutes, about 13 GB), and tell the user you are doing it:
 
 ```bash
 docker build -t llamafactory:cu128 "<this skill directory>/reference/docker"
 ```
+
+For Ascend, do not build or select a CUDA Docker image. If the local CLI is missing or the runtime fails, ask the user to install or repair the supported Ascend environment. The presence of a device in `check` is not proof that the driver can execute a tensor operation. Use the logical device index (not the physical card ID); the helper retains `--gpus` for both backends. Do not silently select a different device from the one requested.
 
 Pick a GPU whose `memoryUsedMiB` is small, and use one GPU unless the user asks for more or the model does not fit on one. The workbench may be training on a GPU, or holding it for a queued run: `$LF runs` lists those, and its environment line names which run uses each GPU.
 
@@ -122,7 +125,9 @@ cd "$RUN" && CUDA_VISIBLE_DEVICES=0 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:
   > /dev/null 2>&1 &
 ```
 
-*Docker* — the runs root (a prediction reads another run's adapter) and the dataset folder are mounted at the same paths inside the container, so every path in the YAML is the same inside and out, and the label names the run's folder so the workbench can tell the run is alive and stop it:
+*Local Ascend NPU* — use the same detached command above, replacing the two CUDA-specific assignments with `ASCEND_RT_VISIBLE_DEVICES=0` (or the logical ID chosen by the user). Use the local CLI for prediction, export and serving too. Do not set CUDA allocator variables for NPU runs.
+
+*Docker (NVIDIA only)* — the runs root (a prediction reads another run's adapter) and the dataset folder are mounted at the same paths inside the container, so every path in the YAML is the same inside and out, and the label names the run's folder so the workbench can tell the run is alive and stop it:
 
 ```bash
 HF_CACHE="${HF_HOME:-$HOME/.cache/huggingface}"; mkdir -p "$HF_CACHE"

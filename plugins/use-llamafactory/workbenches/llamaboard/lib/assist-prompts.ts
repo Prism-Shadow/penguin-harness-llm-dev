@@ -251,13 +251,21 @@ export function diagnosePrompt(o: {
 }
 
 export function preparePrompt(o: { env: EnvReport; dockerfileHint: string; lang: Lang }): string {
+  if (o.env.gpus.some((g) => g.backend === "npu")) {
+    return [
+      "The LlamaFactory workbench detected Ascend NPU devices. It requires a local llamafactory-cli on the server PATH.",
+      "Check the existing CANN, PyTorch and torch_npu environment; use the platform-supported versions. Do not install CUDA Docker images or change drivers.",
+      "Do NOT start any training run.", NO_DESTRUCTIVE, stepRule(o.lang), machine(o.env),
+      "If any installation or driver repair needs the user, stop and explain what is missing.",
+    ].join("\n");
+  }
   const missing =
     o.env.missing === "no_runner"
       ? "neither `llamafactory-cli` nor Docker is available to the PenguinHarness server"
       : o.env.missing === "no_image"
         ? `Docker has no LlamaFactory image that runs on these GPUs${o.env.needsCu128 ? " (they are compute capability 12.x — RTX 50xx / Blackwell — which needs torch built for CUDA 12.8 or newer)" : ""}`
         : o.env.missing === "no_gpu"
-          ? "no NVIDIA GPU was found (nvidia-smi fails or lists none)"
+          ? "no NVIDIA GPU or mapped Ascend NPU was found (check nvidia-smi or npu-smi)"
           : "the image check has not finished";
   return [
     `The LlamaFactory workbench cannot start runs on this machine yet: ${missing}. Make it ready.`,

@@ -233,7 +233,7 @@ export class JobRunner {
         if (r.code === 0) started = { runner: "docker", image: choice.image.ref, container };
         else failure = { code: r.code, lines: (r.stderr || r.stdout).trim().split("\n").slice(0, 20) };
       } else {
-        const pid = this.d.exec.spawnDetached("sh", ["-c", RUN_SCRIPT], { cwd: dir, env: cliEnv(this.d.env, job.gpus, this.d.environment.hfHome()) });
+        const pid = this.d.exec.spawnDetached("sh", ["-c", RUN_SCRIPT], { cwd: dir, env: cliEnv(this.d.env, job.gpus, this.d.environment.hfHome(), choice.backend) });
         started = { runner: "cli", pid, procStart: this.d.exec.startToken(pid) };
       }
     } catch (error) {

@@ -393,8 +393,8 @@ const en: Strings = {
     cli: "llamafactory-cli",
     docker: (image) => `Docker, ${image}`,
     missing: {
-      no_gpu: "No NVIDIA GPU was found on this computer.",
-      no_runner: "Neither llamafactory-cli nor Docker is available here.",
+      no_gpu: "No NVIDIA GPU or mapped Ascend NPU was found on this computer.",
+      no_runner: "No compatible runner is available (Ascend NPU requires local llamafactory-cli).",
       no_image: "Docker has no LlamaFactory image that runs on these GPUs.",
       checking_image: "Checking the LlamaFactory images",
     },
@@ -751,8 +751,8 @@ const zh: Strings = {
     cli: "llamafactory-cli",
     docker: (image) => `Docker，${image}`,
     missing: {
-      no_gpu: "这台机器上没有找到 NVIDIA GPU。",
-      no_runner: "这里既没有 llamafactory-cli，也没有 Docker。",
+      no_gpu: "这台机器上没有找到 NVIDIA GPU 或已映射的昇腾 NPU。",
+      no_runner: "这里没有可用的训练运行器（昇腾 NPU 需要本地 llamafactory-cli）。",
       no_image: "Docker 里没有能在这些 GPU 上运行的 LlamaFactory 镜像。",
       checking_image: "正在检查 LlamaFactory 镜像",
     },
