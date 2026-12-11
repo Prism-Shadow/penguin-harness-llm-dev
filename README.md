@@ -4,10 +4,13 @@ Router Lab 用 PenguinHarness 微调 Qwen3.5-0.8B，让它逐题选择由 hy4-fl
 
 ## 在 PenguinHarness 中一句话启动
 
-在显卡机器上打开已配置模型服务、已添加 `use-llamafactory` 的 Agent 对话，整段复制下面的提示词。它会调用仓库的 GPU 脚本，完成 **3 轮微调、300 题评估和中文实验报告**。
+在显卡机器上打开默认 Agent 的对话（新装的 PenguinHarness 打开的就是它，需已配置模型服务），整段复制下面的提示词。Agent 会先给自己安装 `use-llamafactory` 插件，再调用仓库的 GPU 脚本，完成 **3 轮微调、300 题评估和中文实验报告**。
 
 ```text
-请用 use-llamafactory 复现 Router Lab，并写一份中文实验报告。在新的工作目录中克隆
+请先给当前 Agent 安装 use-llamafactory 0.5.0 插件：运行 penguin plugin install @penguinharness/use-llamafactory@0.5.0
+（插件市场不可用时，下载 https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.5.0/penguinharness-use-llamafactory-0.5.0.tgz 后安装该文件），
+再运行 penguin agent plugin add use-llamafactory --agent-id "$PENGUIN_AGENT_ID"。装好后告诉我，并读取这个 Skill 的 SKILL.md。
+然后用 use-llamafactory 复现 Router Lab，并写一份中文实验报告。在新的工作目录中克隆
 https://github.com/Prism-Shadow/penguin-harness-llm-dev 并检出 router-lab-manual-v1.3。
 从仓库根目录运行 router-lab/scripts/reproduce_train.sh router-lab/configs/train/sweep/s-lora16.yaml。
 GPU 指定一张空闲卡，IMAGE 指定兼容的 LlamaFactory 镜像，TEST_SET=router_test。
@@ -18,8 +21,6 @@ GPU 指定一张空闲卡，IMAGE 指定兼容的 LlamaFactory 镜像，TEST_SET
 
 **首次运行**需要 Linux、NVIDIA GPU、Docker 与 NVIDIA Container Toolkit、`uv` 和兼容的 LlamaFactory 镜像。手册基于 PenguinHarness 0.2.22 与 use-llamafactory 0.5.0（截图摄于 0.4.0；0.5.0 只新增昇腾 NPU 支持，NVIDIA GPU 上的步骤不变）。默认配方推荐至少 24 GB 显存，磁盘预留 45 GB。[GPU 环境与镜像](router-lab/README.md#reproduce)
 
-桌面端安装插件时，把[实验用的 0.5.0 安装包](https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.5.0/penguinharness-use-llamafactory-0.5.0.tgz)上传给显卡机器上的 Agent，在同一条消息中写「请安装这个插件，并添加给当前 Agent。」
-
 ## 按手册分步运行
 
 两条路径任选一条。桌面工作台适合查看配置清单和训练曲线，服务器命令行适合先用 30 步训练验证流程。
@@ -27,7 +28,15 @@ GPU 指定一张空闲卡，IMAGE 指定兼容的 LlamaFactory 镜像，TEST_SET
 <details>
 <summary>路径 A · 桌面工作台 · 3 轮训练 → 300 题评估 → 报告</summary>
 
-1. **生成训练清单。** 在 LlamaFactory 工作台的「新建训练」中发送以下消息。若使用 16 GB 显卡，把提示词中的批大小改为 1、梯度累积改为 16。
+1. **安装插件。** 在显卡机器上打开默认 Agent 的对话，发送以下消息。装好后，侧栏出现 LlamaFactory 工作台。
+
+   ```text
+   请先给当前 Agent 安装 use-llamafactory 0.5.0 插件：运行 penguin plugin install @penguinharness/use-llamafactory@0.5.0
+   （插件市场不可用时，下载 https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.5.0/penguinharness-use-llamafactory-0.5.0.tgz 后安装该文件），
+   再运行 penguin agent plugin add use-llamafactory --agent-id "$PENGUIN_AGENT_ID"。装好后告诉我，并读取这个 Skill 的 SKILL.md。
+   ```
+
+2. **生成训练清单。** 在 LlamaFactory 工作台的「新建训练」中发送以下消息。若使用 16 GB 显卡，把提示词中的批大小改为 1、梯度累积改为 16。
 
    ```text
    从 GitHub 的 Prism-Shadow/penguin-harness-llm-dev 仓库检出 router-lab-manual-v1.3，
@@ -37,7 +46,7 @@ GPU 指定一张空闲卡，IMAGE 指定兼容的 LlamaFactory 镜像，TEST_SET
    用 router_val 每 25 步验证并保存，只用一张空闲 GPU。任务名为 router-lora-1，请先给我配置清单。
    ```
 
-2. **启动并评估。** 核对清单中的 800 条训练数据、200 条验证数据和 GPU 编号，点「确认并开始训练」。完成后，从任务详情复制训练输出目录。在同一台机器上给该 Agent 新建对话，打开相同标签的仓库根目录，把实际路径和下面的提示词一起发送。
+3. **启动并评估。** 核对清单中的 800 条训练数据、200 条验证数据和 GPU 编号，点「确认并开始训练」。完成后，从任务详情复制训练输出目录。在同一台机器上给该 Agent 新建对话，打开相同标签的仓库根目录，把实际路径和下面的提示词一起发送。
 
    ```text
    请评估 router-lora-1。先复制我提供的训练输出目录，在副本上运行评估，以保留全部原始检查点。
@@ -54,15 +63,23 @@ GPU 指定一张空闲卡，IMAGE 指定兼容的 LlamaFactory 镜像，TEST_SET
 <details>
 <summary>路径 B · 服务器命令行 · 30 步训练 → 50 题快测 → 报告</summary>
 
-在显卡服务器上启动 `penguin server`，给 Agent `lf` 添加 `use-llamafactory`。已检出 `router-lab-manual-v1.3` 的读者可直接在仓库根目录执行最后一行。[CLI 安装与 Agent 配置](router-lab/manual/README.md#copy-and-paste)
+在显卡服务器上启动 `penguin server`。已检出 `router-lab-manual-v1.3` 的读者可直接在仓库根目录执行最后一行，它打开默认 Agent 的对话。[CLI 安装与模型配置](router-lab/manual/README.md#copy-and-paste)
 
 ```bash
 git clone --depth 1 --branch router-lab-manual-v1.3 https://github.com/Prism-Shadow/penguin-harness-llm-dev
 cd penguin-harness-llm-dev
-penguin chat --agent-id lf --workspace .
+penguin chat --workspace .
 ```
 
-1. **训练 30 步。** 在打开的 Agent 对话中发送以下消息。
+1. **安装插件。** 在打开的 Agent 对话中发送以下消息。
+
+   ```text
+   请先给当前 Agent 安装 use-llamafactory 0.5.0 插件：运行 penguin plugin install @penguinharness/use-llamafactory@0.5.0
+   （插件市场不可用时，下载 https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.5.0/penguinharness-use-llamafactory-0.5.0.tgz 后安装该文件），
+   再运行 penguin agent plugin add use-llamafactory --agent-id "$PENGUIN_AGENT_ID"。装好后告诉我，并读取这个 Skill 的 SKILL.md。
+   ```
+
+2. **训练 30 步。** 在同一对话中继续。
 
    ```text
    请用 use-llamafactory 按 router-lab/configs/train/sweep/s-lora16.yaml 微调 Qwen/Qwen3.5-0.8B。
@@ -70,7 +87,7 @@ penguin chat --agent-id lf --workspace .
    任务名为 s-lora16-smoke。完成后告诉我训练和验证 Loss、GPU 编号、镜像名和训练输出目录。
    ```
 
-2. **评估同一批 50 题。** 在同一对话中继续。若已退出，用 `penguin session ls` 查找训练会话，将实际 ID 代入 `penguin chat --resume <会话ID>` 即可恢复。
+3. **评估同一批 50 题。** 在同一对话中继续。若已退出，用 `penguin session ls` 查找训练会话，将实际 ID 代入 `penguin chat --resume <会话ID>` 即可恢复。
 
    ```text
    请复制刚才的训练输出目录，沿用训练时的 GPU 和镜像，设置 TEST_SET=router_test_50。

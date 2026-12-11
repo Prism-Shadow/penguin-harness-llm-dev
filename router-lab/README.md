@@ -106,7 +106,12 @@ LlamaFactory training app (`llamaboard`, the "LlamaFactory" tab) that lists ever
 runs root — the Agent's and the ones started from its own launch form — with curves, config,
 results and log.
 
-1. Install `@penguinharness/use-llamafactory` in PenguinHarness.
+1. Ask the Agent to install the plugin onto itself; the default Agent of a fresh install will do.
+   It runs `penguin plugin install @penguinharness/use-llamafactory@0.5.0` (from the plugin
+   market, or the release `.tgz` downloaded first) and
+   `penguin agent plugin add use-llamafactory --agent-id "$PENGUIN_AGENT_ID"`. The Skill joins the
+   Agent's Skill list from its next conversation; in the same one, ask it to read the Skill's
+   `SKILL.md`.
 2. Ask the Agent: *Clone https://github.com/Prism-Shadow/penguin-harness-llm-dev and reproduce
    router-lab's s-lora16 config (L1).* The Skill guides the rest.
 3. The Agent prepares the data the config names:
