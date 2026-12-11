@@ -115,7 +115,7 @@ export class Studio {
     this.assists?.dispose();
     const now = () => this.clock;
     const store = new StateStore(this.host);
-    const machine = new Machine(this.machine, now);
+    const machine = new Machine(this.machine, now, this.env);
     this.folder = new WorkFolder({ store, defaultRoot: this.dataDir, home: this.home, now, log: (m) => this.host.log(m), busy: () => this.runner.busy() || this.assists.busy(), working: () => this.assists.working() });
     const places = () => this.folder.places();
     this.environment = new Environment({ exec: this.machine, machine, store, env: this.env, now, probeUrl: async () => true });

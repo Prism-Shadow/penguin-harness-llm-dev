@@ -5,12 +5,15 @@
  * and `llamafactory-cli` on PATH.
  */
 import type { Exec } from "./exec.js";
+import { parseAscendDevices } from "./ascend.js";
 
 /** The Docker label every container of a run carries: the run's folder, absolute. */
 export const RUN_LABEL = "penguin.llamafactory.run";
 
 export interface Gpu {
   index: number;
+  backend?: "npu";
+  physicalIndex?: number;
   uuid: string;
   name: string;
   computeCapability: string | null;
@@ -67,6 +70,7 @@ export class Machine {
   constructor(
     private readonly exec: Exec,
     now: () => number = Date.now,
+    private readonly env: NodeJS.ProcessEnv = process.env,
   ) {
     this.gpuList = new Cached(() => this.readGpus(), now);
     this.dockerVersion = new Cached(() => this.readDockerVersion(), now, 30_000);
@@ -113,7 +117,7 @@ export class Machine {
       r = await this.exec.run("nvidia-smi", ["--query-gpu=index,uuid,name,memory.used,memory.total", "--format=csv,noheader,nounits"]);
       hasCap = false;
     }
-    if (r.code !== 0) return null;
+    if (r.code !== 0) return this.readNpus();
     const gpus: Gpu[] = [];
     for (const row of r.stdout.split("\n")) {
       if (row.trim() === "") continue;
@@ -142,7 +146,15 @@ export class Machine {
         if (gpu) gpu.processes++;
       }
     }
-    return gpus;
+    return gpus.length > 0 ? gpus : this.readNpus();
+  }
+
+  private async readNpus(): Promise<Gpu[] | null> {
+    const info = await this.exec.run("npu-smi", ["info"]);
+    if (info.code !== 0) return null;
+    const mapping = await this.exec.run("npu-smi", ["info", "-m"]);
+    if (mapping.code !== 0) return null;
+    return parseAscendDevices(info.stdout, mapping.stdout, this.env.ASCEND_RT_VISIBLE_DEVICES);
   }
 
   private async readDockerVersion(): Promise<string | null> {

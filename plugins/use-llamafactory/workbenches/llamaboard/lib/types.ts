@@ -184,6 +184,8 @@ export interface Problem {
 /** One GPU as the environment check sees it. */
 export interface GpuInfo {
   index: number;
+  backend?: "npu";
+  physicalIndex?: number;
   name: string;
   memoryUsedMiB: number;
   memoryTotalMiB: number;

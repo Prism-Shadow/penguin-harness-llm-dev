@@ -60,7 +60,7 @@ Then run `penguin server` in a second SSH window or a tmux pane and leave it run
 first window, steps B3 and B4:
 
 ```sh
-penguin plugin install https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.4.0/penguinharness-use-llamafactory-0.4.0.tgz
+penguin plugin install https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.5.0/penguinharness-use-llamafactory-0.5.0.tgz
 penguin agent create --agent-id lf --name LlamaFactory --plugins use-llamafactory
 git clone https://github.com/Prism-Shadow/penguin-harness-llm-dev
 cd penguin-harness-llm-dev

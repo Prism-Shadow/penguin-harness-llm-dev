@@ -41,6 +41,7 @@
 //                                         torch and CUDA inside each), the GPUs
 //
 // LF_AGENT reaches another Agent's workbench, LF_WORKBENCH another workbench id.
+import { parseAscendDevices } from "./ascend.mjs";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
@@ -234,7 +235,7 @@ async function launch(file, args) {
     const run = json.run;
     const where = json.link ? `: ${json.link}` : " (open it in the LlamaFactory tab's task list)";
     console.log(`Started ${run.name}${where}`);
-    console.log(`${run.status} on GPU ${gpus.join(", ")}`);
+    console.log(`${run.status} on GPU ${(run.launch?.gpus ?? gpus).join(", ")}`);
     return 0;
   }
   console.error(`Not started: ${json?.error?.message ?? `HTTP ${status}`}`);
@@ -317,7 +318,19 @@ function probeImage(image) {
 function check() {
   const which = sh("sh", ["-c", "command -v llamafactory-cli"]);
   const docker = sh("docker", ["version", "--format", "{{.Server.Version}}"]);
-  const images = docker
+  let gpus = (sh("nvidia-smi", ["--query-gpu=index,name,compute_cap,memory.used,memory.total", "--format=csv,noheader,nounits"]) ?? "")
+    .split("\n")
+    .filter((row) => row.trim() !== "")
+    .map((row) => {
+      const [index, name, cap, used, total] = row.split(",").map((x) => x.trim());
+      return { index: Number(index), name, computeCapability: cap, memoryUsedMiB: Number(used), memoryTotalMiB: Number(total) };
+    });
+  if (gpus.length === 0) {
+    const info = sh("npu-smi", ["info"]);
+    const mapping = info === null ? null : sh("npu-smi", ["info", "-m"]);
+    if (info !== null && mapping !== null) gpus = parseAscendDevices(info, mapping, process.env.ASCEND_RT_VISIBLE_DEVICES);
+  }
+  const images = docker && !gpus.some((g) => g.backend === "npu")
     ? (sh("docker", ["images", "--format", "{{.Repository}}:{{.Tag}}\t{{.Size}}"]) ?? "")
         .split("\n")
         .filter((row) => /llama-?factory/i.test(row))
@@ -327,13 +340,6 @@ function check() {
           return { image, size, ...probeImage(image) };
         })
     : [];
-  const gpus = (sh("nvidia-smi", ["--query-gpu=index,name,compute_cap,memory.used,memory.total", "--format=csv,noheader,nounits"]) ?? "")
-    .split("\n")
-    .filter((row) => row.trim() !== "")
-    .map((row) => {
-      const [index, name, cap, used, total] = row.split(",").map((x) => x.trim());
-      return { index: Number(index), name, computeCapability: cap, memoryUsedMiB: Number(used), memoryTotalMiB: Number(total) };
-    });
   const blackwell = gpus.some((g) => Number.parseFloat(g.computeCapability) >= 12);
   console.log(
     JSON.stringify(

@@ -94,6 +94,23 @@ the chat, and a Skill that lets the Agent drive LlamaFactory itself.
 | ![Retrain: the run's checklist under a new name](docs/screenshots/retrain-en.png) | ![A command waiting for your approval, answered in place](docs/screenshots/approval-zh.png) |
 | ![RSI self-evolution: baseline → round 1 → round 2, the best run and the AI's summary](docs/screenshots/rsi-zh.png) | ![Compare the 3 curves](docs/screenshots/rsi-compare-en.png) |
 
+## Ascend NPU (local CLI)
+
+On an Ascend A2/A3 environment, install a matching CANN, PyTorch, torch_npu and
+LlamaFactory stack, and put `llamafactory-cli` and `npu-smi` on the PenguinHarness
+server's PATH. When NVIDIA devices are absent, the workbench uses `npu-smi info`
+and `npu-smi info -m` to list healthy, mapped NPUs. The existing `--gpus` flag
+selects logical device IDs, not physical card IDs; an existing
+`ASCEND_RT_VISIBLE_DEVICES` mask is respected. NPU runs use the local CLI with
+`ASCEND_RT_VISIBLE_DEVICES`, without NVIDIA CUDA allocator settings.
+
+NVIDIA detection and Docker launches are unchanged. Ascend Docker launches are
+not supported by this change. A single visible NPU also accepts its actual physical
+card ID as an alias; arbitrary or ambiguous IDs are rejected. Device detection does not validate the underlying
+driver or guarantee that PyTorch can initialize it; test the vendor runtime
+separately. Router-lab's standalone B6 evaluation also has a local Ascend route, using the
+same logical device selection and a runtime probe.
+
 ## The work folder
 
 Everything the workbench keeps is in one folder on its computer:
@@ -214,7 +231,7 @@ Agent with every tool allowed. What keeps that contained:
 
 ```bash
 # from the GitHub Release asset
-penguin plugin install https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.4.0/penguinharness-use-llamafactory-0.4.0.tgz
+penguin plugin install https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.5.0/penguinharness-use-llamafactory-0.5.0.tgz
 
 # or from this checkout
 cd plugins/use-llamafactory && npm ci && npm run build
@@ -227,15 +244,16 @@ Then install it on an Agent from the **Plugins** page and open its **LlamaFactor
 the `.tgz` on your own computer, open a new chat with that Agent, attach the file (the composer's
 **+** → attach a file) and ask it to install the plugin into the machine's plugin library and on
 itself. The Plugins page's **Import plugin** installs on the computer you are on, even while it shows
-a machine. From a terminal on the server, `tar -xzf penguinharness-use-llamafactory-0.4.0.tgz &&
+a machine. From a terminal on the server, `tar -xzf penguinharness-use-llamafactory-0.5.0.tgz &&
 penguin plugin install ./package` puts it in that machine's library (a bare `.tgz` path is refused),
 and an Agent created there afterwards can pick it under Plugins. A server PenguinHarness installed
 through Machines has its own Node and no `node` on PATH; the Skill tells the Agent to use that one. Behind a network that
 does not reach GitHub, attach the file rather than pasting a link, and put `HF_ENDPOINT` (a Hugging
 Face mirror) in the server's `~/.env` so runs download the model from it.
 
-The computer needs NVIDIA GPUs and either `llamafactory-cli` or Docker with the NVIDIA runtime;
-the environment line on the launch page says what is missing.
+For NVIDIA GPUs, install either `llamafactory-cli` or Docker with the NVIDIA runtime.
+For Ascend, use the local CLI setup described above. The environment line on the launch page
+shows which runner is available.
 
 ## Develop
 

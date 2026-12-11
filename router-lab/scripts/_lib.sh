@@ -36,3 +36,31 @@ in_image() { # <run dir> <job dir> <command> [extra docker args...]
     -v "$HF_HOME:/hf" -v "$run:/work/run" -v "$job:/work/job" "$@" \
     --entrypoint /bin/sh "$IMAGE" -c "$cmd"
 }
+
+# NVIDIA has priority on mixed hosts, as in the workbench.
+use_npu() {
+  local nvidia
+  command -v npu-smi >/dev/null || return 1
+  nvidia="$(nvidia-smi --query-gpu=index --format=csv,noheader 2>/dev/null || true)"
+  if grep -Eq '^[[:space:]]*[0-9]+[[:space:]]*$' <<< "$nvidia"; then return 1; fi
+  npu-smi info -m 2>/dev/null | python3 "$PROJECT/tools/npu_eval.py" --detect
+}
+
+in_npu_evaluate() { # <run dir> <job dir> <output dir> <config name>
+  local cli python interpreter arg
+  cli="$(command -v llamafactory-cli)" || { echo "Ascend evaluation requires local llamafactory-cli" >&2; return 1; }
+  cli="$(readlink -f "$cli")"
+  read -r interpreter arg _ < "$cli"
+  interpreter="${interpreter#\#!}"
+  # pip entry points name their interpreter; shell launchers typically live in the venv's bin.
+  if [[ "$interpreter" = /* && "${interpreter##*/}" =~ ^python[0-9.]*$ ]]; then
+    python="$interpreter"
+  elif [[ "${interpreter##*/}" = env && "$arg" =~ ^python[0-9.]*$ ]]; then
+    python="$(command -v "$arg")"
+  else
+    python="$(dirname "$cli")/python"
+    [ -x "$python" ] || python="$(dirname "$cli")/python3"
+  fi
+  [ -x "$python" ] || { echo "Cannot find the Python interpreter for $cli" >&2; return 1; }
+  HF_HOME="$HF_HOME" "$python" "$PROJECT/tools/npu_eval.py" "$1" "$2" "$3" "$4" "$GPU"
+}
