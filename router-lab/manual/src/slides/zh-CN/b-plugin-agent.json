@@ -1,12 +1,12 @@
 {
   "copy": {
-    "window": "you@my-gpu-server: ~",
-    "terminal": "$ penguin plugin install ./penguinharness-use-llamafactory-0.5.0.tgz\nUploading @penguinharness/use-llamafactory 0.5.0 (84 files)…\nInstalled @penguinharness/use-llamafactory 0.5.0.\nIt is in the plugin library: install it on an agent with\n  penguin agent plugin add @penguinharness/use-llamafactory --agent-id <id>,\n  or from the Plugins page (Install on Agent).\n\n$ penguin agent create --agent-id lf --name LlamaFactory \\\n    --plugins use-llamafactory\nAgent lf created in project default_project.\n\n$ ls ~/.penguin/data/projects/default_project/agents/lf/agent_state/skills\nuse-llamafactory",
+    "window": "you@my-gpu-server: ~/penguin-harness-llm-dev",
+    "terminal": "$ penguin chat --workspace .\nPenguinHarness chat v0.2.22\nAgent: default_agent\nWorkspace: ~/penguin-harness-llm-dev\nModel: deepseek-flash\n…\n> First install the use-llamafactory 0.5.0 plugin on the current Agent: run\n  penguin plugin install @penguinharness/use-llamafactory@0.5.0 (if the plugin\n  market is unavailable, download … and install that file), then run penguin\n  agent plugin add use-llamafactory --agent-id \"$PENGUIN_AGENT_ID\". Tell me\n  when it is installed, and read the Skill's SKILL.md.\n  · …  2 calls: the penguin command, the Agent's id, the plugin library\n  · exec_command  Install the plugin from the market\n      Installed @penguinharness/use-llamafactory 0.5.0.\n  · exec_command  Add the plugin to the current agent\n      Installed use-llamafactory on default_project/default_agent.\n  · …  2 more calls: the plugin list, where the Skill landed\n  · read_file  …/use-llamafactory/SKILL.md\n  · …  4 more calls: the Skill's files, its helper script\nInstalled @penguinharness/use-llamafactory 0.5.0 on default_project/\ndefault_agent — it came straight from the plugin market (no tarball fallback\nneeded) … It becomes active for my next task.\nI've read SKILL.md (v2026.12.11.1). In short, it makes me a LlamaFactory\noperator beside a LlamaFactory workbench tab: …\n[stats] context 21.7k (+21.7k, 2%) · tokens 152.9k (+152.9k) · 20.3s (+20.3s)",
     "do-label": "操作",
     "see-label": "你应该看到",
-    "headline": "B3 · 安装插件并创建 Agent",
-    "do": "安装从 Releases 页面下载的 .tgz\n创建带这个插件的 Agent lf",
-    "see": "Installed … 0.5.0，然后 Agent lf created；它有了 use-llamafactory 这个 Skill。"
+    "headline": "B4 · 让 Agent 给自己装插件",
+    "do": "在仓库目录里开始和默认 Agent 对话\n发送安装插件的那段话",
+    "see": "Installed … 0.5.0，然后装到 default_agent 上；它已读过这个 Skill。"
   },
-  "speaker_notes": "第 B3 步。从仓库的 Releases 页面下载 penguinharness-use-llamafactory-0.5.0.tgz，复制到服务器，或直接在服务器上下载；penguin plugin install 大约一秒就把它装进服务器的插件库。服务器能访问 GitHub 时，也可以直接把 Release 链接交给 penguin plugin install。请用最新的版本：命令不变。然后创建带这个插件的 Agent。已经存在的 Agent 用 penguin agent plugin add use-llamafactory --agent-id lf 加上插件。之后你要对话的就是 id 为 lf 的这个 Agent。"
+  "speaker_notes": "第 B4 步。penguin chat 不指定 Agent 时，对话的就是默认 Agent；--workspace . 让它在仓库目录里工作。第一条消息和第 A6 步、和仓库 README 里一句话启动的提示词相同：让 Agent 给自己安装 use-llamafactory 0.5.0。也可以发送 README 里的中文原文。penguin plugin install 把插件装进服务器的插件库，优先用插件市场，插件市场不可用时改用它下载的 Release 安装包；penguin agent plugin add 再把它添加给这个 Agent，变量 PENGUIN_AGENT_ID 就是 Agent 自己的 id。我们这次插件市场可用，这一轮用了 11 次工具调用、20 秒、0.03 元。这个 Skill 要从下一次对话起才出现在 Agent 的 Skill 列表里；在这次对话中，Agent 已经读过它的 SKILL.md，所以可以在同一个对话里继续。想自己安装的话，比如服务器访问不了 GitHub 时，把 Releases 页面的 penguinharness-use-llamafactory-0.5.0.tgz 复制到服务器，对这个文件运行 penguin plugin install，再运行 penguin agent plugin add use-llamafactory --agent-id default_agent。"
 }

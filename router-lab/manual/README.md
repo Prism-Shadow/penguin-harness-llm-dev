@@ -1,13 +1,13 @@
-# Router Lab: a lab manual (v1.3.3)
+# Router Lab: a lab manual (v1.3.4)
 
 A step-by-step slide deck, in English and Chinese, for training Router Lab's router yourself: a
 small model that judges how hard a question is and picks the model to answer it. You fine-tune
 Qwen3.5-0.8B with LlamaFactory, then evaluate how much it saves. The deck has two complete paths:
 the PenguinHarness desktop app with its LlamaFactory workbench (path A), with the GPU in your
 computer or in a remote server connected under Machines, or the command line over SSH (path B),
-which ends with a quick evaluation on 50 test questions. Each slide is one step; the Agent places
-the data, configures the run, prepares the environment and evaluates. Every screen and terminal
-output in it comes from a real run.
+which ends with a quick evaluation on 50 test questions. Each slide is one step; the Agent installs
+its plugin, places the data, configures the run, prepares the environment and evaluates. Every
+screen and terminal output in it comes from a real run.
 
 ![Path A, step A9: check the run checklist the Agent prepared, change what is wrong](docs/preview-en-a9.png)
 ![Path B, step B6: ask the Agent to evaluate on 50 questions](docs/preview-en-b6.png)
@@ -37,6 +37,15 @@ page images in `docs/` come from `make preview`; copy them again after a visible
 The commands and messages of the manual, without prompts or line breaks, so they paste cleanly.
 Change the GPU index if GPU 0 is busy.
 
+Path A, step A6 (a new chat with LlamaFactory Lab; the Agent installs its plugin on itself):
+
+```text
+First install the use-llamafactory 0.5.0 plugin on the current Agent: run penguin plugin install @penguinharness/use-llamafactory@0.5.0 (if the plugin market is unavailable, download https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.5.0/penguinharness-use-llamafactory-0.5.0.tgz and install that file), then run penguin agent plugin add use-llamafactory --agent-id "$PENGUIN_AGENT_ID". Tell me when it is installed, and read the Skill's SKILL.md.
+```
+
+If the GPU server cannot reach GitHub, import the plugin by hand instead, as the notes of step A6
+describe.
+
 Path A, step A8 (the workbench's message box):
 
 ```text
@@ -61,17 +70,21 @@ penguin config model add --provider deepseek --model-id deepseek-flash --api-key
 ```
 
 Then run `penguin server` in a second SSH window or a tmux pane and leave it running. Back in the
-first window, steps B3 and B4:
+first window, step B3 and the chat of step B4, with the default Agent:
 
 ```sh
-penguin plugin install https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.5.0/penguinharness-use-llamafactory-0.5.0.tgz
-penguin agent create --agent-id lf --name LlamaFactory --plugins use-llamafactory
 git clone https://github.com/Prism-Shadow/penguin-harness-llm-dev
 cd penguin-harness-llm-dev
-penguin chat --agent-id lf --workspace .
+penguin chat --workspace .
 ```
 
-Path B, step B5 (the first message in `penguin chat`):
+Path B, step B4 (the first message in `penguin chat`; the same as step A6):
+
+```text
+First install the use-llamafactory 0.5.0 plugin on the current Agent: run penguin plugin install @penguinharness/use-llamafactory@0.5.0 (if the plugin market is unavailable, download https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.5.0/penguinharness-use-llamafactory-0.5.0.tgz and install that file), then run penguin agent plugin add use-llamafactory --agent-id "$PENGUIN_AGENT_ID". Tell me when it is installed, and read the Skill's SKILL.md.
+```
+
+Path B, step B5 (the same chat):
 
 ```text
 Use your use-llamafactory Skill to train the router in router-lab/ of this repository: a LoRA fine-tune of Qwen/Qwen3.5-0.8B on router_train, evaluated on router_val (both in router-lab/data/llamafactory, next to their dataset_info.json). It is a quick smoke test, so keep it tiny: 30 steps, eval and save every 15 steps, a loss every step, everything else as in router-lab/configs/train/sweep/s-lora16.yaml. Use GPU 0 only. Name the run s-lora16-smoke, follow it until it ends, then tell me the final train loss, the eval losses and where the run's folder is.
@@ -85,11 +98,11 @@ Now evaluate this run on router-lab's 50-question smoke set: TEST_SET=router_tes
 
 ## 中文
 
-一份中英双语的分步实验幻灯片（1.3.3 版），带你亲手训练 Router Lab 里那个「判断题目难不难、自动选模型的
+一份中英双语的分步实验幻灯片（1.3.4 版），带你亲手训练 Router Lab 里那个「判断题目难不难、自动选模型的
 小模型」：用 LlamaFactory 微调 Qwen3.5-0.8B，再评估它能省下多少费用。手册包含两条完整路径：
 PenguinHarness 桌面端及其 LlamaFactory 工作台（路径 A），显卡可以在你的电脑上，也可以在通过「机器」
 连接的远程服务器上；或通过 SSH 只用命令行（路径 B），最后在 50 道测试题上快速评估。每页只讲一步；
-放数据、配置训练、准备环境和评估都交给 Agent。其中的每个界面和每段终端输出都来自真实运行。
+装插件、放数据、配置训练、准备环境和评估都交给 Agent。其中的每个界面和每段终端输出都来自真实运行。
 
 ![概览：你要做出什么](docs/preview-zh-overview.png)
 ![路径 A 第 A12 步：训练失败时，让 AI 看看](docs/preview-zh-a12.png)
@@ -108,6 +121,12 @@ light 用于白色页面，dark 用于深色页面。`docs/` 中的
 ### 复制粘贴
 
 手册里的命令和要输入的话都在上面的「Copy and paste」一节，去掉了提示符和换行，可以直接粘贴。
+路径 A 第 A6 步和路径 B 第 B4 步让 Agent 给自己安装插件，也可以用中文（与仓库 README 一句话启动的提示词相同）：
+
+```text
+请先给当前 Agent 安装 use-llamafactory 0.5.0 插件：运行 penguin plugin install @penguinharness/use-llamafactory@0.5.0（插件市场不可用时，下载 https://github.com/Prism-Shadow/penguin-harness-llm-dev/releases/download/use-llamafactory-v0.5.0/penguinharness-use-llamafactory-0.5.0.tgz 后安装该文件），再运行 penguin agent plugin add use-llamafactory --agent-id "$PENGUIN_AGENT_ID"。装好后告诉我，并读取这个 Skill 的 SKILL.md。
+```
+
 路径 A 第 A8 步也可以用中文：
 
 ```text

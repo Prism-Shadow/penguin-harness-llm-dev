@@ -57,8 +57,8 @@
         "path-b",
         "b-install",
         "b-model-key",
-        "b-plugin-agent",
         "b-get-repo",
+        "b-plugin-agent",
         "b-train-chat",
         "b-evaluate"
       ]
